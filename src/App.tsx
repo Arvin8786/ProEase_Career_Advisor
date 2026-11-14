@@ -30,6 +30,8 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [signInError, setSignInError] = useState('');
   const [isWhitelisted, setIsWhitelisted] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
   const [hasRequested, setHasRequested] = useState(false);
@@ -85,8 +87,10 @@ export default function App() {
   useEffect(() => {
     // Remix Guard
     const authorizedId = 'sxtb2z2d7q326b3mv3hns7-795029610763';
-    const isLocal = window.location.hostname === 'localhost';
-    const isAuthorized = window.location.hostname.includes(authorizedId) || isLocal;
+    const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+    const isPagesDeployment = window.location.hostname === 'arvin8786.github.io'
+      && window.location.pathname.startsWith('/ProEase_Career_Advisor/');
+    const isAuthorized = window.location.hostname.includes(authorizedId) || isLocal || isPagesDeployment;
     setIsRemix(!isAuthorized);
 
     let unsubscribeSnapshot: (() => void) | undefined;
@@ -277,10 +281,26 @@ export default function App() {
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <Button onClick={signInWithGoogle} size="lg" className="w-full py-6 text-lg rounded-2xl bg-slate-900 group">
+              <Button onClick={async () => {
+                setSignInError('');
+                setIsSigningIn(true);
+                try {
+                  await signInWithGoogle();
+                } catch (error) {
+                  const code = (error as { code?: string }).code;
+                  if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+                    setSignInError(code === 'auth/unauthorized-domain'
+                      ? 'Google sign-in is not configured for this address. Ask the administrator to authorize this domain in Firebase.'
+                      : 'Unable to sign in with Google. Check your connection and allow pop-ups, then try again.');
+                  }
+                } finally {
+                  setIsSigningIn(false);
+                }
+              }} disabled={isSigningIn} size="lg" className="w-full py-6 text-lg rounded-2xl bg-slate-900 group">
                 <LogIn className="mr-2 h-5 w-5 transition-transform group-hover:translate-x-1" />
-                Sign in with Google
+                {isSigningIn ? 'Signing in…' : 'Sign in with Google'}
               </Button>
+              {signInError && <p role="alert" className="text-sm text-red-600 text-center">{signInError}</p>}
               <p className="text-center text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
                 PROEASE v3.5 DEPLOYMENT
               </p>
