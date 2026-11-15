@@ -45,8 +45,8 @@ export function Navbar({ user, profile, activeTab, setActiveTab, onLogout }: Nav
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-white/60 bg-white/40 backdrop-blur-2xl">
-      <div className="w-full max-w-7xl mx-auto flex h-24 items-center justify-between px-6">
-        <div className="flex items-center gap-12">
+      <div className="w-full max-w-[1600px] mx-auto flex h-24 items-center justify-between px-6">
+        <div className="flex items-center gap-4">
           <div className="flex items-center gap-4 group cursor-pointer" onClick={() => setActiveTab('overview')}>
             <div className="relative">
               <div className="absolute -inset-2 bg-primary/20 blur-xl rounded-full" />
@@ -54,7 +54,7 @@ export function Navbar({ user, profile, activeTab, setActiveTab, onLogout }: Nav
                 <PenTool className="h-7 w-7 text-white" />
               </div>
             </div>
-            <div className="hidden md:flex flex-col items-start justify-center">
+            <div className="hidden 2xl:flex flex-col items-start justify-center">
               <span className="font-heading font-bold text-3xl tracking-tight bg-gradient-to-br from-slate-900 via-primary to-slate-700 bg-clip-text text-transparent leading-none whitespace-nowrap">
                 ProEase <span className="text-xs font-sans align-top ml-1 text-primary italic">Elite</span>
               </span>
@@ -64,19 +64,19 @@ export function Navbar({ user, profile, activeTab, setActiveTab, onLogout }: Nav
             </div>
           </div>
 
-          <nav className="hidden md:flex items-center bg-slate-900/5 p-1 rounded-2xl border border-white/60">
+          <nav className="hidden xl:flex items-center bg-slate-900/5 p-1 rounded-2xl border border-white/60">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
                 className={cn(
-                  "flex items-center px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all duration-300",
+                  "flex items-center px-3 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wide transition-all duration-300",
                   activeTab === item.id 
                     ? "bg-white text-slate-900 shadow-xl border border-white/40" 
                     : "text-slate-400 hover:text-slate-900 hover:bg-white/40"
                 )}
               >
-                <item.icon className={cn("mr-3 h-4 w-4", activeTab === item.id ? "text-primary" : "text-slate-300")} />
+                <item.icon className={cn("mr-2 h-4 w-4", activeTab === item.id ? "text-primary" : "text-slate-300")} />
                 {item.label}
               </button>
             ))}
@@ -94,7 +94,7 @@ export function Navbar({ user, profile, activeTab, setActiveTab, onLogout }: Nav
             AI Chat
           </Button>
 
-          <div className="hidden lg:flex items-center gap-5 pl-6 border-l border-slate-900/10">
+          <div className="hidden 2xl:flex items-center gap-5 pl-6 border-l border-slate-900/10">
             <div className="text-right">
               <p className="text-sm font-black text-slate-900 leading-none tracking-tight">{user.displayName}</p>
               <p className="text-[9px] font-black text-primary uppercase tracking-[0.2em] mt-1.5 opacity-80">
@@ -107,14 +107,16 @@ export function Navbar({ user, profile, activeTab, setActiveTab, onLogout }: Nav
             </Avatar>
           </div>
           
-          <Button variant="outline" size="icon" onClick={onLogout} className="hidden md:flex h-11 w-11 rounded-xl border-slate-200 bg-white hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-all duration-300">
+          <Button variant="outline" size="icon" onClick={onLogout} aria-label="Sign out" className="hidden xl:flex h-11 w-11 rounded-xl border-slate-200 bg-white hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-all duration-300">
             <LogOut className="h-5 w-5" />
           </Button>
 
           <Button 
             variant="ghost" 
             size="icon" 
-            className="md:hidden h-10 w-10 rounded-xl"
+            className="xl:hidden h-10 w-10 rounded-xl"
+            aria-label={isMobileMenuOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={isMobileMenuOpen}
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           >
             {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -128,7 +130,7 @@ export function Navbar({ user, profile, activeTab, setActiveTab, onLogout }: Nav
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden border-t border-slate-100 bg-white overflow-hidden"
+            className="xl:hidden border-t border-slate-100 bg-white overflow-hidden"
           >
             <div className="p-4 flex flex-col gap-2">
               {navItems.map((item) => (
@@ -160,7 +162,7 @@ export function Navbar({ user, profile, activeTab, setActiveTab, onLogout }: Nav
                     <p className="text-[10px] text-slate-500 uppercase tracking-wider">Pay-Per-Doc (RM 1)</p>
                   </div>
                 </div>
-                <Button variant="ghost" size="icon" onClick={onLogout} className="text-red-500 hover:bg-red-50">
+                <Button variant="ghost" size="icon" onClick={onLogout} aria-label="Sign out" className="text-red-500 hover:bg-red-50">
                   <LogOut className="h-5 w-5" />
                 </Button>
               </div>

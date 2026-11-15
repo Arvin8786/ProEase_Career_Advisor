@@ -75,7 +75,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
     }
   };
 
-  const handleShare = () => {
+  const handleShare = async () => {
     const formatProfile = (p: UserProfile) => {
       let text = `PROEASE PROFESSIONAL PROFILE: ${p.displayName.toUpperCase()}\n`;
       text += `TITLE: ${p.professionalSummary?.split('.')[0] || 'Professional'}\n`;
@@ -174,8 +174,12 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
         console.error('Error sharing:', error);
       });
     } else {
-      navigator.clipboard.writeText(shareContent);
-      alert('Full profile details copied to clipboard!');
+      try {
+        await navigator.clipboard.writeText(shareContent);
+        alert('Full profile details copied to clipboard!');
+      } catch {
+        alert('Your browser could not copy the profile. Allow clipboard access and try again.');
+      }
     }
   };
 
@@ -187,7 +191,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
   ];
 
   return (
-    <div className="space-y-16 pb-24">
+    <div className="space-y-16 pb-24 overflow-x-clip">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 border-b border-slate-100 pb-12">
         <div>
           <div className="flex items-center gap-3 mb-4">
@@ -378,9 +382,13 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                   <Button 
                     variant="outline" 
                     className="rounded-2xl h-14 px-10 font-bold border-slate-100 bg-slate-50 hover:bg-slate-100 text-slate-900 transition-colors"
-                    onClick={() => {
-                      navigator.clipboard.writeText(profile.professionalSummary || "");
-                      alert('Summary copied!');
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(profile.professionalSummary || "");
+                        alert('Summary copied!');
+                      } catch {
+                        alert('Your browser could not copy the summary. Allow clipboard access and try again.');
+                      }
                     }}
                   >
                     Export Assets

@@ -457,17 +457,17 @@ export function SignatureManager({
         <Tabs value={activeTab} onValueChange={(val: any) => { stopCamera(); setActiveTab(val); }} className="w-full mt-3">
           <TabsList className="grid w-full grid-cols-4 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl h-12">
             {savedSignature && (
-              <TabsTrigger value="saved" className="rounded-xl font-bold text-xs flex gap-1.5 h-10 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 shadow-sm">
+              <TabsTrigger value="saved" className="rounded-xl font-bold text-xs flex gap-1.5 h-10 data-active:bg-white dark:data-active:bg-slate-900 shadow-sm">
                 <BookmarkCheck className="h-3.5 w-3.5 text-emerald-500" /> Saved
               </TabsTrigger>
             )}
-            <TabsTrigger value="draw" className="rounded-xl font-bold text-xs flex gap-1.5 h-10 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 shadow-sm">
+            <TabsTrigger value="draw" className="rounded-xl font-bold text-xs flex gap-1.5 h-10 data-active:bg-white dark:data-active:bg-slate-900 shadow-sm">
               <PenTool className="h-3.5 w-3.5" /> Draw
             </TabsTrigger>
-            <TabsTrigger value="upload" className="rounded-xl font-bold text-xs flex gap-1.5 h-10 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 shadow-sm">
+            <TabsTrigger value="upload" className="rounded-xl font-bold text-xs flex gap-1.5 h-10 data-active:bg-white dark:data-active:bg-slate-900 shadow-sm">
               <Upload className="h-3.5 w-3.5" /> Upload
             </TabsTrigger>
-            <TabsTrigger value="camera" className="rounded-xl font-bold text-xs flex gap-1.5 h-10 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 shadow-sm" onClick={startCamera}>
+            <TabsTrigger value="camera" className="rounded-xl font-bold text-xs flex gap-1.5 h-10 data-active:bg-white dark:data-active:bg-slate-900 shadow-sm" onClick={startCamera}>
               <Camera className="h-3.5 w-3.5" /> Camera
             </TabsTrigger>
           </TabsList>

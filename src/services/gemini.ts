@@ -1,3 +1,4 @@
+import { fetchApi } from '@/lib/api';
 import { auth } from '../lib/firebase';
 import { 
   generateAtsResume, 
@@ -15,7 +16,7 @@ class SecureAIProxy {
         token = await auth.currentUser.getIdToken();
       }
 
-      const response = await fetch('/api/ai/proxy', {
+      const response = await fetchApi('/api/ai/proxy', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -59,7 +60,7 @@ export async function generateResume(profile: any, futureJobTitle?: string) {
       token = await auth.currentUser.getIdToken();
     }
 
-    const response = await fetch('/api/secure/resume', {
+    const response = await fetchApi('/api/secure/resume', {
       method: 'POST',
       headers: { 
         'Content-Type': 'application/json',

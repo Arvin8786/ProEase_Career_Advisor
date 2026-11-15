@@ -1,3 +1,4 @@
+import { fetchApi } from '@/lib/api';
 import { auth } from './firebase';
 
 class SecureAIProxy {
@@ -9,7 +10,7 @@ class SecureAIProxy {
       }
 
       try {
-        const response = await fetch('/api/ai/proxy', {
+        const response = await fetchApi('/api/ai/proxy', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -87,7 +88,7 @@ export async function sendChatTurn(payload: ChatTurnPayload) {
     token = await auth.currentUser.getIdToken();
   }
 
-  const response = await fetch('/api/secure/chat', {
+  const response = await fetchApi('/api/secure/chat', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

@@ -1,3 +1,4 @@
+import { fetchApi } from '@/lib/api';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { UserProfile } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -162,7 +163,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
         token = await auth.currentUser.getIdToken();
       }
 
-      const response = await fetch('/api/secure/interview', {
+      const response = await fetchApi('/api/secure/interview', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -206,7 +207,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
     } catch (err) {
       console.error("AI Generation Error:", err);
       if (!isNudge) {
-        setLastAIQuestion("I apologize, I'm having trouble processing right now. Let's try again. Can you tell me about your career goals?");
+        setLastAIQuestion(err instanceof Error ? err.message : 'The interview service is unavailable. Please try again later.');
       }
     } finally {
       setIsThinking(false);
@@ -454,7 +455,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
       setQaAnswer(result.text || "I was unable to generate an answer at this time.");
     } catch (err) {
       console.error("QA Generation Error:", err);
-      setQaAnswer("An error occurred while generating your tailored answer. Please try again.");
+      setQaAnswer(err instanceof Error ? err.message : 'The interview service is unavailable. Please try again later.');
     } finally {
       setIsQAThinking(false);
     }

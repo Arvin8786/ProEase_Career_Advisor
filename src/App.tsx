@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { auth, signInWithGoogle, logout, db, handleFirestoreError, OperationType } from './lib/firebase';
+import { auth, signInWithGoogle, logout, db } from './lib/firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc, onSnapshot } from 'firebase/firestore';
 import { getLocalProfile, mergeUserProfile } from './lib/profileStorage';
@@ -32,6 +32,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [signInError, setSignInError] = useState('');
+  const [initializationError, setInitializationError] = useState('');
   const [isWhitelisted, setIsWhitelisted] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
   const [hasRequested, setHasRequested] = useState(false);
@@ -69,11 +70,26 @@ export default function App() {
       const uid = e.detail?.uid;
       if (uid && auth.currentUser && uid === auth.currentUser.uid) {
         const currentLocal = getLocalProfile(uid);
-        const merged = mergeUserProfile(currentLocal, profileRef.current, auth.currentUser);
         const requestedKeys = (e.detail?.updatedKeys || []).filter((k): k is ProfileFieldId =>
           validFieldSet.has(k)
         );
+        if (e.detail?.updatedKeys?.length && requestedKeys.length === 0) {
+          // Activity-only writes must not replace editable profile fields with
+          // default arrays from an otherwise empty local cache.
+          if (e.detail.updatedKeys.includes('activities')) {
+            setProfile(previous => previous ? { ...previous, activities: currentLocal.activities || [] } : previous);
+          }
+          return;
+        }
         const targetFields = requestedKeys.length > 0 ? requestedKeys : PROFILE_FORM_FIELD_IDS;
+        const merged = mergeUserProfile(currentLocal, profileRef.current, auth.currentUser);
+        // A local edit must win over the previous cloud snapshot, including
+        // intentionally cleared fields. Identity/permission fields stay untouched.
+        for (const field of targetFields) {
+          if (field !== 'email' && currentLocal[field] !== undefined) {
+            (merged as unknown as Record<string, unknown>)[field] = currentLocal[field];
+          }
+        }
         setProfile(merged);
         dispatchProfileLoadedEvent(merged, 'local', targetFields);
       }
@@ -94,15 +110,28 @@ export default function App() {
     setIsRemix(!isAuthorized);
 
     let unsubscribeSnapshot: (() => void) | undefined;
+    let active = true;
+    let authRevision = 0;
 
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!active) return;
+      const revision = ++authRevision;
+      const isCurrent = () => active && revision === authRevision;
+      setUser(user);
+      setLoading(true);
+      setInitializationError('');
+      setIsBlocked(false);
+      setIsWhitelisted(false);
+      setHasRequested(false);
+      setIsNewUser(false);
+      setProfile(null);
+      setActiveTab('overview');
       if (unsubscribeSnapshot) {
         unsubscribeSnapshot();
         unsubscribeSnapshot = undefined;
       }
 
       if (user) {
-        setUser(user);
         try {
           const email = user.email?.toLowerCase().trim() || '';
           const superAdmin = 'arvin8786@gmail.com';
@@ -111,6 +140,7 @@ export default function App() {
           // Block Check
           const blockedDoc = doc(db, 'blocked_emails', email);
           const blockedSnap = await getDoc(blockedDoc);
+          if (!isCurrent()) return;
           if (blockedSnap.exists()) {
             setIsBlocked(true);
             setLoading(false);
@@ -120,6 +150,7 @@ export default function App() {
           // Request Check
           const requestDoc = doc(db, 'access_requests', email);
           const requestSnap = await getDoc(requestDoc);
+          if (!isCurrent()) return;
           setHasRequested(requestSnap.exists());
 
           // Whitelist Check - Super Admin bypasses DB check for speed/reliability
@@ -128,6 +159,7 @@ export default function App() {
           if (!allowed) {
             const whitelistDoc = doc(db, 'whitelist', email);
             const whitelistSnap = await getDoc(whitelistDoc);
+            if (!isCurrent()) return;
             allowed = whitelistSnap.exists();
           }
 
@@ -140,6 +172,7 @@ export default function App() {
 
           const userDoc = doc(db, 'users', user.uid);
           const docSnap = await getDoc(userDoc);
+          if (!isCurrent()) return;
           
           const localData = getLocalProfile(user.uid);
           
@@ -162,6 +195,7 @@ export default function App() {
             
             if (Object.keys(updates).length > 0) {
               await updateDoc(userDoc, updates);
+              if (!isCurrent()) return;
             }
 
             const initialProfile = mergeUserProfile(
@@ -174,6 +208,7 @@ export default function App() {
 
             // Listen for real-time updates (only strictly for Plan, Admin, Identity changes)
             unsubscribeSnapshot = onSnapshot(userDoc, (doc) => {
+              if (!isCurrent()) return;
               const cloudIdentity = doc.data();
               if (cloudIdentity) {
                 const currentLocal = getLocalProfile(user.uid);
@@ -184,7 +219,7 @@ export default function App() {
             }, (error) => {
               // Ignore standard permission errors that occur immediately on sign-out
               if (error.code !== 'permission-denied' && auth.currentUser) {
-                handleFirestoreError(error, OperationType.GET, `users/${user.uid}`);
+                console.warn('Profile subscription failed:', error.code);
               }
             });
           }
@@ -193,6 +228,7 @@ export default function App() {
           if (isSuper) {
             const adminDoc = doc(db, 'admin_config', 'global');
             const adminSnap = await getDoc(adminDoc);
+            if (!isCurrent()) return;
             if (!adminSnap.exists()) {
               const initialTiers: Record<string, string[]> = {};
               const initialExpiry: Record<string, number> = { 
@@ -227,20 +263,18 @@ export default function App() {
           }
         } catch (error) {
           console.error("Initialization error:", error);
-          // We don't necessarily want to crash the whole app if admin config fails to init
-          // but we should log it properly if it's a permission issue
-          if (error instanceof Error && error.message.includes('permission')) {
-             handleFirestoreError(error, OperationType.WRITE, 'admin_config/global');
-          }
+          if (isCurrent()) setInitializationError('Your account could not be loaded. Check your connection and try again. If this continues, ask the administrator to check your account permissions.');
         }
       } else {
         setProfile(null);
         clearProfileLoadedEvent();
       }
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     });
 
     return () => {
+      active = false;
+      authRevision++;
       unsubscribe();
       if (unsubscribeSnapshot) unsubscribeSnapshot();
     };
@@ -308,6 +342,19 @@ export default function App() {
           </Card>
         </motion.div>
       </div>
+    );
+  }
+
+  if (initializationError) {
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+        <div className="max-w-md space-y-4 text-center">
+          <h1 className="text-2xl font-bold">Unable to load your account</h1>
+          <p role="alert">{initializationError}</p>
+          <Button onClick={() => window.location.reload()}>Try again</Button>
+          <Button variant="outline" onClick={logout}>Sign out</Button>
+        </div>
+      </main>
     );
   }
 

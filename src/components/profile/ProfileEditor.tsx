@@ -60,6 +60,7 @@ interface ProfileEditorProps {
 export function ProfileEditor({ profile }: ProfileEditorProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [saveConfirmed, setSaveConfirmed] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [isGenerating, setIsGenerating] = useState<string | null>(null);
   const [formData, setFormData] = useState<UserProfile | null>(profile);
   const [skillInput, setSkillInput] = useState('');
@@ -218,6 +219,8 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
   const handleSave = async () => {
     if (!formData || !profile) return;
     setIsSaving(true);
+    setSaveError('');
+    setSaveConfirmed(false);
     try {
       const editableUpdates: Partial<UserProfile> = {};
       for (const fieldId of PROFILE_FORM_FIELD_IDS) {
@@ -232,6 +235,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
       setTimeout(() => setSaveConfirmed(false), 2500);
     } catch (error) {
       console.error("Error saving profile:", error);
+      setSaveError(error instanceof Error ? error.message : 'Unable to save your profile. Please try again.');
     } finally {
       setIsSaving(false);
     }
@@ -261,6 +265,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
         </Button>
       </div>
 
+      {saveError && <p role="alert" className="text-red-600">{saveError}</p>}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
         {/* Sidebar Navigation */}
         <div className="lg:col-span-3 space-y-3 sticky top-24 h-fit">

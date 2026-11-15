@@ -1,3 +1,4 @@
+import { fetchApi } from '@/lib/api';
 import React, { useState, useEffect } from 'react';
 import { UserProfile, AdminConfig, WhiteListEntry } from '@/types';
 import { APP_FEATURES, PLAN_TIERS, AppFeatureId, PlanId } from '@/lib/constants';
@@ -298,7 +299,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
         setIsSyncing(false);
         return;
       }
-      const response = await fetch('/api/admin/sync-keys', {
+      const response = await fetchApi('/api/admin/sync-keys', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${idToken}`

@@ -869,6 +869,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                       />
                       <Button
                         type="submit"
+                        aria-label="Send message"
                         size="icon"
                         disabled={!input.trim() || isTyping}
                         className="absolute right-1 top-1 h-9 w-9 rounded-lg shadow-sm"

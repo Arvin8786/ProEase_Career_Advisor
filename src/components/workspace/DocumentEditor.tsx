@@ -999,10 +999,10 @@ Return ONLY a valid JSON array:
           <h1 className="text-4xl font-black tracking-tighter">Document Vault</h1>
           <p className="text-slate-500 text-lg">Generate, store, and manage your professional credentials.</p>
         </div>
-        <div className="flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200 w-fit">
+        <div className="flex flex-wrap gap-1 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 w-fit max-w-full">
           <Button 
             variant={view === 'generator' ? 'secondary' : 'ghost'} 
-            className={cn("rounded-xl font-bold px-6", view === 'generator' && "bg-white shadow-sm")}
+            className={cn("rounded-xl font-bold px-3 sm:px-6", view === 'generator' && "bg-white text-slate-900 shadow-sm")}
             onClick={() => setView('generator')}
           >
             <Sparkles className="mr-2 h-4 w-4 text-primary" />
@@ -1010,7 +1010,7 @@ Return ONLY a valid JSON array:
           </Button>
           <Button 
             variant={view === 'vault' ? 'secondary' : 'ghost'} 
-            className={cn("rounded-xl font-bold px-6 border-2 border-transparent", view === 'vault' && "bg-white shadow-sm border-primary/20")}
+            className={cn("rounded-xl font-bold px-3 sm:px-6 border-2 border-transparent", view === 'vault' && "bg-white text-slate-900 shadow-sm border-primary/20")}
             onClick={() => {
               setView('vault');
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1021,7 +1021,7 @@ Return ONLY a valid JSON array:
           </Button>
           <Button 
             variant={view === 'editor' ? 'secondary' : 'ghost'} 
-            className={cn("rounded-xl font-bold px-6", view === 'editor' && "bg-white shadow-sm")}
+            className={cn("rounded-xl font-bold px-3 sm:px-6", view === 'editor' && "bg-white text-slate-900 shadow-sm")}
             onClick={() => setView('editor')}
           >
             <FileText className="mr-2 h-4 w-4 text-primary" />

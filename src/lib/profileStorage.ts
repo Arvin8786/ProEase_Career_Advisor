@@ -118,15 +118,19 @@ export function saveLocalProfile(
         },
       })
     );
+    return true;
   } catch (e) {
     console.error('Error saving local profile', e);
+    return false;
   }
 }
 
 export async function updateLocalProfileField(uid: string, fields: Partial<UserProfile>) {
    const current = getLocalProfile(uid);
    const updated = { ...current, ...fields };
-   saveLocalProfile(uid, updated, Object.keys(fields));
+   if (!saveLocalProfile(uid, updated, Object.keys(fields))) {
+     throw new Error('Your browser could not save your profile. Check available storage and try again.');
+   }
    
    // Also sync to Firestore if possible
    try {
