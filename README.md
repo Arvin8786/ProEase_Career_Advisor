@@ -42,3 +42,30 @@ Gemini keys or Google service-account credentials in the Pages artifact or
 in `VITE_` variables. Firebase Google sign-in additionally requires
 `arvin8786.github.io` in Firebase Authentication's authorized domains; normal
 user whitelist and Firestore permissions still apply.
+
+## Installable app and updates
+
+After the next successful Pages deployment, open the site in Chrome or Edge
+and use **Install app** in the browser menu/address bar. On iPhone/iPad, use
+Safari's **Share → Add to Home Screen**. Installation requires a supported
+browser and HTTPS; private/incognito sessions cannot install the app.
+
+The service worker caches the static app shell, icons, fonts, and PDF worker.
+It does not cache API responses, authentication requests, or user documents.
+Offline access is limited to the cached shell and whatever the app already
+stores locally; sign-in, cloud reads/writes and AI still need connectivity.
+
+Every successful deployment has a version marker. An open, visible app checks
+for updates every minute, and also checks on launch, on returning to the app,
+and after reconnecting. A new version refreshes a clean session automatically.
+After input, canvas or document-editor interaction, an **Update app** notice
+lets the user save work and confirm the refresh. Browser/OS background throttling
+can delay checks. Closed apps update when opened again. Existing localStorage
+and IndexedDB are retained; browser storage is not a cloud backup.
+
+Run `npm run build:pages && npm run test:pwa` to validate Pages packaging.
+For a full-stack build use `npm run build && npm run test:pwa -- /`.
+Do not cache backend or Firebase secrets in a PWA.
+
+See [APP_REVIEW.md](APP_REVIEW.md) for the security and reliability findings,
+including the steps needed to use the Admin Gemini key through a hosted backend.

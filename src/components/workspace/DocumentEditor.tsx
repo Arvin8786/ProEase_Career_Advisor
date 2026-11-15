@@ -140,8 +140,8 @@ function PdfPageContainer({
   }, [pdfDoc, pageNum, zoom]);
 
   return (
-    <div className="relative bg-white shadow-2xl rounded-xl overflow-hidden mb-6 border border-slate-700">
-      <div className="absolute top-3 left-3 z-30 bg-slate-900/80 backdrop-blur-md text-white px-3 py-1 rounded-full text-xs font-black tracking-widest uppercase">
+    <div className="relative bg-white shadow-sm rounded-xl overflow-hidden mb-6 border border-slate-700">
+      <div className="absolute top-3 left-3 z-30 bg-slate-900/80 backdrop-blur-md text-white px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase">
         Page {pageNum}
       </div>
       <canvas ref={canvasRef} className="max-w-full h-auto block" />
@@ -169,8 +169,8 @@ function PdfPageContainer({
             className={cn(
               "group select-none transition-shadow",
               isSelected ? "ring-2 ring-primary ring-offset-2 ring-offset-white shadow-xl rounded-lg" : "hover:ring-1 hover:ring-primary/50 rounded-lg",
-              isDragging && "opacity-90 cursor-grabbing shadow-2xl ring-primary",
-              isResizing && "ring-primary shadow-2xl"
+              isDragging && "opacity-90 cursor-grabbing shadow-sm ring-primary",
+              isResizing && "ring-primary shadow-sm"
             )}
           >
             {el.type === 'text' ? (
@@ -249,7 +249,7 @@ function PdfPageContainer({
 
                 {isSelected && (
                   <div 
-                    className="absolute -top-10 left-1/2 -translate-x-1/2 bg-slate-950/95 text-white backdrop-blur-md px-2 py-1 rounded-xl shadow-2xl border border-white/20 flex items-center gap-1.5 z-50 whitespace-nowrap"
+                    className="absolute -top-10 left-1/2 -translate-x-1/2 bg-slate-950/95 text-white backdrop-blur-md px-2 py-1 rounded-xl shadow-sm border border-white/20 flex items-center gap-1.5 z-50 whitespace-nowrap"
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={(e) => e.stopPropagation()}
                   >
@@ -993,10 +993,10 @@ Return ONLY a valid JSON array:
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8" data-pwa-editor={view === 'editor' ? '' : undefined}>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h1 className="text-4xl font-black tracking-tighter">Document Vault</h1>
+          <h1 className="text-4xl font-semibold tracking-tighter">Document Vault</h1>
           <p className="text-slate-500 text-lg">Generate, store, and manage your professional credentials.</p>
         </div>
         <div className="flex flex-wrap gap-1 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 w-fit max-w-full">
@@ -1040,7 +1040,7 @@ Return ONLY a valid JSON array:
                  <Database className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <h2 className="text-3xl font-black tracking-tighter">Document Vault</h2>
+                <h2 className="text-3xl font-semibold tracking-tighter">Document Vault</h2>
                 <p className="text-slate-500 text-sm font-medium">Your historical records and generated professional assets.</p>
               </div>
             </div>
@@ -1053,18 +1053,18 @@ Return ONLY a valid JSON array:
           </div>
 
           {vaultDocs.length === 0 && !isVaultLoading ? (
-            <Card className="border-none shadow-[0_32px_64px_-16px_rgba(0,0,0,0.05)] flex flex-col items-center justify-center p-24 text-center bg-white rounded-[4rem]">
+            <Card className="border-none shadow-[0_32px_64px_-16px_rgba(0,0,0,0.05)] flex flex-col items-center justify-center p-24 text-center bg-white rounded-2xl">
               <div className="bg-slate-50 p-12 rounded-[3.5rem] mb-10 shadow-inner border border-slate-100 relative group overflow-hidden">
                 <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
                 <Database className="h-20 w-20 text-primary/30 relative z-10" />
               </div>
-              <CardTitle className="mb-4 text-4xl font-black tracking-tighter text-slate-900">Your Vault is Empty</CardTitle>
+              <CardTitle className="mb-4 text-4xl font-semibold tracking-tighter text-slate-900">Your Vault is Empty</CardTitle>
               <CardDescription className="max-w-md mx-auto text-xl leading-relaxed text-slate-500 font-medium">
                 Generate your first professional assets using the AI Generator to begin building your career vault.
               </CardDescription>
               <Button 
                 onClick={() => setView('generator')} 
-                className="mt-10 rounded-[2rem] h-16 px-10 font-bold text-lg shadow-2xl shadow-primary/20 hover:scale-105 transition-transform"
+                className="mt-10 rounded-2xl h-16 px-10 font-bold text-lg shadow-sm shadow-primary/20 hover:scale-105 transition-transform"
               >
                 Go to AI Generator
               </Button>
@@ -1077,7 +1077,7 @@ Return ONLY a valid JSON array:
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   whileHover={{ y: -8 }}
-                  className="bg-white p-8 rounded-[3rem] shadow-[0_20px_40px_-12px_rgba(0,0,0,0.05)] border border-slate-100 group relative flex flex-col h-full"
+                  className="bg-white p-8 rounded-2xl shadow-[0_20px_40px_-12px_rgba(0,0,0,0.05)] border border-slate-100 group relative flex flex-col h-full"
                 >
                   <div className="flex items-start justify-between mb-8">
                     <div className={cn(
@@ -1089,11 +1089,11 @@ Return ONLY a valid JSON array:
                       <FileText className="h-8 w-8" />
                     </div>
                     <div className="bg-slate-50 px-4 py-2 rounded-2xl border border-slate-100 flex flex-col items-end">
-                      <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">
+                      <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-400">
                         <Calendar className="h-3 w-3" />
                         {doc.createdAt instanceof Date ? doc.createdAt.toLocaleDateString() : 'Just now'}
                       </div>
-                      <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">
+                      <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-400">
                         <Clock className="h-3 w-3" />
                         {doc.createdAt instanceof Date ? doc.createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                       </div>
@@ -1120,7 +1120,7 @@ Return ONLY a valid JSON array:
                   </div>
                   
                   <div className="flex-1">
-                    <h3 className="text-2xl font-black tracking-tight text-slate-900 mb-2 capitalize truncate">
+                    <h3 className="text-2xl font-semibold tracking-tight text-slate-900 mb-2 capitalize truncate">
                       {doc.type.replace('_', ' ')}
                     </h3>
                     <p className="text-base text-slate-400 font-medium mb-8 line-clamp-2">
@@ -1130,7 +1130,7 @@ Return ONLY a valid JSON array:
 
                   <div className="flex gap-4 pt-6 border-t border-slate-50 mt-auto">
                     <Button 
-                      className="flex-1 h-14 rounded-2xl font-black text-sm tracking-tight shadow-xl shadow-primary/10"
+                      className="flex-1 h-14 rounded-2xl font-semibold text-sm tracking-tight shadow-xl shadow-primary/10"
                       onClick={() => {
                         setPreviewVaultDoc({
                           id: doc.id,
@@ -1238,16 +1238,16 @@ Return ONLY a valid JSON array:
             </div>
 
             <Dialog open={showExtractionConfirm} onOpenChange={setShowExtractionConfirm}>
-              <DialogContent className="max-w-2xl rounded-[2.5rem]">
+              <DialogContent className="max-w-2xl rounded-2xl">
                 <DialogHeader>
-                  <DialogTitle className="text-2xl font-black tracking-tighter">Review Extracted Data</DialogTitle>
+                  <DialogTitle className="text-2xl font-semibold tracking-tighter">Review Extracted Data</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-6 py-4 max-h-[60vh] overflow-y-auto pr-2">
                   <p className="text-slate-500 font-medium">We've extracted the following details from your document. Would you like to update your profile with this information? <span className="text-red-500 font-bold">Existing experience and education will be replaced.</span></p>
                   
                   {extractedProfile?.experience?.length > 0 && (
                     <div className="space-y-3">
-                      <h4 className="text-xs font-black uppercase tracking-widest text-primary">Experience</h4>
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-primary">Experience</h4>
                       {extractedProfile.experience.map((exp: any, i: number) => (
                         <div key={i} className="p-4 rounded-2xl bg-slate-50 border border-slate-100 italic text-sm">
                           <span className="font-bold text-slate-900 not-italic">{exp.position}</span> at {exp.company}
@@ -1258,7 +1258,7 @@ Return ONLY a valid JSON array:
 
                   {extractedProfile?.skills?.length > 0 && (
                     <div className="space-y-3">
-                      <h4 className="text-xs font-black uppercase tracking-widest text-primary">Skills Detected</h4>
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-primary">Skills Detected</h4>
                       <div className="flex flex-wrap gap-2">
                         {extractedProfile.skills.map((skill: string, i: number) => (
                           <span key={i} className="px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-bold border border-blue-100">
@@ -1277,11 +1277,11 @@ Return ONLY a valid JSON array:
             </Dialog>
 
             {!file ? (
-              <Card className="border-none shadow-sm flex flex-col items-center justify-center p-24 text-center bg-white rounded-[3rem]">
-                <div className="bg-slate-50 p-10 rounded-[2.5rem] mb-8 shadow-inner border border-slate-100">
+              <Card className="border-none shadow-sm flex flex-col items-center justify-center p-24 text-center bg-white rounded-2xl">
+                <div className="bg-slate-50 p-10 rounded-2xl mb-8 shadow-inner border border-slate-100">
                   <FileText className="h-16 w-16 text-primary/40" />
                 </div>
-                <CardTitle className="mb-4 text-3xl font-black tracking-tighter">No Document Ready</CardTitle>
+                <CardTitle className="mb-4 text-3xl font-semibold tracking-tighter">No Document Ready</CardTitle>
                 <CardDescription className="max-w-sm mx-auto mb-10 text-lg leading-relaxed">
                   Import a PDF, Image, Word, or Text document to start your professional workflow. Use AI to detect fields and automate your paperwork.
                 </CardDescription>
@@ -1294,11 +1294,11 @@ Return ONLY a valid JSON array:
               </Card>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <Card className="lg:col-span-9 overflow-hidden bg-slate-900 flex flex-col items-center p-6 rounded-[2.5rem] shadow-2xl border-none min-h-[85vh]">
+              <Card className="lg:col-span-9 overflow-hidden bg-slate-900 flex flex-col items-center p-6 rounded-2xl shadow-sm border-none min-h-[85vh]">
                 <div className="w-full flex items-center justify-between mb-6 text-white/70">
                   <div className="flex items-center gap-4 bg-white/5 p-2 px-4 rounded-2xl border border-white/10">
                     <FileText className="h-4 w-4 text-primary" />
-                    <span className="text-sm font-black tracking-widest uppercase text-white">
+                    <span className="text-sm font-semibold tracking-wide uppercase text-white">
                       {numPages > 0 ? `${numPages} Pages Loaded (All Visible)` : imageUrl ? 'Image Document' : 'Document Editor'}
                     </span>
                   </div>
@@ -1312,7 +1312,7 @@ Return ONLY a valid JSON array:
                       >
                         <ZoomOut className="h-4 w-4" />
                       </Button>
-                      <span className="text-[10px] font-black w-14 text-center uppercase tracking-widest text-white">
+                      <span className="text-[10px] font-semibold w-14 text-center uppercase tracking-wide text-white">
                         {Math.round(zoom * 100)}%
                       </span>
                       <Button 
@@ -1327,7 +1327,7 @@ Return ONLY a valid JSON array:
                   </div>
                 </div>
                 
-                  <div className="relative bg-white shadow-2xl rounded-xl overflow-auto max-h-[75vh] w-full flex justify-center border-8 border-slate-800 p-4">
+                  <div className="relative bg-white shadow-sm rounded-xl overflow-auto max-h-[75vh] w-full flex justify-center border-8 border-slate-800 p-4">
                     {loading && (
                       <div className="absolute inset-0 flex items-center justify-center bg-white/50 z-10 backdrop-blur-sm">
                         <Loader2 className="h-10 w-10 animate-spin text-primary" />
@@ -1356,7 +1356,7 @@ Return ONLY a valid JSON array:
                           />
                         ))
                       ) : imageUrl ? (
-                        <div className="relative bg-white shadow-2xl rounded-xl overflow-hidden mb-6 border border-slate-700">
+                        <div className="relative bg-white shadow-sm rounded-xl overflow-hidden mb-6 border border-slate-700">
                           <img src={imageUrl} alt="Uploaded document" className="max-w-full h-auto block" />
                           {elements.map((el) => {
                             const isSelected = selectedElementId === el.id;
@@ -1380,8 +1380,8 @@ Return ONLY a valid JSON array:
                                 className={cn(
                                   "group select-none transition-shadow",
                                   isSelected ? "ring-2 ring-primary ring-offset-2 ring-offset-white shadow-xl rounded-lg" : "hover:ring-1 hover:ring-primary/50 rounded-lg",
-                                  isDragging && "opacity-90 cursor-grabbing shadow-2xl ring-primary",
-                                  isResizing && "ring-primary shadow-2xl"
+                                  isDragging && "opacity-90 cursor-grabbing shadow-sm ring-primary",
+                                  isResizing && "ring-primary shadow-sm"
                                 )}
                               >
                                 {el.type === 'text' ? (
@@ -1478,7 +1478,7 @@ Return ONLY a valid JSON array:
                                 className={cn(
                                   "group select-none transition-shadow",
                                   isSelected ? "ring-2 ring-primary ring-offset-2 ring-offset-white shadow-xl rounded-lg" : "hover:ring-1 hover:ring-primary/50 rounded-lg",
-                                  isDragging && "opacity-90 cursor-grabbing shadow-2xl ring-primary"
+                                  isDragging && "opacity-90 cursor-grabbing shadow-sm ring-primary"
                                 )}
                               >
                                 {el.type === 'text' ? (
@@ -1541,7 +1541,7 @@ Return ONLY a valid JSON array:
                           })}
                         </div>
                       ) : (
-                        <div className="p-12 text-slate-400 font-bold uppercase tracking-widest text-xs flex flex-col items-center gap-4">
+                        <div className="p-12 text-slate-400 font-bold uppercase tracking-wide text-xs flex flex-col items-center gap-4">
                           <FileText className="h-12 w-12 opacity-20" />
                           <span>No background rendering available. Use AI to extract text fields.</span>
                         </div>
@@ -1553,9 +1553,9 @@ Return ONLY a valid JSON array:
               <div className="lg:col-span-3 space-y-6">
                 {/* Spacing & Style Editor (Only shown when a text element is selected) */}
                 {selectedElementId && elements.find(e => e.id === selectedElementId)?.type === 'text' && (
-                  <Card className="border-none shadow-xl bg-slate-900 text-white rounded-[2rem] overflow-hidden">
+                  <Card className="border-none shadow-xl bg-slate-900 text-white rounded-2xl overflow-hidden">
                     <CardHeader className="p-6 border-b border-white/10">
-                      <CardTitle className="text-sm font-black uppercase tracking-widest text-primary font-mono flex items-center gap-2">
+                      <CardTitle className="text-sm font-semibold uppercase tracking-wide text-primary font-mono flex items-center gap-2">
                         <TypeIcon className="h-4 w-4" />
                         Text Controller
                       </CardTitle>
@@ -1565,7 +1565,7 @@ Return ONLY a valid JSON array:
                         <Button 
                           size="sm" 
                           variant={elements.find(e => e.id === selectedElementId)?.fontWeight === 'bold' ? 'secondary' : 'outline'}
-                          className="flex-1 rounded-xl font-black text-xs h-10 border-white/10"
+                          className="flex-1 rounded-xl font-semibold text-xs h-10 border-white/10"
                           onClick={() => {
                             const current = elements.find(e => e.id === selectedElementId)?.fontWeight;
                             updateElement(selectedElementId, { fontWeight: current === 'bold' ? 'normal' : 'bold' });
@@ -1577,7 +1577,7 @@ Return ONLY a valid JSON array:
                         <Button 
                           size="sm" 
                           variant={elements.find(e => e.id === selectedElementId)?.fontStyle === 'italic' ? 'secondary' : 'outline'}
-                          className="flex-1 rounded-xl font-black text-xs h-10 border-white/10"
+                          className="flex-1 rounded-xl font-semibold text-xs h-10 border-white/10"
                           onClick={() => {
                             const current = elements.find(e => e.id === selectedElementId)?.fontStyle;
                             updateElement(selectedElementId, { fontStyle: current === 'italic' ? 'normal' : 'italic' });
@@ -1589,7 +1589,7 @@ Return ONLY a valid JSON array:
                         <Button 
                           size="sm" 
                           variant="destructive"
-                          className="rounded-xl font-black text-xs h-10"
+                          className="rounded-xl font-semibold text-xs h-10"
                           onClick={() => removeElement(selectedElementId)}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -1597,7 +1597,7 @@ Return ONLY a valid JSON array:
                       </div>
 
                       <div className="space-y-3">
-                        <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-white/40">
+                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-wide text-white/40">
                           <span>Font Size</span>
                           <span className="text-white">{elements.find(e => e.id === selectedElementId)?.fontSize}px</span>
                         </div>
@@ -1609,7 +1609,7 @@ Return ONLY a valid JSON array:
                         />
                       </div>
                       <div className="space-y-3">
-                        <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-white/40">
+                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-wide text-white/40">
                           <span>Letter Spacing</span>
                           <span className="text-white">{elements.find(e => e.id === selectedElementId)?.letterSpacing}px</span>
                         </div>
@@ -1621,7 +1621,7 @@ Return ONLY a valid JSON array:
                         />
                       </div>
                       <div className="space-y-3">
-                        <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-white/40">
+                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-wide text-white/40">
                           <span>Line Height</span>
                           <span className="text-white">{elements.find(e => e.id === selectedElementId)?.lineHeight}</span>
                         </div>
@@ -1632,7 +1632,7 @@ Return ONLY a valid JSON array:
                           className="w-full accent-primary bg-white/10 h-1 rounded-full appearance-none"
                         />
                       </div>
-                      <Button variant="ghost" className="w-full text-white/60 hover:text-white hover:bg-white/5 rounded-xl text-xs font-black uppercase tracking-widest" onClick={() => setSelectedElementId(null)}>
+                      <Button variant="ghost" className="w-full text-white/60 hover:text-white hover:bg-white/5 rounded-xl text-xs font-semibold uppercase tracking-wide" onClick={() => setSelectedElementId(null)}>
                         Done Editing
                       </Button>
                     </CardContent>
@@ -1641,16 +1641,16 @@ Return ONLY a valid JSON array:
 
                 {/* Signature Controller (Shown when a signature element is selected) */}
                 {selectedElementId && elements.find(e => e.id === selectedElementId)?.type === 'signature' && (
-                  <Card className="border-none shadow-xl bg-slate-900 text-white rounded-[2rem] overflow-hidden">
+                  <Card className="border-none shadow-xl bg-slate-900 text-white rounded-2xl overflow-hidden">
                     <CardHeader className="p-6 border-b border-white/10">
-                      <CardTitle className="text-sm font-black uppercase tracking-widest text-primary font-mono flex items-center gap-2">
+                      <CardTitle className="text-sm font-semibold uppercase tracking-wide text-primary font-mono flex items-center gap-2">
                         <PenTool className="h-4 w-4" />
                         Signature Controller
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="p-6 space-y-6">
                       <div className="space-y-3">
-                        <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-white/40">
+                        <div className="flex justify-between items-center text-[10px] font-semibold uppercase tracking-wide text-white/40">
                           <span>Signature Width</span>
                           <span className="text-white font-mono bg-white/10 px-2 py-0.5 rounded">
                             {elements.find(e => e.id === selectedElementId)?.width || 150}px
@@ -1740,7 +1740,7 @@ Return ONLY a valid JSON array:
                         <Trash2 className="h-4 w-4" /> Delete Signature
                       </Button>
 
-                      <Button variant="ghost" className="w-full text-white/60 hover:text-white hover:bg-white/5 rounded-xl text-xs font-black uppercase tracking-widest cursor-pointer" onClick={() => setSelectedElementId(null)}>
+                      <Button variant="ghost" className="w-full text-white/60 hover:text-white hover:bg-white/5 rounded-xl text-xs font-semibold uppercase tracking-wide cursor-pointer" onClick={() => setSelectedElementId(null)}>
                         Done Editing
                       </Button>
                     </CardContent>
@@ -1749,7 +1749,7 @@ Return ONLY a valid JSON array:
 
                 <Card className="border-none shadow-sm bg-white rounded-3xl overflow-hidden">
                   <CardHeader className="bg-slate-50/50 border-b border-slate-100">
-                    <CardTitle className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">AI Intelligence</CardTitle>
+                    <CardTitle className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">AI Intelligence</CardTitle>
                   </CardHeader>
                   <CardContent className="p-6 space-y-3">
                     {aiStatusMsg && (
@@ -1780,7 +1780,7 @@ Return ONLY a valid JSON array:
                 <Dialog open={showSolverDialog} onOpenChange={setShowSolverDialog}>
                   <DialogContent className="max-w-lg rounded-3xl">
                     <DialogHeader>
-                      <DialogTitle className="text-xl font-black tracking-tight">AI Document Solver</DialogTitle>
+                      <DialogTitle className="text-xl font-semibold tracking-tight">AI Document Solver</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-3 py-2">
                       <p className="text-xs text-slate-500 font-medium">
@@ -1868,7 +1868,7 @@ Return ONLY a JSON array of fields to place on the document canvas:
 
                 <Card className="border-none shadow-sm bg-white rounded-3xl overflow-hidden">
                   <CardHeader className="bg-slate-50/50 border-b border-slate-100">
-                    <CardTitle className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">Professional Tools</CardTitle>
+                    <CardTitle className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Professional Tools</CardTitle>
                   </CardHeader>
                   <CardContent className="p-6 space-y-3">
                     <Button variant="outline" className="w-full h-14 justify-start rounded-2xl font-bold text-base border-slate-200" onClick={addText}>
@@ -1907,11 +1907,11 @@ Return ONLY a JSON array of fields to place on the document canvas:
                 />
 
                 <Dialog open={showScanEdit} onOpenChange={setShowScanEdit}>
-                  <DialogContent className="max-w-4xl h-[80vh] flex flex-col p-0 overflow-hidden border-none rounded-[2.5rem] shadow-2xl">
+                  <DialogContent className="max-w-4xl h-[80vh] flex flex-col p-0 overflow-hidden border-none rounded-2xl shadow-sm">
                     <DialogHeader className="p-8 bg-slate-900 text-white shrink-0">
                        <div className="flex items-center justify-between">
                          <div>
-                            <DialogTitle className="text-2xl font-black tracking-tight flex items-center gap-2">
+                            <DialogTitle className="text-2xl font-semibold tracking-tight flex items-center gap-2">
                                <ScanLine className="h-6 w-6 text-primary" />
                                Document Scan & Edit
                             </DialogTitle>
@@ -1941,7 +1941,7 @@ Return ONLY a JSON array of fields to place on the document canvas:
 
                 <Card className="border-none shadow-sm bg-slate-900 text-white rounded-3xl overflow-hidden">
                   <CardHeader className="border-b border-white/10">
-                    <CardTitle className="text-xs font-black uppercase tracking-[0.2em] text-white/40">Document Info</CardTitle>
+                    <CardTitle className="text-xs font-semibold uppercase tracking-[0.2em] text-white/40">Document Info</CardTitle>
                   </CardHeader>
                   <CardContent className="p-6 text-sm space-y-3 font-medium">
                     <div className="flex justify-between">

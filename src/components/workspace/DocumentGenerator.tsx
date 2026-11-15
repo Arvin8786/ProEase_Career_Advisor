@@ -651,22 +651,22 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
   return (
     <div className="space-y-10">
       {/* Pay-Per-Document Pricing, Bank Transfer & Free Bypass Workflow Banner */}
-      <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-6 md:p-8 rounded-[2.5rem] text-white shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6 border border-slate-800">
+      <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-6 md:p-8 rounded-2xl text-white shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6 border border-slate-800">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full flex items-center gap-1.5">
+            <span className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-semibold uppercase tracking-wide px-3 py-1 rounded-full flex items-center gap-1.5">
               <Sparkles className="h-3 w-3" /> Pay-Per-Document Model Active
             </span>
-            <span className="bg-white/10 text-slate-300 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full">
+            <span className="bg-white/10 text-slate-300 text-[10px] font-semibold uppercase tracking-wide px-3 py-1 rounded-full">
               RM 1.00 Each
             </span>
             {isAdmin && (
-              <span className="bg-purple-500/30 text-purple-200 border border-purple-400/40 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full flex items-center gap-1">
+              <span className="bg-purple-500/30 text-purple-200 border border-purple-400/40 text-[10px] font-semibold uppercase tracking-wide px-3 py-1 rounded-full flex items-center gap-1">
                 <Zap className="h-3 w-3 text-yellow-300" /> Admin Free Bypass Ready
               </span>
             )}
           </div>
-          <h2 className="text-2xl font-heading font-black tracking-tight text-white">
+          <h2 className="text-2xl font-heading font-semibold tracking-tight text-white">
             Inspect First • Pay Individually (RM 1) • Unlock Full Access on Approval
           </h2>
           <p className="text-slate-300 text-sm max-w-2xl leading-relaxed">
@@ -677,9 +677,9 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
           <div className="mt-4 p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div>
               <span className="text-slate-400 font-bold uppercase tracking-wider block text-[10px]">Official Maybank Account</span>
-              <span className="text-white font-black text-sm">Arvinderan A/L M Ganeson</span>
+              <span className="text-white font-semibold text-sm">Arvinderan A/L M Ganeson</span>
             </div>
-            <div className="font-mono bg-white/10 px-3 py-1.5 rounded-xl border border-white/10 text-amber-300 font-black text-sm tracking-wider w-fit">
+            <div className="font-mono bg-white/10 px-3 py-1.5 rounded-xl border border-white/10 text-amber-300 font-semibold text-sm tracking-wider w-fit">
               102037147223 (Maybank)
             </div>
             <div className="text-slate-400 text-[11px] sm:text-right">
@@ -690,20 +690,20 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3 shrink-0">
           <div className="bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/10 text-center">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Resume</span>
-            <span className="text-lg font-black text-emerald-400">RM 1.00</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Resume</span>
+            <span className="text-lg font-semibold text-emerald-400">RM 1.00</span>
           </div>
           <div className="bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/10 text-center">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Tailored Resume</span>
-            <span className="text-lg font-black text-emerald-400">RM 1.00</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Tailored Resume</span>
+            <span className="text-lg font-semibold text-emerald-400">RM 1.00</span>
           </div>
           <div className="bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/10 text-center">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Cover Letter</span>
-            <span className="text-lg font-black text-indigo-300">RM 1.00</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Cover Letter</span>
+            <span className="text-lg font-semibold text-indigo-300">RM 1.00</span>
           </div>
           <div className="bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/10 text-center">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Resignation</span>
-            <span className="text-lg font-black text-amber-300">RM 1.00</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Resignation</span>
+            <span className="text-lg font-semibold text-amber-300">RM 1.00</span>
           </div>
         </div>
       </div>
@@ -714,7 +714,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
           <button
             onClick={() => setActiveDocTab('templates')}
             className={cn(
-              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all",
+              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all",
               activeDocTab === 'templates' ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-900"
             )}
           >
@@ -724,13 +724,13 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
           <button
             onClick={() => setActiveDocTab('generated')}
             className={cn(
-              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all",
+              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all",
               activeDocTab === 'generated' ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-900"
             )}
           >
             <FileText className="h-4 w-4" /> Generated Documents
             {allGeneratedDocs.length > 0 && (
-              <span className="ml-1 bg-primary/10 text-primary text-[10px] font-black px-2 py-0.5 rounded-full">
+              <span className="ml-1 bg-primary/10 text-primary text-[10px] font-semibold px-2 py-0.5 rounded-full">
                 {allGeneratedDocs.length}
               </span>
             )}
@@ -739,13 +739,13 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
           <button
             onClick={() => setActiveDocTab('uploads')}
             className={cn(
-              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all",
+              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all",
               activeDocTab === 'uploads' ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-900"
             )}
           >
             <UploadCloud className="h-4 w-4" /> Uploaded Vault
             {uploadedDocsCount > 0 && (
-              <span className="ml-1 bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black px-2 py-0.5 rounded-full">
+              <span className="ml-1 bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-semibold px-2 py-0.5 rounded-full">
                 {uploadedDocsCount}
               </span>
             )}
@@ -754,13 +754,13 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
           <button
             onClick={() => setActiveDocTab('orders')}
             className={cn(
-              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all",
+              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all",
               activeDocTab === 'orders' ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-900"
             )}
           >
             <Receipt className="h-4 w-4" /> Orders & Transactions
             {userRequests.length > 0 && (
-              <span className="ml-1 bg-slate-200 text-slate-700 text-[10px] font-black px-2 py-0.5 rounded-full">
+              <span className="ml-1 bg-slate-200 text-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
                 {userRequests.length}
               </span>
             )}
@@ -784,7 +784,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                 <UploadCloud className="h-6 w-6" />
               </div>
               <div>
-                <h4 className="font-heading font-black text-lg text-white">
+                <h4 className="font-heading font-semibold text-lg text-white">
                   Have an Offer Letter, Payslip, or Contract to Store?
                 </h4>
                 <p className="text-slate-300 text-xs sm:text-sm mt-0.5 max-w-xl">
@@ -808,14 +808,14 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             const price = getDocumentPrice(template.id as DocType, adminConfig);
 
             return (
-              <Card key={template.id} className="border-none shadow-sm hover:shadow-2xl transition-all rounded-[3.5rem] overflow-hidden group bg-white relative flex flex-col justify-between">
+              <Card key={template.id} className="border-none shadow-sm hover:shadow-sm transition-all rounded-[3.5rem] overflow-hidden group bg-white relative flex flex-col justify-between">
                 <div>
                   <div className="absolute top-6 right-6 z-10 flex items-center gap-2">
-                    <span className="bg-slate-900 text-white text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-md">
+                    <span className="bg-slate-900 text-white text-[11px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full shadow-md">
                       RM {price}.00 / doc
                     </span>
                     {!isAllowed && (
-                      <div className="bg-amber-500/10 border border-amber-500/30 text-amber-700 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full flex items-center gap-1">
+                      <div className="bg-amber-500/10 border border-amber-500/30 text-amber-700 text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full flex items-center gap-1">
                         <Lock className="h-3 w-3" />
                         Locked
                       </div>
@@ -839,12 +839,12 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                 <CardContent className="p-10 pt-2">
                   <div className="mb-4 p-3 bg-slate-50 rounded-2xl border border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
                     <span className="font-semibold">Fee per document:</span>
-                    <span className="font-black text-slate-900">RM {price}.00 (Pay on review)</span>
+                    <span className="font-semibold text-slate-900">RM {price}.00 (Pay on review)</span>
                   </div>
 
                   <Button 
                     className={cn(
-                      "w-full h-16 rounded-[2rem] font-bold text-lg shadow-2xl transition-all active:scale-95",
+                      "w-full h-16 rounded-2xl font-bold text-lg shadow-sm transition-all active:scale-95",
                       !isAllowed ? "bg-slate-200 text-slate-400 cursor-not-allowed shadow-none" :
                       template.id === 'resume' ? "bg-slate-900 hover:bg-slate-800 text-white shadow-slate-200" :
                       template.id === 'cover_letter' ? "bg-primary hover:bg-primary/90 text-white shadow-primary/20" :
@@ -902,7 +902,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
       ) : activeDocTab === 'generated' ? (
         /* Full Generated Documents Library View */
         <div className="space-y-6">
-          <Card className="border-none shadow-sm rounded-[2.5rem] overflow-hidden bg-white">
+          <Card className="border-none shadow-sm rounded-2xl overflow-hidden bg-white">
             <CardHeader className="p-8 border-b border-slate-100 bg-slate-50/50">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
@@ -911,7 +911,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                       <FileText className="h-5 w-5" />
                     </div>
                     <div>
-                      <CardTitle className="text-2xl font-black tracking-tight text-slate-900">
+                      <CardTitle className="text-2xl font-semibold tracking-tight text-slate-900">
                         Generated Documents Library
                       </CardTitle>
                       <CardDescription className="mt-0.5">
@@ -1034,7 +1034,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                       >
                         <div className="p-6 space-y-3">
                           <div className="flex items-center justify-between gap-2">
-                            <span className={cn("text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full", badgeBg)}>
+                            <span className={cn("text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full", badgeBg)}>
                               {typeLabel}
                             </span>
                             <span className="text-xs text-slate-400 font-medium">
@@ -1111,11 +1111,11 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
         />
       ) : (
         /* Orders and Requests List View */
-        <Card className="border-none shadow-sm rounded-[2.5rem] overflow-hidden bg-white">
+        <Card className="border-none shadow-sm rounded-2xl overflow-hidden bg-white">
           <CardHeader className="p-8 border-b border-slate-100 bg-slate-50/50">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-2xl font-black tracking-tight text-slate-900">
+                <CardTitle className="text-2xl font-semibold tracking-tight text-slate-900">
                   Your Document Requests & Transactions
                 </CardTitle>
                 <CardDescription className="mt-1">
@@ -1150,16 +1150,16 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                   <div key={req.id} className="p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:bg-slate-50/60 transition-colors">
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-black bg-slate-100 text-slate-800 px-3 py-1 rounded-lg">
+                        <span className="font-mono text-xs font-semibold bg-slate-100 text-slate-800 px-3 py-1 rounded-lg">
                           #{req.transactionId}
                         </span>
-                        <span className="capitalize text-xs font-black bg-primary/10 text-primary px-3 py-1 rounded-full">
+                        <span className="capitalize text-xs font-semibold bg-primary/10 text-primary px-3 py-1 rounded-full">
                           {req.docType.replace('_', ' ')}
                         </span>
                         
                         {req.status === 'approved' ? (
                           <span className={cn(
-                            "text-xs font-black px-3 py-1 rounded-full flex items-center gap-1",
+                            "text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1",
                             req.isBypassed || req.paymentStatus === 'waived' ? "bg-purple-100 text-purple-800" : "bg-emerald-100 text-emerald-800"
                           )}>
                             {req.isBypassed || req.paymentStatus === 'waived' ? (
@@ -1173,15 +1173,15 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                             )}
                           </span>
                         ) : req.status === 'rejected' ? (
-                          <span className="bg-red-100 text-red-800 text-xs font-black px-3 py-1 rounded-full flex items-center gap-1">
+                          <span className="bg-red-100 text-red-800 text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1">
                             <AlertCircle className="h-3.5 w-3.5 text-red-600" /> Rejected
                           </span>
                         ) : req.paymentStatus === 'paid' ? (
-                          <span className="bg-indigo-100 text-indigo-800 text-xs font-black px-3 py-1 rounded-full flex items-center gap-1">
+                          <span className="bg-indigo-100 text-indigo-800 text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1">
                             <Clock className="h-3.5 w-3.5 text-indigo-600" /> Payment Submitted • Awaiting Approval
                           </span>
                         ) : (
-                          <span className="bg-amber-100 text-amber-800 text-xs font-black px-3 py-1 rounded-full flex items-center gap-1">
+                          <span className="bg-amber-100 text-amber-800 text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1">
                             <CreditCard className="h-3.5 w-3.5 text-amber-600" /> Unpaid Draft
                           </span>
                         )}
@@ -1202,8 +1202,8 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
 
                     <div className="flex flex-wrap items-center gap-3 shrink-0">
                       <div className="text-right mr-2 hidden sm:block">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Total Amount</span>
-                        <span className="text-lg font-black text-slate-900">RM {req.amount}.00</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Total Amount</span>
+                        <span className="text-lg font-semibold text-slate-900">RM {req.amount}.00</span>
                       </div>
 
                       {req.status === 'approved' ? (
@@ -1225,7 +1225,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
 
                           {isAdmin && (
                             <Button
-                              className="rounded-xl font-black bg-purple-700 hover:bg-purple-800 text-white shadow-md h-12 px-4 text-xs border border-purple-400/30"
+                              className="rounded-xl font-semibold bg-purple-700 hover:bg-purple-800 text-white shadow-md h-12 px-4 text-xs border border-purple-400/30"
                               onClick={() => handleAdminBypassRequest(req)}
                             >
                               <Zap className="h-4 w-4 mr-1 text-yellow-300" /> ⚡ Free Bypass
@@ -1256,9 +1256,9 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
 
       {/* Resume Modal */}
       <Dialog open={activeModal === 'resume'} onOpenChange={(open) => !open && setActiveModal(null)}>
-        <DialogContent className="sm:max-w-[500px] rounded-[2rem]">
+        <DialogContent className="sm:max-w-[500px] rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-black tracking-tighter">Resume Customization</DialogTitle>
+            <DialogTitle className="text-2xl font-semibold tracking-tighter">Resume Customization</DialogTitle>
             <DialogDescription>Choose how you want to generate your resume.</DialogDescription>
           </DialogHeader>
           <div className="space-y-6 py-4">
@@ -1287,7 +1287,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                 animate={{ opacity: 1, height: 'auto' }}
                 className="space-y-2"
               >
-                <Label className="text-xs font-black uppercase tracking-widest text-slate-400">New Interview Job Title</Label>
+                <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">New Interview Job Title</Label>
                 <Input 
                   placeholder="e.g. Senior Product Designer" 
                   value={futureJobTitle}
@@ -1310,9 +1310,9 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
 
       {/* Tailored Resume Modal */}
       <Dialog open={activeModal === 'tailored_resume'} onOpenChange={(open) => !open && setActiveModal(null)}>
-        <DialogContent className="sm:max-w-[550px] rounded-[2rem]">
+        <DialogContent className="sm:max-w-[550px] rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-black tracking-tighter flex items-center gap-2">
+            <DialogTitle className="text-2xl font-semibold tracking-tighter flex items-center gap-2">
               <Wand2 className="h-6 w-6 text-emerald-600" />
               Tailored Resume Generator
             </DialogTitle>
@@ -1322,7 +1322,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
           </DialogHeader>
           <div className="space-y-4 py-3">
             <div className="space-y-2">
-              <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Target Job Title *</Label>
+              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Target Job Title *</Label>
               <Input 
                 placeholder="e.g. Senior Full Stack Engineer" 
                 value={tailoredJobTitle}
@@ -1331,7 +1331,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Target Company (Optional)</Label>
+              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Target Company (Optional)</Label>
               <Input 
                 placeholder="e.g. Maybank, Petronas, Grab" 
                 value={tailoredCompany}
@@ -1340,7 +1340,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Job Description / Requirements (Optional)</Label>
+              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Job Description / Requirements (Optional)</Label>
               <Textarea 
                 placeholder="Paste key responsibilities or requirements from the job posting..." 
                 value={tailoredJobDesc}
@@ -1363,14 +1363,14 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
 
       {/* Cover Letter Modal */}
       <Dialog open={activeModal === 'cover_letter'} onOpenChange={(open) => !open && setActiveModal(null)}>
-        <DialogContent className="sm:max-w-[500px] rounded-[2rem]">
+        <DialogContent className="sm:max-w-[500px] rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-black tracking-tighter">Cover Letter Details</DialogTitle>
+            <DialogTitle className="text-2xl font-semibold tracking-tighter">Cover Letter Details</DialogTitle>
             <DialogDescription>Tell us about the job you're applying for.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Company Name</Label>
+              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Company Name</Label>
               <Input 
                 placeholder="e.g. Google" 
                 value={clCompany}
@@ -1379,7 +1379,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Letter Date (Printed on Document)</Label>
+              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Letter Date (Printed on Document)</Label>
               <div className="flex items-center gap-2">
                 <Input 
                   type="date"
@@ -1399,7 +1399,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Job Title</Label>
+              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Job Title</Label>
               <Input 
                 placeholder="e.g. Software Engineer" 
                 value={clJobTitle}
@@ -1418,16 +1418,16 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
 
       {/* Resignation Modal */}
       <Dialog open={activeModal === 'resignation'} onOpenChange={(open) => !open && setActiveModal(null)}>
-        <DialogContent className="sm:max-w-[520px] rounded-[2rem]">
+        <DialogContent className="sm:max-w-[520px] rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-black tracking-tighter">Resignation Details</DialogTitle>
+            <DialogTitle className="text-2xl font-semibold tracking-tighter">Resignation Details</DialogTitle>
             <DialogDescription>Professionalize your departure with exact dates.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             {/* Document Date Selection */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Document Date (Letter Date)</Label>
+                <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Document Date (Letter Date)</Label>
                 <div className="flex gap-1">
                   <button
                     type="button"
@@ -1465,7 +1465,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Company to Resign From</Label>
+              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Company to Resign From</Label>
               {profile.experience && profile.experience.length > 0 ? (
                 <div className="space-y-2">
                   <Select onValueChange={(val) => {
@@ -1506,7 +1506,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             </div>
             
             <div className="space-y-2">
-              <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Notice Period</Label>
+              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Notice Period</Label>
               <Select onValueChange={setNoticePeriod} value={noticePeriod}>
                 <SelectTrigger className="rounded-xl h-12">
                   <SelectValue placeholder="Select period" />
@@ -1533,7 +1533,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               </div>
               <div className="flex items-center justify-between text-xs pt-1.5 border-t border-indigo-200/60 dark:border-indigo-800/40">
                 <span className="text-indigo-600 dark:text-indigo-400 font-bold">Last Day of Work:</span>
-                <span className="font-black text-indigo-700 dark:text-indigo-300 text-sm">{calculatedResignDates.lastWorkingDay}</span>
+                <span className="font-semibold text-indigo-700 dark:text-indigo-300 text-sm">{calculatedResignDates.lastWorkingDay}</span>
               </div>
               <p className="text-[10px] text-slate-500 dark:text-slate-400 italic pt-0.5">
                 Calculated automatically based on the selected date. No placeholder brackets will be used.
@@ -1542,11 +1542,11 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-black uppercase tracking-widest text-slate-400">Reason for Leaving</Label>
+                <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Reason for Leaving</Label>
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className="h-6 text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/10"
+                  className="h-6 text-[10px] font-semibold uppercase tracking-wide text-primary hover:bg-primary/10"
                   onClick={handleGenerateReason}
                   disabled={isGeneratingReason}
                 >
@@ -1630,7 +1630,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                             {doc.position || typeLabel}
                           </p>
                           <div className="flex items-center gap-2 mt-1">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{typeLabel}</span>
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{typeLabel}</span>
                             <span className="text-slate-300">•</span>
                             <span className="text-[10px] text-slate-400 font-semibold">{doc.date}</span>
                           </div>

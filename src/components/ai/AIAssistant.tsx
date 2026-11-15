@@ -541,7 +541,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                   </div>
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-white text-sm font-black tracking-tight flex items-center gap-2 truncate">
+                  <h3 className="text-white text-sm font-semibold tracking-tight flex items-center gap-2 truncate">
                     Gemini Assistant
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/20">
                       {activeRole.name}
@@ -635,7 +635,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                     >
                       <div className="p-4 space-y-3">
                         <div>
-                          <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1.5">
+                          <label className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block mb-1.5">
                             Task Tier (Model & Thinking Depth)
                           </label>
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -663,7 +663,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                         </div>
 
                         <div>
-                          <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 block mb-1">
+                          <label className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
                             Active System Instruction (Role Prompt)
                           </label>
                           <textarea
@@ -715,7 +715,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                           <div className={cn("max-w-[88%] relative group", m.role === 'user' ? 'text-right' : 'text-left')}>
                             {m.role === 'assistant' && !m.isAction && (
                               <div className="flex items-center gap-1.5 mb-1 pl-1">
-                                <span className="text-[10px] font-black text-indigo-600 uppercase tracking-wider">
+                                <span className="text-[10px] font-semibold text-indigo-600 uppercase tracking-wider">
                                   {m.roleLabel || activeRole.name}
                                 </span>
                                 {m.modelUsed && (
@@ -800,7 +800,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                         initial={{ opacity: 0, y: 10, scale: 0.96 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.96 }}
-                        className="absolute bottom-full left-4 right-4 mb-3 p-3 bg-white border border-slate-200 rounded-2xl shadow-2xl z-[110]"
+                        className="absolute bottom-full left-4 right-4 mb-3 p-3 bg-white border border-slate-200 rounded-2xl shadow-sm z-[110]"
                       >
                         <div className="grid grid-cols-2 gap-2">
                           <Button

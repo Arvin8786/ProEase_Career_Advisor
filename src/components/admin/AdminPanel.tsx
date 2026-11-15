@@ -334,7 +334,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
     <div className="space-y-8 pb-20">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-4xl font-black tracking-tighter">Admin Control Center</h1>
+          <h1 className="text-4xl font-semibold tracking-tighter">Admin Control Center</h1>
           <p className="text-slate-500 text-lg">Manage features, user plans, and global application settings.</p>
         </div>
         <div className="flex gap-3">
@@ -363,7 +363,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
             key={tab.id}
             onClick={() => setActiveAdminTab(tab.id as any)}
             className={cn(
-              "flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-black uppercase tracking-widest transition-all",
+              "flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold uppercase tracking-wide transition-all",
               activeAdminTab === tab.id 
                 ? "bg-white text-primary shadow-sm" 
                 : "text-slate-500 hover:text-slate-900"
@@ -388,7 +388,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
 
         {activeAdminTab === 'requests' && (
           <div className="space-y-8">
-            <Card className="border-none shadow-sm rounded-[2rem] overflow-hidden">
+            <Card className="border-none shadow-sm rounded-2xl overflow-hidden">
             <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8">
               <CardTitle className="flex items-center gap-3">
                 <MessageSquare className="h-6 w-6 text-primary" />
@@ -401,9 +401,9 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50/30 border-b border-slate-100">
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Email Address</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Requested Date</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400 text-right">Actions</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Email Address</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Requested Date</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -455,7 +455,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
 
       {activeAdminTab === 'payments' && (
           <div className="space-y-8">
-            <Card className="border-none shadow-sm rounded-[2rem] overflow-hidden">
+            <Card className="border-none shadow-sm rounded-2xl overflow-hidden">
               <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8">
                 <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                   <CardTitle className="flex items-center gap-3">
@@ -512,7 +512,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
               </CardContent>
             </Card>
 
-            <Card className="border-none shadow-sm rounded-[2rem] overflow-hidden">
+            <Card className="border-none shadow-sm rounded-2xl overflow-hidden">
               <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8">
                 <CardTitle className="flex items-center gap-3">
                   <Receipt className="h-6 w-6 text-primary" />
@@ -525,11 +525,11 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-slate-50/30 border-b border-slate-100">
-                        <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">User</th>
-                        <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Proof</th>
-                        <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Date</th>
-                        <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Status</th>
-                        <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400 text-right">Actions</th>
+                        <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">User</th>
+                        <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Proof</th>
+                        <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Date</th>
+                        <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Status</th>
+                        <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -554,7 +554,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                             </td>
                             <td className="p-6">
                               <span className={cn(
-                                "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest",
+                                "px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wide",
                                 req.status === 'approved' ? "bg-green-100 text-green-700" :
                                 req.status === 'rejected' ? "bg-red-100 text-red-700" : "bg-orange-100 text-orange-700"
                               )}>
@@ -595,7 +595,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
 
         {activeAdminTab === 'logs' && (
           <div className="space-y-8">
-            <Card className="border-none shadow-sm rounded-[2rem] overflow-hidden">
+            <Card className="border-none shadow-sm rounded-2xl overflow-hidden">
             <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8">
               <CardTitle className="flex items-center gap-3">
                 <History className="h-6 w-6 text-primary" />
@@ -608,11 +608,11 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50/30 border-b border-slate-100">
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">User</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Action Type</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Details</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Timestamp</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400 text-right">Link</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">User</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Action Type</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Details</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Timestamp</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400 text-right">Link</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -624,7 +624,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                         </td>
                         <td className="p-6">
                            <span className={cn(
-                             "px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-tighter",
+                             "px-2.5 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-tighter",
                              log.type === 'document' ? "bg-blue-100 text-blue-700" :
                              log.type === 'payment' ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-600"
                            )}>
@@ -659,7 +659,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
 
       {activeAdminTab === 'users' && (
           <div className="space-y-8">
-            <Card className="border-none shadow-sm rounded-[2rem] overflow-hidden">
+            <Card className="border-none shadow-sm rounded-2xl overflow-hidden">
             <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8">
               <CardTitle className="flex items-center gap-3">
                 <Users className="h-6 w-6 text-primary" />
@@ -671,11 +671,11 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50/30 border-b border-slate-100">
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">User</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Current Plan</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Expiry</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">System Role</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Actions</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">User</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Current Plan</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Expiry</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">System Role</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -694,7 +694,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                         </td>
                         <td className="p-6">
                           <span className={cn(
-                            "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest",
+                            "px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wide",
                             user.plan === 'pro' ? "bg-blue-100 text-blue-700" : 
                             user.plan === 'freeTrial' ? "bg-orange-100 text-orange-700" : "bg-slate-100 text-slate-700"
                           )}>
@@ -712,7 +712,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                                   disabled={!isOwner || user.email === "arvin8786@gmail.com"}
                                   onClick={() => updateUserRole(user.uid, role)}
                                   className={cn(
-                                    "px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-tighter border transition-all",
+                                    "px-2 py-1 rounded-md text-[9px] font-semibold uppercase tracking-tighter border transition-all",
                                     user.role === role || (!user.role && role === 'user')
                                       ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
                                       : "bg-white text-slate-400 border-slate-200 hover:border-indigo-600 hover:text-indigo-600",
@@ -723,7 +723,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                                 </button>
                               ))}
                               {user.email === "arvin8786@gmail.com" && (
-                                <div className="px-2 py-1 bg-amber-100 text-amber-700 text-[9px] font-black rounded-md border border-amber-200">
+                                <div className="px-2 py-1 bg-amber-100 text-amber-700 text-[9px] font-semibold rounded-md border border-amber-200">
                                   OWNER
                                 </div>
                               )}
@@ -742,7 +742,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                                     updateUserPlan(user.uid, tier.id, expiryDate);
                                   }}
                                   className={cn(
-                                    "px-1.5 py-1 rounded-md text-[9px] font-black uppercase tracking-tighter border transition-all shrink-0",
+                                    "px-1.5 py-1 rounded-md text-[9px] font-semibold uppercase tracking-tighter border transition-all shrink-0",
                                     user.plan === tier.id 
                                       ? "bg-primary text-white border-primary" 
                                       : "bg-white text-slate-400 border-slate-200 hover:border-primary hover:text-primary"
@@ -765,7 +765,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
 
       {activeAdminTab === 'whitelist' && (
           <div className="space-y-8">
-            <Card className="border-none shadow-sm rounded-[2rem] overflow-hidden">
+            <Card className="border-none shadow-sm rounded-2xl overflow-hidden">
             <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8">
               <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                 <CardTitle className="flex items-center gap-3">
@@ -791,10 +791,10 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50/30 border-b border-slate-100">
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Allowed Email</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Added By</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Date Added</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400 text-right">Actions</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Allowed Email</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Added By</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Date Added</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -836,7 +836,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
             </CardContent>
           </Card>
 
-          <Card className="border-none shadow-sm rounded-[2rem] overflow-hidden mt-8">
+          <Card className="border-none shadow-sm rounded-2xl overflow-hidden mt-8">
             <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8">
               <CardTitle className="flex items-center gap-3">
                 <AlertCircle className="h-6 w-6 text-red-500" />
@@ -849,10 +849,10 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50/30 border-b border-slate-100">
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Blocked Email</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Blocked By</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Date Blocked</th>
-                      <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400 text-right">Actions</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Blocked Email</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Blocked By</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Date Blocked</th>
+                      <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -892,7 +892,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
       )}
         {activeAdminTab === 'tiers' && (
           <div className="space-y-8">
-            <Card className="border border-amber-200/80 bg-amber-50/40 rounded-[2rem] p-6 shadow-sm">
+            <Card className="border border-amber-200/80 bg-amber-50/40 rounded-2xl p-6 shadow-sm">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
@@ -904,7 +904,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                   </p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-xs font-black uppercase tracking-wider text-slate-500">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                     {(config as any)?.enforceLimitsOnAdmin !== false ? 'Active' : 'Bypassed'}
                   </span>
                   <Switch 
@@ -915,7 +915,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
               </div>
             </Card>
 
-            <Card className="border-none shadow-sm rounded-[2rem] overflow-hidden">
+            <Card className="border-none shadow-sm rounded-2xl overflow-hidden">
               <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8">
                 <CardTitle className="flex items-center gap-3">
                   <ShieldCheck className="h-6 w-6 text-primary" />
@@ -928,9 +928,9 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-slate-50/30 border-b border-slate-100">
-                        <th className="p-6 text-xs font-black uppercase tracking-widest text-slate-400">Feature</th>
+                        <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Feature</th>
                         {PLAN_TIERS.filter(p => ['freeTrial', 'free', 'pro'].includes(p.id)).map(tier => (
-                          <th key={tier.id} className="p-6 text-xs font-black uppercase tracking-widest text-slate-400 text-center">
+                          <th key={tier.id} className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400 text-center">
                             {tier.name}
                           </th>
                         ))}
@@ -976,7 +976,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
               </CardContent>
             </Card>
 
-            <Card className="border-none shadow-sm rounded-[2rem] overflow-hidden">
+            <Card className="border-none shadow-sm rounded-2xl overflow-hidden">
               <CardHeader className="p-8">
                 <CardTitle>Plan Usage Limits</CardTitle>
                 <CardDescription>Set document generation caps for each plan type. Once reached, document generation stops.</CardDescription>
@@ -984,7 +984,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
               <CardContent className="p-8 pt-0 grid grid-cols-1 md:grid-cols-3 gap-6">
                 {['freeTrial', 'free', 'pro'].map(tierId => (
                   <div key={tierId} className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 capitalize">{tierId} Docs/Month</label>
+                    <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 capitalize">{tierId} Docs/Month</label>
                     <Input 
                       type="number" 
                       min="0"
@@ -1010,7 +1010,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
 
         {activeAdminTab === 'expiry' && (
           <div className="space-y-8">
-            <Card className="border-none shadow-sm rounded-[2rem] overflow-hidden">
+            <Card className="border-none shadow-sm rounded-2xl overflow-hidden">
               <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8">
                 <CardTitle className="flex items-center gap-3">
                   <Clock className="h-6 w-6 text-primary" />
@@ -1020,10 +1020,10 @@ export function AdminPanel({ profile }: AdminPanelProps) {
               </CardHeader>
               <CardContent className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-6">
-                  <h3 className="text-sm font-black uppercase tracking-widest text-primary">Base Plan Expiry</h3>
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">Base Plan Expiry</h3>
                   <div className="space-y-4">
                     <div className="space-y-1">
-                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Free Trial Duration (Days)</label>
+                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Free Trial Duration (Days)</label>
                       <Input 
                         type="number"
                         min="0"
@@ -1040,7 +1040,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Free Plan Duration (Days)</label>
+                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Free Plan Duration (Days)</label>
                       <Input 
                         type="number"
                         min="0"
@@ -1057,7 +1057,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Pro Plan Duration (Days)</label>
+                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Pro Plan Duration (Days)</label>
                       <Input 
                         type="number"
                         min="0"
@@ -1077,7 +1077,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                 </div>
                 
                 <div className="space-y-6">
-                  <h3 className="text-sm font-black uppercase tracking-widest text-primary">Feature Specific Timeouts</h3>
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">Feature Specific Timeouts</h3>
                   <div className="max-h-[400px] overflow-y-auto pr-4 space-y-4">
                     {APP_FEATURES.map(feature => (
                       <div key={feature.id} className="flex items-center justify-between gap-4">

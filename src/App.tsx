@@ -1,3 +1,4 @@
+import { SignInScreen } from './components/common/SignInScreen';
 import React, { useState, useEffect, useRef } from 'react';
 import { auth, signInWithGoogle, logout, db } from './lib/firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
@@ -289,60 +290,22 @@ export default function App() {
   }
 
   if (!user) {
-    return (
-      <div className="h-screen w-screen flex items-center justify-center bg-slate-50 p-4">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="max-w-md w-full"
-        >
-          <Card className="border-none shadow-xl">
-            <CardHeader className="text-center space-y-4">
-              <div className="relative mx-auto w-fit">
-                <div className="absolute -inset-3 bg-primary/20 blur-xl rounded-full" />
-                <div className="relative bg-gradient-to-tr from-primary to-indigo-600 p-6 rounded-[2rem] shadow-xl shadow-primary/25">
-                  <motion.div
-                    animate={{ rotate: [0, 10, -10, 0] }}
-                    transition={{ repeat: Infinity, duration: 4 }}
-                  >
-                    <PenTool className="h-12 w-12 text-white" />
-                  </motion.div>
-                </div>
-              </div>
-              <CardTitle className="text-3xl font-bold tracking-tight text-slate-900 leading-tight">Welcome to ProEase</CardTitle>
-              <CardDescription className="text-lg">
-                Your AI-powered professional workspace for documents, career, and growth.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <Button onClick={async () => {
-                setSignInError('');
-                setIsSigningIn(true);
-                try {
-                  await signInWithGoogle();
-                } catch (error) {
-                  const code = (error as { code?: string }).code;
-                  if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-                    setSignInError(code === 'auth/unauthorized-domain'
-                      ? 'Google sign-in is not configured for this address. Ask the administrator to authorize this domain in Firebase.'
-                      : 'Unable to sign in with Google. Check your connection and allow pop-ups, then try again.');
-                  }
-                } finally {
-                  setIsSigningIn(false);
-                }
-              }} disabled={isSigningIn} size="lg" className="w-full py-6 text-lg rounded-2xl bg-slate-900 group">
-                <LogIn className="mr-2 h-5 w-5 transition-transform group-hover:translate-x-1" />
-                {isSigningIn ? 'Signing in…' : 'Sign in with Google'}
-              </Button>
-              {signInError && <p role="alert" className="text-sm text-red-600 text-center">{signInError}</p>}
-              <p className="text-center text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
-                PROEASE v3.5 DEPLOYMENT
-              </p>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </div>
-    );
+    return <SignInScreen isSigningIn={isSigningIn} error={signInError} onSignIn={async () => {
+      setSignInError('');
+      setIsSigningIn(true);
+      try {
+        await signInWithGoogle();
+      } catch (error) {
+        const code = (error as { code?: string }).code;
+        if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+          setSignInError(code === 'auth/unauthorized-domain'
+            ? 'Google sign-in is not configured for this address. Ask the administrator to authorize this domain in Firebase.'
+            : 'Unable to sign in with Google. Check your connection and allow pop-ups, then try again.');
+        }
+      } finally {
+        setIsSigningIn(false);
+      }
+    }} />;
   }
 
   if (initializationError) {

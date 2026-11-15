@@ -61,7 +61,7 @@ const AIAvatar = ({ isTalking, isThinking }: { isTalking: boolean; isThinking: b
       <motion.div 
         animate={{ y: [0, -4, 0] }}
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-        className="relative z-10 w-64 h-64 rounded-full border-8 border-white/20 shadow-2xl overflow-hidden group"
+        className="relative z-10 w-64 h-64 rounded-full border-8 border-white/20 shadow-sm overflow-hidden group"
       >
         <img 
           src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=800" 
@@ -105,7 +105,7 @@ const AIAvatar = ({ isTalking, isThinking }: { isTalking: boolean; isThinking: b
       <motion.div 
         initial={{ y: 10, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        className="mt-6 bg-slate-900/90 backdrop-blur-xl px-8 py-3 rounded-2xl border border-white/20 text-[10px] font-black tracking-[0.3em] text-white uppercase shadow-2xl"
+        className="mt-6 bg-slate-900/90 backdrop-blur-xl px-8 py-3 rounded-2xl border border-white/20 text-[10px] font-semibold tracking-[0.3em] text-white uppercase shadow-sm"
       >
         ProEase Senior Recruiter AI
       </motion.div>
@@ -477,7 +477,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
       <div className="space-y-8 pb-24">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
-            <h1 className="text-4xl font-black tracking-tighter bg-gradient-to-br from-slate-900 via-slate-700 to-indigo-900 bg-clip-text text-transparent">
+            <h1 className="text-4xl font-semibold tracking-tighter bg-gradient-to-br from-slate-900 via-slate-700 to-indigo-900 bg-clip-text text-transparent">
               Interview Prep
             </h1>
             <p className="text-slate-500 text-lg font-medium">Elevate your performance with AI-driven behavioral analysis.</p>
@@ -521,14 +521,14 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                   <div className="mx-auto bg-primary/10 p-6 rounded-3xl w-fit mb-6 group-hover:bg-primary group-hover:text-white transition-all duration-500 group-hover:rotate-6 border border-primary/20">
                     <Video className="h-10 w-10 text-primary group-hover:text-white" />
                   </div>
-                  <CardTitle className="text-3xl font-black tracking-tighter text-slate-900">Live Mock Interview</CardTitle>
+                  <CardTitle className="text-3xl font-semibold tracking-tighter text-slate-900">Live Mock Interview</CardTitle>
                   <CardDescription className="text-base max-w-xs mx-auto mt-4 leading-relaxed font-medium text-slate-500">
                     Enter an immersive simulation with a reactive AI avatar that analyzes your performance in real-time.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col items-center pb-12 space-y-6 flex-1">
                   <div className="w-full max-w-sm space-y-3">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 pl-4 mb-2 block">
+                    <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 pl-4 mb-2 block">
                       Target Role (e.g. Senior Product Designer)
                     </label>
                     <Input 
@@ -541,7 +541,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                   <Button 
                     size="lg" 
                     onClick={startInterview}
-                    className="rounded-2xl px-12 h-14 font-black text-lg shadow-2xl shadow-primary/20 w-full max-w-xs"
+                    className="rounded-2xl px-12 h-14 font-semibold text-lg shadow-sm shadow-primary/20 w-full max-w-xs"
                   >
                     Start AI Simulation
                   </Button>
@@ -554,13 +554,13 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                   <div className="mx-auto bg-indigo-50 p-6 rounded-3xl w-fit mb-6 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-500 group-hover:-rotate-6 border border-indigo-200">
                     <BrainCircuit className="h-10 w-10 text-indigo-600 group-hover:text-white" />
                   </div>
-                  <CardTitle className="text-3xl font-black tracking-tighter text-slate-900">STAR Question Bank</CardTitle>
+                  <CardTitle className="text-3xl font-semibold tracking-tighter text-slate-900">STAR Question Bank</CardTitle>
                   <CardDescription className="text-base max-w-xs mx-auto mt-4 leading-relaxed font-medium text-slate-500">
                     Master common behavioral questions with AI-generated answers grounded in your profile.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex justify-center pb-12">
-                  <Button size="lg" variant="outline" className="rounded-2xl px-12 h-14 font-black text-lg border-2 border-indigo-100 text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700">
+                  <Button size="lg" variant="outline" className="rounded-2xl px-12 h-14 font-semibold text-lg border-2 border-indigo-100 text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700">
                     Browse Q&A Bank
                   </Button>
                 </CardContent>
@@ -578,7 +578,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
           >
             {/* Main Interview Stage */}
             <div className="lg:col-span-8 space-y-8">
-              <div className="relative aspect-video bg-slate-950 rounded-[3rem] overflow-hidden shadow-2xl border-4 border-white/10 group">
+              <div className="relative aspect-video bg-slate-950 rounded-2xl overflow-hidden shadow-sm border-4 border-white/10 group">
                 {/* Real Interview Environment Backdrop */}
                 <div className="absolute inset-0 z-0 transition-all duration-1000">
                   <img 
@@ -600,7 +600,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                     <motion.div 
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="mt-4 bg-amber-500/90 backdrop-blur-md px-4 py-1.5 rounded-full border border-amber-400 text-[10px] font-black uppercase tracking-widest text-white shadow-xl"
+                      className="mt-4 bg-amber-500/90 backdrop-blur-md px-4 py-1.5 rounded-full border border-amber-400 text-[10px] font-semibold uppercase tracking-wide text-white shadow-xl"
                     >
                       Interviewer is waiting for your input...
                     </motion.div>
@@ -608,7 +608,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                 </div>
 
                 <div className="absolute top-8 left-8 flex gap-3">
-                  <Badge className="bg-red-500 px-3 py-1 font-black tracking-widest animate-pulse border-none">SIMULATION ACTIVE</Badge>
+                  <Badge className="bg-red-500 px-3 py-1 font-semibold tracking-wide animate-pulse border-none">SIMULATION ACTIVE</Badge>
                   <Badge variant="secondary" className="bg-white/10 text-white backdrop-blur-xl border border-white/20 font-mono">
                     FEED: CANDIDATE_01
                   </Badge>
@@ -617,7 +617,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                 <div className="absolute bottom-0 inset-x-0 p-10 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
                   <div className="flex items-end justify-between">
                     <div className="flex flex-col gap-2">
-                       <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em]">Audio Feed Active</span>
+                       <span className="text-[10px] font-semibold text-primary uppercase tracking-[0.3em]">Audio Feed Active</span>
                        <div className="flex items-center gap-3 bg-white/10 backdrop-blur-xl p-4 rounded-2xl border border-white/20 max-w-md">
                          <Volume2 className={cn("h-5 w-5 text-primary", isTalking && "animate-bounce")} />
                          <p className="text-white text-xs font-bold leading-tight opacity-40">
@@ -665,7 +665,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
               <Card className="glass-card border-none overflow-hidden bg-slate-900 text-white">
                  <CardHeader className="pb-4">
                    <div className="flex items-center justify-between">
-                     <CardTitle className="text-xs font-black uppercase tracking-[0.2em] text-primary">Live Sentiment</CardTitle>
+                     <CardTitle className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Live Sentiment</CardTitle>
                      <div className="flex gap-1">
                         {[1,2,3,4].map(i => <div key={i} className={cn("w-1 h-3 rounded-full bg-primary", i > 2 && "opacity-30")} />)}
                      </div>
@@ -675,7 +675,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                     {aiFeedback.length === 0 ? (
                       <div className="py-12 text-center opacity-40">
                         <Target className="h-8 w-8 mx-auto mb-4" />
-                        <p className="text-xs font-black uppercase tracking-widest">Awaiting Answer</p>
+                        <p className="text-xs font-semibold uppercase tracking-wide">Awaiting Answer</p>
                       </div>
                     ) : (
                       aiFeedback.map((f, i) => (
@@ -698,7 +698,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
 
               <Card className="glass-card border-none">
                 <CardHeader className="border-b border-black/5">
-                  <CardTitle className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">Profile Context</CardTitle>
+                  <CardTitle className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Profile Context</CardTitle>
                 </CardHeader>
                 <CardContent className="p-6">
                   {!hasCompleteProfile ? (
@@ -716,14 +716,14 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                       <div className="flex items-center gap-3">
                         <div className="bg-slate-100 p-2 rounded-lg"><Briefcase className="h-4 w-4 text-slate-600" /></div>
                         <div>
-                          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Target Role</p>
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Target Role</p>
                           <p className="text-xs font-bold text-slate-900">{targetRole || profile?.professionalSummary?.substring(0, 30)}...</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
                         <div className="bg-slate-100 p-2 rounded-lg"><BrainCircuit className="h-4 w-4 text-slate-600" /></div>
                         <div>
-                          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Top Skills</p>
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Top Skills</p>
                           <div className="flex gap-1 mt-1">
                              {profile?.skills?.slice(0, 2).map(s => <Badge key={s} variant="secondary" className="text-[8px]">{s}</Badge>)}
                           </div>
@@ -744,7 +744,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
             animate={{ opacity: 1, y: 0 }}
             className="max-w-4xl mx-auto space-y-8"
           >
-            <Card className="glass-card border-none shadow-2xl rounded-[3rem] overflow-hidden">
+            <Card className="glass-card border-none shadow-sm rounded-2xl overflow-hidden">
               <div className="h-2 bg-gradient-to-r from-primary via-indigo-500 to-indigo-900 w-full" />
               <CardHeader className="p-12 pb-6">
                 <div className="flex items-center gap-4 mb-4">
@@ -752,27 +752,27 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                      <Target className="h-8 w-8 text-primary" />
                   </div>
                   <div>
-                    <CardTitle className="text-4xl font-black tracking-tighter">Simulation Retrospective</CardTitle>
+                    <CardTitle className="text-4xl font-semibold tracking-tighter">Simulation Retrospective</CardTitle>
                     <CardDescription className="text-lg">AI analysis of your mock interview performance.</CardDescription>
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="p-12 pt-6 space-y-10">
                 {/* Score Section */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-center bg-slate-50 p-8 rounded-[2.5rem] border border-white shadow-inner">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-center bg-slate-50 p-8 rounded-2xl border border-white shadow-inner">
                   <div className="flex flex-col items-center justify-center text-center p-6 bg-white rounded-3xl shadow-sm border border-slate-100">
-                    <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Interview Score</span>
+                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wide">Interview Score</span>
                     {isAnalyzing ? (
                       <Loader2 className="h-10 w-10 animate-spin text-primary mt-4" />
                     ) : (
                       <div className="relative flex items-center justify-center mt-3">
-                        <span className="text-5xl font-black text-indigo-600 tracking-tighter">{interviewScore !== null ? `${interviewScore}%` : '85%'}</span>
+                        <span className="text-5xl font-semibold text-indigo-600 tracking-tighter">{interviewScore !== null ? `${interviewScore}%` : '85%'}</span>
                       </div>
                     )}
                     <span className="text-[10px] text-slate-500 font-bold mt-2">Overall Rank</span>
                   </div>
                   <div className="md:col-span-2 space-y-3">
-                    <h4 className="text-xs font-black uppercase tracking-widest text-slate-400">Pace & Sentiment Metrics</h4>
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Pace & Sentiment Metrics</h4>
                     {isAnalyzing ? (
                       <div className="space-y-2">
                         <div className="h-3 bg-slate-200 rounded-full w-full animate-pulse" />
@@ -788,11 +788,11 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
 
                 <div className="space-y-6">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">AI Generated Professional Summary</h3>
+                    <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">AI Generated Professional Summary</h3>
                     {isAnalyzing && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
                   </div>
                   <div className="relative group">
-                    <div className="absolute -inset-1 bg-gradient-to-r from-primary to-indigo-600 rounded-[2.5rem] blur opacity-10 group-hover:opacity-20 transition duration-1000"></div>
+                    <div className="absolute -inset-1 bg-gradient-to-r from-primary to-indigo-600 rounded-2xl blur opacity-10 group-hover:opacity-20 transition duration-1000"></div>
                     <div className="relative p-8 bg-slate-50 rounded-[2.2rem] border border-white shadow-inner min-h-[160px]">
                       {isAnalyzing ? (
                         <div className="space-y-3">
@@ -818,7 +818,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                     Return to Lobby
                   </Button>
                   <Button 
-                    className="h-14 rounded-2xl font-black shadow-xl shadow-primary/20 brightness-110 active:scale-95 transition-all"
+                    className="h-14 rounded-2xl font-semibold shadow-xl shadow-primary/20 brightness-110 active:scale-95 transition-all"
                     disabled={isAnalyzing || isSavingSummary || !generatedSummary}
                     onClick={saveSummaryToProfile}
                   >
@@ -830,14 +830,14 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
             </Card>
 
             <div className="space-y-6">
-              <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 pl-4">Interview Log</h3>
+              <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 pl-4">Interview Log</h3>
                <div className="space-y-4">
                   {interviewHistory.slice(-6).map((item, idx) => (
                     <div key={idx} className={cn(
-                      "p-6 rounded-[2rem] border shadow-sm max-w-[80%]",
+                      "p-6 rounded-2xl border shadow-sm max-w-[80%]",
                       item.role === 'interviewer' ? "bg-slate-900 text-white ml-auto" : "bg-white border-slate-100 mr-auto"
                     )}>
-                      <p className="text-[10px] font-black uppercase tracking-widest opacity-50 mb-2 truncate">{item.role}</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-wide opacity-50 mb-2 truncate">{item.role}</p>
                       <p className="text-sm font-bold leading-relaxed">{item.text}</p>
                     </div>
                   ))}
@@ -854,10 +854,10 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
             className="space-y-12"
           >
             {/* Manual Question Input */}
-            <Card className="glass-card border-none shadow-xl rounded-[2.5rem] overflow-hidden">
+            <Card className="glass-card border-none shadow-xl rounded-2xl overflow-hidden">
               <div className="h-2 bg-primary w-full" />
               <CardHeader className="p-8">
-                <CardTitle className="text-2xl font-black tracking-tighter">Manual Question Lab</CardTitle>
+                <CardTitle className="text-2xl font-semibold tracking-tighter">Manual Question Lab</CardTitle>
                 <CardDescription>Input any interview question and I'll tailor a STAR answer based on your profile.</CardDescription>
               </CardHeader>
               <CardContent className="p-8 pt-0 flex gap-4">
@@ -868,7 +868,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                   className="h-16 rounded-2xl bg-slate-50 border-slate-100 font-medium text-lg px-6"
                 />
                 <Button 
-                  className="h-16 px-10 rounded-2xl font-black shadow-xl shrink-0"
+                  className="h-16 px-10 rounded-2xl font-semibold shadow-xl shrink-0"
                   disabled={!customQuestion.trim() || isQAThinking}
                   onClick={() => generateSTARAnswer(customQuestion, -1)}
                 >
@@ -881,7 +881,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {starQuestions.map((q, i) => (
                 <Card key={i} className={cn(
-                  "glass-card hover:shadow-2xl transition-all cursor-pointer group border-none relative overflow-hidden",
+                  "glass-card hover:shadow-sm transition-all cursor-pointer group border-none relative overflow-hidden",
                   selectedQA === i && "ring-2 ring-primary"
                 )} onClick={() => generateSTARAnswer(q, i)}>
                   <CardHeader className="pb-4">
@@ -889,7 +889,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                       <Badge variant="outline" className="border-slate-200">Behavioral</Badge>
                       {selectedQA === i && isQAThinking && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
                     </div>
-                    <CardTitle className="text-lg font-black tracking-tight text-slate-900 group-hover:text-primary transition-colors">{q}</CardTitle>
+                    <CardTitle className="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-primary transition-colors">{q}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <Button variant="ghost" size="sm" className="w-full justify-between font-bold text-slate-500 group-hover:text-primary p-0 h-auto">
@@ -909,20 +909,20 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                   exit={{ opacity: 0, y: 20 }}
                   className="max-w-4xl mx-auto"
                 >
-                  <Card className="glass-card border-none shadow-2xl overflow-hidden rounded-[3rem]">
+                  <Card className="glass-card border-none shadow-sm overflow-hidden rounded-2xl">
                     <div className="h-2 bg-primary w-full" />
                     <CardHeader className="p-10 pb-4">
                       <div className="flex items-center gap-4 mb-4">
                         <div className="bg-primary/10 p-3 rounded-2xl">
                           <BrainCircuit className="h-6 w-6 text-primary" />
                         </div>
-                        <CardTitle className="text-3xl font-black tracking-tighter">Your Tailored Answer</CardTitle>
+                        <CardTitle className="text-3xl font-semibold tracking-tighter">Your Tailored Answer</CardTitle>
                       </div>
                       <p className="text-slate-500 font-medium">Question: {selectedQA === -1 ? customQuestion : starQuestions[selectedQA!]}</p>
                     </CardHeader>
                     <CardContent className="p-10 pt-6">
                       <div className="prose prose-slate max-w-none">
-                        <div className="whitespace-pre-wrap text-slate-700 text-lg leading-relaxed font-medium bg-slate-50 p-8 rounded-[2rem] border border-slate-100 shadow-inner">
+                        <div className="whitespace-pre-wrap text-slate-700 text-lg leading-relaxed font-medium bg-slate-50 p-8 rounded-2xl border border-slate-100 shadow-inner">
                           {qaAnswer}
                         </div>
                       </div>
