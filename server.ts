@@ -12,6 +12,14 @@ import cors from 'cors';
 import hpp from 'hpp';
 import morgan from 'morgan';
 import xss from 'xss';
+import {
+  createTokenGuard,
+  createAccessGuard,
+  createAiRateLimiter,
+  canManageKeys,
+  orderAiKeys,
+  type GuardUser,
+} from './src/server/aiGuard';
 
 // Valid Active Models per @google/genai guidelines
 const DEFAULT_MODEL = "gemini-4-hydrogen";
@@ -69,51 +77,41 @@ try {
   console.warn("[Firebase] Admin init failed:", error.message);
 }
 
-// Middleware to verify Firebase tokens
-const verifyFirebaseToken = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    (req as any).user = { uid: 'guest', email: 'guest@example.com' };
-    return next();
-  }
-
-  const token = authHeader.split('Bearer ')[1];
-  if (!token || token === 'undefined' || token === 'null' || token === '') {
-    (req as any).user = { uid: 'guest', email: 'guest@example.com' };
-    return next();
-  }
-
+// Resolve the Firestore database the app uses (it may be a named database).
+function getServerDb() {
+  let databaseId: string | undefined;
   try {
-    const decodedToken = await admin.auth().verifyIdToken(token);
-    (req as any).user = decodedToken;
-    next();
-  } catch (error: any) {
-    console.warn('Token verification warning (allowing guest fallback):', error.message);
-    (req as any).user = { uid: 'guest', email: 'guest@example.com' };
-    next();
-  }
-};
+    const firebaseConfigPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(firebaseConfigPath)) {
+      const config = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'));
+      databaseId = typeof config.firestoreDatabaseId === 'string' ? config.firestoreDatabaseId.trim() : undefined;
+    }
+  } catch (e) {}
+  return databaseId ? getFirestore(admin.apps[0], databaseId) : getFirestore();
+}
 
-// =========================================================================
-// THE CITADEL: DEADMAN'S SWITCH & GLOBAL COST BREAKER
-// This acts as the absolute final wall if all other defenses are breached.
-// =========================================================================
-let globalAiRequestCount = 0;
-let lastResetTime = Date.now();
+// Only signed-in users with a valid Firebase token may reach the AI routes.
+// Guests are no longer let through.
+const verifyFirebaseToken = createTokenGuard(async (token) => {
+  const decoded = await admin.auth().verifyIdToken(token);
+  return decoded as unknown as GuardUser;
+});
 
-const aiDeadmansSwitch = (req: express.Request, res: express.Response, next: express.NextFunction) => {
-  const now = Date.now();
-  const user = (req as any).user;
-  
-  // Reset the global counter every 1 minute
-  if (now - lastResetTime > 60000) {
-    globalAiRequestCount = 0;
-    lastResetTime = now;
-  }
+// The signed-in user must also be allowed into the app (owner, or whitelisted and not blocked).
+const checkAppAccess = createAccessGuard({
+  async isBlocked(email) {
+    return (await getServerDb().collection('blocked_emails').doc(email).get()).exists;
+  },
+  async isWhitelisted(email) {
+    return (await getServerDb().collection('whitelist').doc(email).get()).exists;
+  },
+});
 
-  globalAiRequestCount++;
-  next();
-};
+// Caps AI calls per user and for the whole server each minute.
+const aiRateLimiter = createAiRateLimiter({
+  perUser: Number(process.env.AI_RATE_LIMIT_PER_USER) || 30,
+  global: Number(process.env.AI_RATE_LIMIT_GLOBAL) || 300,
+});
 
 async function startServer() {
   const app = express();
@@ -236,57 +234,35 @@ async function startServer() {
       if (aiInstances.length > 0) return aiInstances;
     }
 
-    const firebaseConfigPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-    let databaseId: string | undefined;
-
-    try {
-      if (fs.existsSync(firebaseConfigPath)) {
-        const config = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'));
-        databaseId = config.firestoreDatabaseId;
-      }
-    } catch (e) {}
-
     const rawEnvKey = process.env.GEMINI_API_KEY || 
                       process.env.GOOGLE_API_KEY || 
                       process.env.API_KEY ||
-                      process.env.VITE_GEMINI_API_KEY;
-                      
+                      process.env.VITE_GEMINI_API_KEY; // server-side env only; never exposed to the browser
     const envKey = rawEnvKey ? rawEnvKey.trim().replace(/^['"]|['"]$/g, '') : undefined;
-    
-    const foundKeys: string[] = [];
 
-    // Prioritize environment key if valid
-    if (envKey && isValidGeminiApiKey(envKey) && !blacklistedKeys.has(envKey)) {
-      foundKeys.push(envKey);
-      console.log(`[AI] Found valid environment key (prefix: ${envKey.substring(0, 6)}...)`);
-    }
+    let primaryKey: string | undefined;
+    let legacyConfigKey: string | undefined;
+    const rotationKeys: string[] = [];
 
     try {
-      const db = databaseId ? getFirestore(admin.apps[0], databaseId) : getFirestore();
-      
-      // Primary: Fetch from admin_config/global
-      const configDoc = await db.collection('admin_config').doc('global').get();
-      if (configDoc.exists) {
-        const configData = configDoc.data();
-        if (configData?.geminiApiKey && isValidGeminiApiKey(configData.geminiApiKey)) {
-          const key = configData.geminiApiKey.trim();
-          if (!blacklistedKeys.has(key) && !foundKeys.includes(key)) {
-            foundKeys.unshift(key);
-            console.log("[AI] Priority primary key found in admin_config.");
-          }
-        }
-      }
+      const db = getServerDb();
 
-      // Secondary: Check for legacy rotation keys ONLY if needed
-      if (foundKeys.length <= 1) {
-        const snapshot = await db.collection('api_keys').get();
-        snapshot.forEach(doc => {
-          const k = doc.data().key;
-          if (k && isValidGeminiApiKey(k) && !blacklistedKeys.has(k.trim()) && !foundKeys.includes(k.trim())) {
-            foundKeys.push(k.trim());
-          }
-        });
-        if (foundKeys.length > 1) console.log(`[AI] Found ${foundKeys.length} active rotation keys.`);
+      // Private store first: api_keys is readable only by admins, never by app users.
+      const keysSnapshot = await db.collection('api_keys').get();
+      keysSnapshot.forEach(doc => {
+        const k = doc.data().key;
+        if (typeof k !== 'string') return;
+        if (doc.id === 'primary') primaryKey = k;
+        else rotationKeys.push(k);
+      });
+
+      // Older setups kept the key in admin_config/global, which every signed-in user can read.
+      // It is still honoured until the owner moves it from Admin > Settings.
+      const configDoc = await db.collection('admin_config').doc('global').get();
+      const configKey = configDoc.exists ? configDoc.data()?.geminiApiKey : undefined;
+      if (typeof configKey === 'string') {
+        legacyConfigKey = configKey;
+        console.warn("[AI] A Gemini key is still stored in admin_config (readable by users). Move it from Admin > Settings.");
       }
     } catch (e: any) {
       if (e.message?.includes("PERMISSION_DENIED")) {
@@ -295,6 +271,15 @@ async function startServer() {
         console.warn(`[AI] DB key fetch failed: ${e.message}`);
       }
     }
+
+    const foundKeys = orderAiKeys({
+      primary: primaryKey,
+      legacyConfigKey,
+      envKey,
+      rotation: rotationKeys,
+      isValid: (k) => isValidGeminiApiKey(k),
+      isBlocked: (k) => blacklistedKeys.has(k),
+    });
 
     const uniqueKeys = [...new Set(foundKeys)].filter(k => isValidGeminiApiKey(k) && !blacklistedKeys.has(k));
     
@@ -520,27 +505,16 @@ async function startServer() {
     throw new Error(`${userMsg} (Status: ${finalInstances.length} keys active, ${totalBlocked} blacklisted).`);
   }
 
-  // Apply Auth and the Citadel Switch middleware to all Secure/AI routes
-  app.use('/api/secure', verifyFirebaseToken, aiDeadmansSwitch);
-  app.use('/api/ai', verifyFirebaseToken, aiDeadmansSwitch);
+  // Every AI route needs a signed-in user with app access, and is rate limited.
+  app.use('/api/secure', verifyFirebaseToken, checkAppAccess, aiRateLimiter);
+  app.use('/api/ai', verifyFirebaseToken, checkAppAccess, aiRateLimiter);
 
   // Endpoint for Admin to force-sync keys
   app.post('/api/admin/sync-keys', verifyFirebaseToken, async (req, res) => {
     try {
-      const decodedToken = (req as any).user;
-      
-      const firebaseConfigPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-      let databaseId: string | undefined = undefined;
-      if (fs.existsSync(firebaseConfigPath)) {
-        const config = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'));
-        databaseId = config.firestoreDatabaseId;
-      }
-
-      const db = (databaseId && databaseId.trim()) ? getFirestore(admin.apps[0], databaseId.trim()) : getFirestore();
-      const userDoc = await db.collection('users').doc(decodedToken.uid).get();
-      const userData = userDoc.data();
-      const isOwner = decodedToken.email === "arvin8786@gmail.com";
-      const isModerator = isOwner || userData?.role === "moderator" || userData?.isAdmin;
+      const decodedToken = (req as any).user as GuardUser;
+      const userDoc = await getServerDb().collection('users').doc(decodedToken.uid).get();
+      const isModerator = canManageKeys(decodedToken.email, userDoc.data()?.role);
 
       if (!isModerator) {
         return res.status(403).json({ error: "Forbidden: Admin access required." });

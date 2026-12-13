@@ -9,7 +9,8 @@ import {
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Lock, ShieldAlert, CreditCard, CheckCircle2, Clock, FileText, AlertTriangle, X, Zap } from 'lucide-react';
+import { Lock, ShieldAlert, CheckCircle2, Clock, FileText, AlertTriangle, X, ExternalLink } from 'lucide-react';
+import { describeRequestStatus, getLabsPortalUrl, requestReference, LABS_NAME } from '@/lib/labs';
 import { cn } from '@/lib/utils';
 import { DocumentRequest, AdminConfig } from '@/types';
 
@@ -17,10 +18,9 @@ export interface ProtectedDocumentViewerProps {
   content?: string;
   isLocked?: boolean;
   request?: DocumentRequest | null;
-  onPayOrSubmitApproval?: () => void;
-  onRequestPayment?: () => void;
   onApprovedOpen?: () => void;
-  onAdminBypass?: () => void;
+  /** Admin only: approve the request and release the official document. */
+  onAdminApprove?: () => void;
   isAdmin?: boolean;
   title?: string;
   className?: string;
@@ -33,10 +33,8 @@ export function ProtectedDocumentViewer({
   content,
   isLocked,
   request,
-  onPayOrSubmitApproval,
-  onRequestPayment,
   onApprovedOpen,
-  onAdminBypass,
+  onAdminApprove,
   isAdmin,
   title,
   className,
@@ -48,7 +46,9 @@ export function ProtectedDocumentViewer({
 
   const effectiveContent = content || request?.draftContent || '';
   const effectiveLocked = isLocked !== undefined ? isLocked : (request?.status !== 'approved');
-  const handlePay = onRequestPayment || onPayOrSubmitApproval;
+  const labsUrl = getLabsPortalUrl(adminConfig);
+  const reference = request ? requestReference(request) : null;
+  const statusLabel = request ? describeRequestStatus(request).label : 'Preview';
 
   useEffect(() => {
     if (!effectiveLocked) return;
@@ -134,14 +134,14 @@ export function ProtectedDocumentViewer({
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-xs uppercase tracking-wider">Preview Locked</span>
-                {request && (
+                {reference && (
                   <Badge variant="outline" className="text-[10px] font-mono border-amber-500/30 text-amber-700 dark:text-amber-300">
-                    {request.transactionId}
+                    {reference}
                   </Badge>
                 )}
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Right-click & copy disabled. Official PDF unlocked upon admin approval.
+                Copying is turned off. The full document opens once it is approved.
               </p>
             </div>
           </div>
@@ -149,17 +149,17 @@ export function ProtectedDocumentViewer({
           <div className="flex items-center gap-2">
             {request && (
               <Badge className="bg-amber-600 text-white font-bold text-xs px-2.5 py-1">
-                RM {request.amount.toFixed(2)}
+                {statusLabel}
               </Badge>
             )}
-            {isAdmin && request?.status !== 'approved' && onAdminBypass && (
+            {isAdmin && request?.status === 'pending_approval' && onAdminApprove && (
               <Button
                 size="sm"
-                onClick={onAdminBypass}
-                className="rounded-xl h-8 text-xs font-bold bg-purple-700 hover:bg-purple-800 text-white shadow-sm border border-purple-400/30"
+                onClick={onAdminApprove}
+                className="rounded-xl h-8 text-xs font-bold bg-evergreen-700 hover:bg-evergreen-800 text-white shadow-sm"
               >
-                <Zap className="h-3.5 w-3.5 mr-1 text-yellow-300" />
-                ⚡ Free Bypass
+                <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
+                Approve and release
               </Button>
             )}
             {request?.status === 'approved' ? (
@@ -170,15 +170,6 @@ export function ProtectedDocumentViewer({
               >
                 <FileText className="h-3.5 w-3.5 mr-1.5" />
                 View & Edit Document
-              </Button>
-            ) : handlePay ? (
-              <Button 
-                size="sm" 
-                onClick={handlePay}
-                className="rounded-xl h-8 text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-sm"
-              >
-                <CreditCard className="h-3.5 w-3.5 mr-1.5" />
-                {request?.paymentStatus === 'paid' ? 'Check Payment Status' : `Pay RM ${(request?.amount || 1).toFixed(2)} & Request Approval`}
               </Button>
             ) : null}
           </div>
@@ -192,7 +183,7 @@ export function ProtectedDocumentViewer({
           <div className="absolute inset-0 pointer-events-none z-20 flex flex-col justify-around items-center overflow-hidden opacity-15 select-none rotate-[-25deg] scale-125">
             {[1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="text-slate-900 dark:text-white font-bold text-sm tracking-[0.25em] uppercase whitespace-nowrap">
-                DOCUMENT DRAFT PREVIEW • PENDING APPROVAL (RM {request?.amount || 1}.00) • {request?.transactionId || 'PREVIEW'}
+                DRAFT PREVIEW • {statusLabel.toUpperCase()} • {reference || 'PREVIEW'}
               </div>
             ))}
           </div>
@@ -219,25 +210,25 @@ export function ProtectedDocumentViewer({
                 Document Draft Generated
               </h3>
               <p className="text-xs text-muted-foreground mt-1 mb-4 leading-relaxed">
-                Your draft is ready and protected. Complete the payment of{' '}
-                <span className="font-bold text-foreground">RM {request?.amount?.toFixed(2) || '1.00'}</span>{' '}
-                to Maybank (102037147223 - Arvinderan A/L M Ganeson) to submit for approval. Once approved, the document is fully available to view, edit, and download.
+                {request?.status === 'rejected'
+                  ? (request.rejectedReason || request.rejectionReason || 'This request was not approved.')
+                  : <>Your draft is saved and waiting for review. For a quote or payment, contact {LABS_NAME} and mention your reference. Once approved, you can view, edit and download the full document here.</>}
               </p>
 
               <div className="space-y-2">
-                {request && (
+                {reference && (
                   <div className="bg-muted/50 rounded-xl p-2.5 text-xs text-left flex justify-between items-center mb-2">
-                    <span className="text-muted-foreground">Transaction ID:</span>
-                    <span className="font-mono font-bold text-foreground">{request.transactionId}</span>
+                    <span className="text-muted-foreground">Your reference</span>
+                    <span className="font-mono font-bold text-foreground">{reference}</span>
                   </div>
                 )}
-                {isAdmin && request?.status !== 'approved' && onAdminBypass && (
+                {isAdmin && request?.status === 'pending_approval' && onAdminApprove && (
                   <Button
-                    onClick={onAdminBypass}
-                    className="w-full rounded-xl font-bold h-10 bg-purple-700 hover:bg-purple-800 text-white shadow-lg border border-purple-400/30 mb-2"
+                    onClick={onAdminApprove}
+                    className="w-full rounded-xl font-bold h-10 bg-evergreen-700 hover:bg-evergreen-800 text-white shadow-lg mb-2"
                   >
-                    <Zap className="h-4 w-4 mr-2 text-yellow-300" />
-                    ⚡ Admin Free Bypass (Unlock Immediately)
+                    <CheckCircle2 className="h-4 w-4 mr-2" />
+                    Approve and release
                   </Button>
                 )}
                 {request?.status === 'approved' ? (
@@ -248,14 +239,16 @@ export function ProtectedDocumentViewer({
                     <FileText className="h-4 w-4 mr-2" />
                     Open Approved Document (View / Edit / Download)
                   </Button>
-                ) : handlePay ? (
-                  <Button 
-                    onClick={handlePay} 
-                    className="w-full rounded-xl font-bold h-10 bg-primary text-primary-foreground shadow-lg"
+                ) : labsUrl && request?.status !== 'rejected' ? (
+                  <a
+                    href={labsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex w-full items-center justify-center rounded-xl border border-border bg-card h-10 text-sm font-bold text-foreground shadow-sm transition-colors hover:bg-muted"
                   >
-                    <CreditCard className="h-4 w-4 mr-2" />
-                    {request?.paymentStatus === 'paid' ? 'View Payment & Request Status' : `Pay RM ${request?.amount?.toFixed(2) || '1.00'} & Submit Request`}
-                  </Button>
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    Contact {LABS_NAME}
+                  </a>
                 ) : null}
               </div>
             </Card>
@@ -277,7 +270,7 @@ export function ProtectedDocumentViewer({
                   {title || request?.title || 'Protected Document Draft'}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                  Anti-screenshot, right-click, and copy protections are enforced. Pay per document to unlock official generation.
+                  A protected preview of your draft. The full document opens once it is approved.
                 </DialogDescription>
               </div>
             </div>
