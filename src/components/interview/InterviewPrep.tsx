@@ -361,12 +361,19 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
         }
       });
 
-      const parsed = parseSafeJson(result.text, {});
-      const score = typeof parsed.score === 'number' ? parsed.score : 85;
-      
+      const parsed: any = parseSafeJson(result.text, {});
+      const rawScore = typeof parsed.score === 'number' ? parsed.score : Number(parsed.score);
+      if (!Number.isFinite(rawScore)) {
+        // No real score came back: say so rather than show a made-up one.
+        setGeneratedSummary('');
+        setDetailedScoreFeedback("The review couldn't be finished just now. Press Try again to score this interview.");
+        return;
+      }
+      const score = Math.max(0, Math.min(100, Math.round(rawScore)));
+
       setInterviewScore(score);
-      setGeneratedSummary(parsed.summary || "The candidate displayed excellent dedication and technical expertise inside the mock environment.");
-      setDetailedScoreFeedback(parsed.feedback || "Positives: Demonstrates clear enthusiasm and communication. Improvements: Work on organizing complex results into distinct items.");
+      setGeneratedSummary(typeof parsed.summary === 'string' ? parsed.summary.trim() : '');
+      setDetailedScoreFeedback(typeof parsed.feedback === 'string' ? parsed.feedback.trim() : '');
 
       const { logProfileActivity } = await import('@/lib/profileStorage');
       await logProfileActivity(
@@ -378,9 +385,9 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
       );
     } catch (err) {
       console.error("Analysis Error:", err);
-      setGeneratedSummary("Unable to generate a professional summary at this time.");
-      setInterviewScore(75);
-      setDetailedScoreFeedback("Great effort! Review the questions you were asked and try answering with structured STAR points to increase your score.");
+      setGeneratedSummary('');
+      setInterviewScore(null);
+      setDetailedScoreFeedback("The review couldn't be finished just now. Press Try again to score this interview.");
     } finally {
       setIsAnalyzing(false);
     }
@@ -766,7 +773,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                       <Loader2 className="h-10 w-10 animate-spin text-primary mt-4" />
                     ) : (
                       <div className="relative flex items-center justify-center mt-3">
-                        <span className="text-5xl font-semibold text-indigo-600 tracking-tight">{interviewScore !== null ? `${interviewScore}%` : '85%'}</span>
+                        <span className="text-5xl font-semibold text-indigo-600 tracking-tight">{interviewScore !== null ? `${interviewScore}%` : '–'}</span>
                       </div>
                     )}
                     <span className="text-[10px] text-slate-500 font-bold mt-2">Overall Rank</span>
@@ -801,9 +808,18 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                           <div className="h-4 bg-slate-200 rounded-full w-4/6 animate-pulse" />
                         </div>
                       ) : (
-                        <p className="text-slate-700 text-lg leading-relaxed font-medium italic">
-                          "{generatedSummary}"
-                        </p>
+                        generatedSummary ? (
+                          <p className="text-slate-700 text-lg leading-relaxed font-medium italic">
+                            "{generatedSummary}"
+                          </p>
+                        ) : (
+                          <div className="space-y-4">
+                            <p className="text-slate-500 text-sm">No summary yet.</p>
+                            <Button variant="outline" onClick={generateInterviewAnalysis} disabled={isAnalyzing || interviewHistory.length === 0}>
+                              Try again
+                            </Button>
+                          </div>
+                        )
                       )}
                     </div>
                   </div>

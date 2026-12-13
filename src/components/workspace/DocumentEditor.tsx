@@ -32,11 +32,27 @@ import {
   Move
 } from 'lucide-react';
 import { pdfjsLib } from '@/lib/pdfWorker';
-import { PDFDocument, rgb } from 'pdf-lib';
 import mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
 import { cn } from '@/lib/utils';
 import { parseSafeJson } from '@/lib/aiUtils';
+import { EditorOverlayItem, OVERLAY_TEXT_INSET } from './EditorOverlayItem';
+import { extractPdfText } from '@/lib/documentText';
+import { exportDocumentPdf, fillPdfForm, readPdfFormFields, bytesToDataUrl } from '@/lib/pdfExport';
+import {
+  buildProfileFieldValues,
+  planLabelFills,
+  findMissingProfileFields,
+  topForBaseline,
+  PROFILE_FIELD_LABELS,
+} from '@/lib/formFieldMatching';
+import {
+  mergeExtractedIntoProfile,
+  describeProfileUpdates,
+  recognizeUploadedDocument,
+  type ExtractedProfile,
+} from '@/lib/documentRecognition';
+import { saveUploadedDoc } from '@/lib/uploadedDocsStorage';
 import { DocumentGenerator } from './DocumentGenerator';
 import { SignatureManager } from './SignatureManager';
 import { ai, MODELS } from '@/lib/gemini';
@@ -44,8 +60,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { getGeneratedDocs, GeneratedDoc as DocHistory, deleteGeneratedDoc, updateGeneratedDoc, saveGeneratedDoc } from '@/lib/documentStorage';
 import { DocumentPreviewer } from './DocumentPreviewer';
 import { extractProfileDetails } from '@/services/gemini';
-import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { updateLocalProfileField } from '@/lib/profileStorage';
 import jsPDF from 'jspdf';
 import { safeHtml2Canvas as html2canvas } from '@/lib/html2canvasSafe';
@@ -140,202 +154,28 @@ function PdfPageContainer({
   }, [pdfDoc, pageNum, zoom]);
 
   return (
-    <div className="relative bg-white shadow-sm rounded-xl overflow-hidden mb-6 border border-slate-700">
-      <div className="absolute top-3 left-3 z-30 bg-slate-900/80 backdrop-blur-md text-white px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase">
+    <div data-page-container data-page-number={pageNum} className="relative bg-white shadow-sm mb-6 border border-slate-700">
+      <div className="absolute -top-3 left-3 z-30 bg-slate-900/80 text-white px-3 py-0.5 rounded-full text-[10px] font-semibold tracking-wide uppercase pointer-events-none">
         Page {pageNum}
       </div>
       <canvas ref={canvasRef} className="max-w-full h-auto block" />
 
-      {/* Element Overlays for this page */}
-      {elements.map((el) => {
-        const isSelected = selectedElementId === el.id;
-        const isDragging = draggingElementId === el.id;
-        const isResizing = resizingElementId === el.id;
-
-        return (
-          <div
-            key={el.id}
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelectElement(el.id);
-            }}
-            style={{
-              position: 'absolute',
-              left: `${el.x}%`,
-              top: `${el.y}%`,
-              zIndex: isSelected ? 40 : 20,
-              touchAction: 'none'
-            }}
-            className={cn(
-              "group select-none transition-shadow",
-              isSelected ? "ring-2 ring-primary ring-offset-2 ring-offset-white shadow-xl rounded-lg" : "hover:ring-1 hover:ring-primary/50 rounded-lg",
-              isDragging && "opacity-90 cursor-grabbing shadow-sm ring-primary",
-              isResizing && "ring-primary shadow-sm"
-            )}
-          >
-            {el.type === 'text' ? (
-              <div className="relative bg-white/95 backdrop-blur-xs rounded-lg border border-primary/20 shadow-sm min-w-[60px] overflow-visible">
-                <div
-                  onPointerDown={(e) => onStartDrag(e, el)}
-                  className="flex items-center justify-between px-2 py-0.5 bg-primary/10 hover:bg-primary/20 text-primary border-b border-primary/15 rounded-t-lg cursor-grab active:cursor-grabbing select-none"
-                  title="Click & drag to move text"
-                >
-                  <span className="flex items-center gap-1 text-[10px] font-bold">
-                    <GripHorizontal className="h-3 w-3" />
-                    <span>Text Box</span>
-                  </span>
-                  <span className="text-[9px] opacity-60 font-mono">Move</span>
-                </div>
-
-                <div className="p-1">
-                  <input 
-                    value={el.content}
-                    onChange={(e) => onUpdateElement(el.id, { content: e.target.value })}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelectElement(el.id);
-                    }}
-                    style={{
-                      fontSize: `${el.fontSize || 14}px`,
-                      fontWeight: el.fontWeight || 'normal',
-                      fontStyle: el.fontStyle || 'normal',
-                      letterSpacing: `${el.letterSpacing || 0}px`,
-                      lineHeight: el.lineHeight || 1.2,
-                      background: 'transparent',
-                      border: 'none',
-                      outline: 'none',
-                      color: 'black',
-                      fontFamily: 'inherit',
-                      width: 'auto',
-                      minWidth: '40px'
-                    }}
-                    className="focus:bg-primary/5 p-1 rounded transition-colors text-slate-900 block"
-                  />
-                </div>
-
-                <div
-                  className={cn(
-                    "absolute -top-3 -right-3 z-50 transition-all",
-                    isSelected ? "opacity-100 pointer-events-auto" : "opacity-0 group-hover:opacity-100 pointer-events-auto"
-                  )}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => e.stopPropagation()}
-                >
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); onRemoveElement(el.id); }}
-                    className="h-6 w-6 rounded-full bg-red-600 hover:bg-red-700 active:scale-90 text-white flex items-center justify-center shadow-lg border-2 border-white transition-transform hover:scale-110 cursor-pointer"
-                    title="Delete text element"
-                  >
-                    <X className="h-3.5 w-3.5 stroke-[2.5]" />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div 
-                className="relative group/sig"
-                onPointerDown={(e) => onStartDrag(e, el)}
-                style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
-                title="Click & drag to move signature"
-              >
-                <img 
-                  src={el.content} 
-                  alt="Signature" 
-                  draggable={false}
-                  style={{ width: el.width || 150, height: el.height || 60 }}
-                  className="object-contain pointer-events-none select-none block"
-                />
-
-                {isSelected && (
-                  <div 
-                    className="absolute -top-10 left-1/2 -translate-x-1/2 bg-slate-950/95 text-white backdrop-blur-md px-2 py-1 rounded-xl shadow-sm border border-white/20 flex items-center gap-1.5 z-50 whitespace-nowrap"
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <span className="text-[10px] font-mono text-white/60 pl-1">{el.width || 150}px</span>
-                    <button
-                      type="button"
-                      onClick={() => onAdjustSignatureWidth(el.id, -20)}
-                      className="h-5 w-5 rounded hover:bg-white/25 active:scale-90 flex items-center justify-center text-white cursor-pointer"
-                      title="Shrink (-20px)"
-                    >
-                      <Minus className="h-3 w-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onAdjustSignatureWidth(el.id, 20)}
-                      className="h-5 w-5 rounded hover:bg-white/25 active:scale-90 flex items-center justify-center text-white cursor-pointer"
-                      title="Enlarge (+20px)"
-                    >
-                      <Plus className="h-3 w-3" />
-                    </button>
-                    <div className="h-3 w-[1px] bg-white/20 mx-0.5" />
-                    <button
-                      type="button"
-                      onClick={() => onSetSignaturePreset(el.id, 110)}
-                      className={cn(
-                        "px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors",
-                        (el.width || 150) <= 120 ? "bg-primary text-white" : "hover:bg-white/20 text-white/70"
-                      )}
-                    >
-                      S
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSetSignaturePreset(el.id, 160)}
-                      className={cn(
-                        "px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors",
-                        (el.width || 150) > 120 && (el.width || 150) <= 190 ? "bg-primary text-white" : "hover:bg-white/20 text-white/70"
-                      )}
-                    >
-                      M
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSetSignaturePreset(el.id, 230)}
-                      className={cn(
-                        "px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors",
-                        (el.width || 150) > 190 ? "bg-primary text-white" : "hover:bg-white/20 text-white/70"
-                      )}
-                    >
-                      L
-                    </button>
-                  </div>
-                )}
-
-                {isSelected && (
-                  <div
-                    onPointerDown={(e) => onStartResize(e, el)}
-                    className="absolute -bottom-2.5 -right-2.5 h-6 w-6 rounded-full bg-primary hover:bg-primary/90 text-white shadow-xl border-2 border-white flex items-center justify-center cursor-se-resize z-50 transition-transform hover:scale-125 active:scale-95"
-                    title="Click and drag to resize signature"
-                  >
-                    <Move className="h-3 w-3 stroke-[2.5] rotate-45" />
-                  </div>
-                )}
-
-                <div
-                  className={cn(
-                    "absolute -top-3 -right-3 z-50 transition-all",
-                    isSelected ? "opacity-100 pointer-events-auto" : "opacity-0 group-hover:opacity-100 pointer-events-auto"
-                  )}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => e.stopPropagation()}
-                >
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); onRemoveElement(el.id); }}
-                    className="h-6 w-6 rounded-full bg-red-600 hover:bg-red-700 active:scale-90 text-white flex items-center justify-center shadow-lg border-2 border-white transition-transform hover:scale-110 cursor-pointer"
-                    title="Delete signature"
-                  >
-                    <X className="h-3.5 w-3.5 stroke-[2.5]" />
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        );
-      })}
+      {elements.map((el) => (
+        <EditorOverlayItem
+          key={el.id}
+          el={el}
+          isSelected={selectedElementId === el.id}
+          isDragging={draggingElementId === el.id}
+          isResizing={resizingElementId === el.id}
+          onSelect={onSelectElement}
+          onUpdate={onUpdateElement}
+          onRemove={onRemoveElement}
+          onStartDrag={onStartDrag}
+          onStartResize={onStartResize}
+          onAdjustSignatureWidth={onAdjustSignatureWidth}
+          onSetSignaturePreset={onSetSignaturePreset}
+        />
+      ))}
     </div>
   );
 }
@@ -377,8 +217,19 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
 
   // Extraction State
   const [isExtracting, setIsExtracting] = useState(false);
-  const [extractedProfile, setExtractedProfile] = useState<any>(null);
+  const [extractedProfile, setExtractedProfile] = useState<ExtractedProfile | null>(null);
   const [showExtractionConfirm, setShowExtractionConfirm] = useState(false);
+  const [extractionNote, setExtractionNote] = useState<string | null>(null);
+
+  // The file itself, kept so downloads keep the original pages and form fields.
+  const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null);
+  const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
+  const [documentText, setDocumentText] = useState('');
+  const [formFieldCount, setFormFieldCount] = useState(0);
+  const [fileNotice, setFileNotice] = useState<string | null>(null);
+
+  const pendingProfileUpdates = profile && extractedProfile ? mergeExtractedIntoProfile(profile, extractedProfile) : {};
+  const pendingProfileChanges = profile ? describeProfileUpdates(pendingProfileUpdates, profile) : [];
 
   useEffect(() => {
     if (view === 'vault' && profile?.uid) {
@@ -388,69 +239,96 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
 
   const handleApplyExtraction = async () => {
     if (!profile?.uid || !extractedProfile) return;
+    if (!pendingProfileChanges.length) {
+      setShowExtractionConfirm(false);
+      return;
+    }
     setLoading(true);
     try {
-      const userRef = doc(db, 'users', profile.uid);
-      await updateDoc(userRef, {
-        experience: extractedProfile.experience || profile.experience,
-        education: extractedProfile.education || profile.education,
-        skills: [...new Set([...(profile.skills || []), ...(extractedProfile.skills || [])])],
-        updatedAt: new Date().toISOString()
-      });
+      // Adds new roles, schools and skills, and fills only empty contact details.
+      await updateLocalProfileField(profile.uid, { ...pendingProfileUpdates, updatedAt: new Date() } as any);
       setShowExtractionConfirm(false);
       setExtractedProfile(null);
-      // Reload page or show success
-      window.location.reload(); 
+      setAiStatusMsg(`Your profile is updated: ${pendingProfileChanges.join(', ').toLowerCase()}.`);
+      setTimeout(() => setAiStatusMsg(null), 6000);
     } catch (error) {
       console.error("Failed to update profile from extraction:", error);
+      alert("Your profile could not be updated. Please check your connection and storage, then try again.");
     } finally {
       setLoading(false);
     }
   };
 
-  const startExtraction = async () => {
-    let textToParse = baseContent || '';
-    if (!textToParse && pdfDoc) {
-      // If it's a PDF, we might need a way to get all text. 
-      // Mammoth/XLSX already put text in baseContent. 
-      // For PDF, we can try to extract text using a loop if possible, or just use what's visible.
-      // For now, let's assume if baseContent is empty, we try to gather from elements if AI fill was used.
+  /** First page as a picture, for reading scans with AI. */
+  const firstPageImage = async (): Promise<{ data: string; mimeType: string } | undefined> => {
+    if (imageDataUrl) {
+      const [head, data] = imageDataUrl.split(',');
+      return { data, mimeType: head.match(/data:([^;]+)/)?.[1] || 'image/png' };
     }
-    
-    if (!textToParse) {
-      alert("No extractable text found in this document. Please use a file that contains textual data (Word, Text, or AI-Processed Image).");
-      return;
-    }
-
-    setIsExtracting(true);
-    try {
-      const result = await extractProfileDetails(textToParse);
-      if (result) {
-        setExtractedProfile(result);
-        setShowExtractionConfirm(true);
+    if (pdfDoc) {
+      try {
+        const page = await pdfDoc.getPage(1);
+        const viewport = page.getViewport({ scale: 1.6 });
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return undefined;
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        return { data: canvas.toDataURL('image/jpeg', 0.85).split(',')[1], mimeType: 'image/jpeg' };
+      } catch (err) {
+        console.warn('Could not picture the first page:', err);
       }
+    }
+    return undefined;
+  };
+
+  const startExtraction = async () => {
+    const textToParse = (baseContent || documentText || '').trim();
+    setIsExtracting(true);
+    setExtractionNote(null);
+    try {
+      // Scans and photos have no text layer, so the AI reads the picture instead.
+      const image = textToParse.length < 40 ? await firstPageImage() : undefined;
+      if (!textToParse && !image) {
+        alert("This file has no text to read. Upload a PDF, Word, text or picture file.");
+        return;
+      }
+      const result = await extractProfileDetails(textToParse, image);
+      if (!result) {
+        alert(image
+          ? "I couldn't read this scan. The AI reader may be offline; please try again in a moment, or upload a PDF or Word copy."
+          : "I couldn't find profile details in this document.");
+        return;
+      }
+      if (result.source === 'basic') {
+        setExtractionNote("The AI reader couldn't be reached, so only contact details and skills were read. Try again later for work history and education.");
+      }
+      setExtractedProfile(result);
+      setShowExtractionConfirm(true);
     } catch (e) {
       console.error("Extraction failed:", e);
+      alert("Reading this document failed. Please try again.");
     } finally {
       setIsExtracting(false);
     }
   };
 
-  // Automatically trigger extraction suggestion if profile is empty
+  // Offer to fill an empty profile from the first document opened in this session.
   useEffect(() => {
-    if (profile && (profile.experience?.length === 0 || !profile.professionalSummary) && baseContent && view === 'editor' && !isExtracting && !extractedProfile) {
-       // Only if we haven't offered yet in this session
+    const hasText = Boolean((documentText || baseContent || '').trim());
+    if (profile && ((profile.experience?.length || 0) === 0 || !profile.professionalSummary) && hasText && view === 'editor' && !isExtracting && !extractedProfile) {
        const hasOffered = sessionStorage.getItem('extraction_offered');
        if (!hasOffered) {
          sessionStorage.setItem('extraction_offered', 'true');
          setTimeout(() => {
-            if (confirm("I noticed your professional profile is mostly empty. Would you like AI to extract your details from this document and automatically fill your Career Vault?")) {
+            if (confirm("Your career profile is mostly empty. Should I read this document and suggest details to add? You'll see everything before it's saved.")) {
               startExtraction();
             }
-         }, 2000);
+         }, 1200);
        }
     }
-  }, [profile, baseContent, view]);
+  }, [profile, baseContent, documentText, view]);
 
   const loadVault = async () => {
     if (!profile?.uid) return;
@@ -484,43 +362,72 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
     }
   };
 
+  const loadPdfFromBytes = async (bytes: Uint8Array) => {
+    // pdf.js takes ownership of the buffer it is given, so hand it a copy.
+    const pdf = await pdfjsLib.getDocument({
+      data: bytes.slice(),
+      cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.7.284/cmaps/',
+      cMapPacked: true,
+    }).promise;
+    setPdfBytes(bytes);
+    setPdfDoc(pdf);
+    setNumPages(pdf.numPages);
+    return pdf;
+  };
+
   const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
+    e.target.value = '';
     if (!selectedFile) return;
 
     setFile(selectedFile);
     setLoading(true);
     setPdfDoc(null);
+    setPdfBytes(null);
     setImageUrl(null);
+    setImageDataUrl(null);
     setBaseContent(null);
+    setDocumentText('');
+    setFormFieldCount(0);
+    setFileNotice(null);
     setNumPages(0);
-    setElements([]); 
+    setElements([]);
 
+    const name = selectedFile.name.toLowerCase();
     try {
-      if (selectedFile.type === 'application/pdf') {
-        const arrayBuffer = await selectedFile.arrayBuffer();
-        const loadingTask = pdfjsLib.getDocument({ 
-          data: arrayBuffer,
-          cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.6.205/cmaps/',
-          cMapPacked: true,
-        });
-        const pdf = await loadingTask.promise;
-        setPdfDoc(pdf);
-        setNumPages(pdf.numPages);
+      if (selectedFile.type === 'application/pdf' || name.endsWith('.pdf')) {
+        const bytes = new Uint8Array(await selectedFile.arrayBuffer());
+        const pdf = await loadPdfFromBytes(bytes);
         setCurrentPage(1);
+        const fields = await readPdfFormFields(bytes).catch(() => []);
+        setFormFieldCount(fields.length);
+        const text = await extractPdfText(pdf).catch(() => '');
+        setDocumentText(text);
+        if (fields.length) {
+          setFileNotice(`This PDF has ${fields.length} fillable ${fields.length === 1 ? 'box' : 'boxes'}. Auto-fill puts your details straight into them.`);
+        } else if (!text.trim()) {
+          setFileNotice('This PDF is a scan with no text layer, so Auto-fill and Sync to Profile use the AI reader.');
+        }
       } else if (selectedFile.type.startsWith('image/')) {
         const url = URL.createObjectURL(selectedFile);
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(selectedFile);
+        });
         setImageUrl(url);
+        setImageDataUrl(dataUrl);
         setNumPages(1);
         setCurrentPage(1);
-      } else if (selectedFile.type === 'text/plain') {
-        const text = await selectedFile.text();
-        addTextElement(text);
-      } else if (selectedFile.name.endsWith('.docx') || selectedFile.name.endsWith('.doc')) {
+      } else if (name.endsWith('.docx')) {
         const arrayBuffer = await selectedFile.arrayBuffer();
         const result = await mammoth.extractRawText({ arrayBuffer });
         addTextElement(result.value);
-      } else if (selectedFile.name.endsWith('.xlsx') || selectedFile.name.endsWith('.xls')) {
+      } else if (name.endsWith('.doc')) {
+        setFile(null);
+        alert('Old Word files (.doc) can\'t be opened here. Please save it as .docx or PDF in Word and upload that.');
+      } else if (name.endsWith('.xlsx') || name.endsWith('.xls') || name.endsWith('.csv')) {
         const arrayBuffer = await selectedFile.arrayBuffer();
         const workbook = XLSX.read(arrayBuffer);
         let extractedText = '';
@@ -531,16 +438,13 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
         });
         addTextElement(extractedText);
       } else {
-        // Fallback for other files: try as text
-        try {
-          const text = await selectedFile.text();
-          addTextElement(text);
-        } catch (e) {
-          console.error("Unsupported file format for rendering", e);
-        }
+        const text = await selectedFile.text();
+        addTextElement(text);
       }
     } catch (error) {
       console.error("File Load Error:", error);
+      setFile(null);
+      alert('This file could not be opened. If it is a PDF with a password, remove the password and try again.');
     } finally {
       setLoading(false);
     }
@@ -635,147 +539,144 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
     return { pageImages, extractedTextLines, localLabelCandidates };
   };
 
+  /** On-screen size of each page, in CSS pixels. */
+  const measurePages = (): Record<number, { width: number; height: number }> => {
+    const out: Record<number, { width: number; height: number }> = {};
+    editorRef.current?.querySelectorAll<HTMLElement>('[data-page-container]').forEach((node) => {
+      const n = Number(node.dataset.pageNumber || 1);
+      const target = (node.querySelector('canvas, img') as HTMLElement | null) || node;
+      const r = target.getBoundingClientRect();
+      if (r.width > 0) out[n] = { width: r.width, height: r.height };
+    });
+    return out;
+  };
+
   const handleAiAutoFill = async () => {
+    if (!profile) {
+      setAiStatusMsg('Sign in to fill documents from your profile.');
+      return;
+    }
     setIsAiProcessing(true);
     setAiStatusMsg(null);
 
+    const values = buildProfileFieldValues(profile, { today: new Date() });
+    const showMsg = (msg: string) => {
+      setAiStatusMsg(msg);
+      setTimeout(() => setAiStatusMsg(null), 9000);
+    };
+    const missingNote = (keys: string[]) => keys.length
+      ? ` Your profile has no ${keys.slice(0, 4).map(k => PROFILE_FIELD_LABELS[k as keyof typeof PROFILE_FIELD_LABELS].toLowerCase()).join(', ')} yet, so ${keys.length === 1 ? 'that box was' : 'those boxes were'} left empty.`
+      : '';
+
     try {
+      // 1. A PDF with real form boxes: fill the boxes themselves.
+      if (pdfBytes && formFieldCount > 0) {
+        const { bytes, filled, fields } = await fillPdfForm(pdfBytes, values);
+        if (filled.length) await loadPdfFromBytes(bytes);
+        const empty = fields.filter(f => f.kind === 'text' && !f.value).length - filled.length;
+        showMsg(filled.length
+          ? `Filled ${filled.length} of ${fields.length} form boxes from your profile.${empty > 0 ? ` ${empty} ${empty === 1 ? 'box needs' : 'boxes need'} details your profile doesn't have, so you can type ${empty === 1 ? 'it' : 'them'} in after download.` : ''}`
+          : `This form's ${fields.length} boxes don't ask for anything in your profile, or are already filled.`);
+        return;
+      }
+
+      // 2. Printed labels such as "Name: ______": write the value on the line.
       const { pageImages, extractedTextLines, localLabelCandidates } = await captureEditorPages();
-      const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
-      const profileName = profile?.displayName || '';
-      const profileEmail = profile?.email || '';
-      const profilePhone = profile?.phone || '';
-      const profileAddress = profile?.address || '';
-      const profileJobTitle = profile?.experience?.[0]?.position || '';
-      const profileCompany = profile?.experience?.[0]?.company || '';
-      const profileNationality = profile?.nationality || '';
-      const profileDob = profile?.dateOfBirth || '';
-      const profileSkills = profile?.skills?.join(', ') || '';
-
-      const prompt = `You are a precision document form-filling AI engine.
-Inspect the document${pageImages.length > 0 ? ' page image(s)' : ''}${extractedTextLines.length > 0 ? ' and PDF label coordinates' : ''} and detect EVERY blank space, underline (_____), box, or signature line that should be filled using the user's profile.
-
-CRITICAL COORDINATE RULES:
-- Return exact percentage coordinates (x: 0-100 from left, y: 0-100 from top) placing each value DIRECTLY INSIDE the blank space / on the blank line — NEVER on top of printed label text.
-- If a label is "Name: _______", place the value to the right of "Name:" at the same y%.
-
-USER PROFILE:
-- Full Name: "${profileName}"
-- Email: "${profileEmail}"
-- Phone: "${profilePhone}"
-- Address: "${profileAddress}"
-- Job Title: "${profileJobTitle}"
-- Company: "${profileCompany}"
-- Nationality: "${profileNationality}"
-- Date of Birth: "${profileDob}"
-- Skills: "${profileSkills}"
-- Today's Date: "${todayStr}"
-- Has Saved Signature: ${profile?.signatureURL ? 'YES' : 'NO'}
-
-${extractedTextLines.length > 0 ? extractedTextLines.join('\n\n') : (baseContent ? `DOCUMENT CONTENT:\n${baseContent.slice(0, 6000)}` : '')}
-
-Return ONLY a valid JSON array:
-[{ "id": "f_1", "type": "text", "pageNumber": 1, "x": 28, "y": 32, "content": "${profileName || 'Applicant'}", "fontSize": 13 }]`;
-
-      const parts: any[] = [{ text: prompt }];
-      for (const img of pageImages) {
-        parts.push({ text: `Document Page ${img.page}:` });
-        parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
-      }
-
-      let detectedFields: any[] = [];
-      try {
-        const result = await ai.models.generateContent({
-          model: MODELS.hydrogen,
-          contents: [{ role: 'user', parts }],
-          generationConfig: {
-            responseMimeType: "application/json"
-          }
-        });
-        detectedFields = parseSafeJson(result?.text, []);
-      } catch (err) {
-        console.warn("AI Auto-fill model error, checking coordinate matcher:", err);
-      }
-
-      if ((!Array.isArray(detectedFields) || detectedFields.length === 0) && localLabelCandidates.length > 0) {
-        const rules: Array<{ regex: RegExp; key: string; value: string; type: 'text' | 'signature' }> = [
-          { regex: /\b(full\s*name|employee\s*name|candidate\s*name|applicant\s*name|name)\b/i, key: 'name', value: profileName, type: 'text' },
-          { regex: /\b(e-?mail)\b/i, key: 'email', value: profileEmail, type: 'text' },
-          { regex: /\b(phone|mobile|tel|contact)\b/i, key: 'phone', value: profilePhone, type: 'text' },
-          { regex: /\b(address|residence)\b/i, key: 'address', value: profileAddress, type: 'text' },
-          { regex: /\b(nationality|citizenship)\b/i, key: 'nationality', value: profileNationality, type: 'text' },
-          { regex: /\b(date\s*of\s*birth|dob)\b/i, key: 'dob', value: profileDob, type: 'text' },
-          { regex: /\b(position|job\s*title|designation|role)\b/i, key: 'title', value: profileJobTitle, type: 'text' },
-          { regex: /\b(company|employer)\b/i, key: 'company', value: profileCompany, type: 'text' },
-          { regex: /\b(signature|sign\s*here|signed\s*by)\b/i, key: 'sig', value: profile?.signatureURL || profileName, type: profile?.signatureURL ? 'signature' : 'text' },
-          { regex: /\b(date)\b/i, key: 'date', value: todayStr, type: 'text' }
-        ];
-        const seen = new Set<string>();
-        const localFields: any[] = [];
-        for (const item of localLabelCandidates) {
-          for (const rule of rules) {
-            if (!rule.value) continue;
-            const k = `${rule.key}_${item.page}`;
-            if (!seen.has(k) && rule.regex.test(item.text)) {
-              seen.add(k);
-              localFields.push({
-                id: `local_${localFields.length + 1}`,
-                type: rule.type,
-                pageNumber: item.page,
-                x: Math.min(82, item.x + item.widthPct + 2),
-                y: Math.max(3, item.y - 1.5),
-                content: rule.value,
-                fontSize: 13
-              });
-              break;
-            }
-          }
+      const sizes = measurePages();
+      const planned = planLabelFills(localLabelCandidates, values);
+      const missing = findMissingProfileFields(localLabelCandidates, values);
+      let newElements: DocElement[] = planned.map((fill) => {
+        const pageHeight = sizes[fill.page]?.height || 0;
+        if (fill.key === 'signature') {
+          const height = 45;
+          const width = 112;
+          const top = pageHeight ? fill.baseline - (height / pageHeight) * 100 + 0.4 : fill.y - 3;
+          return { id: Math.random().toString(36).slice(2, 11), type: 'signature', pageNumber: fill.page, x: fill.x, y: Math.max(0, top), content: fill.value, width, height };
         }
-        detectedFields = localFields;
-      }
+        return {
+          id: Math.random().toString(36).slice(2, 11),
+          type: 'text',
+          pageNumber: fill.page,
+          x: fill.x,
+          y: topForBaseline(fill.baseline, 13, pageHeight, OVERLAY_TEXT_INSET.top),
+          content: fill.value,
+          fontSize: 13,
+          fontWeight: 'normal',
+          fontStyle: 'normal',
+        };
+      });
 
-      if (!Array.isArray(detectedFields) || detectedFields.length === 0) {
-        detectedFields = [
-          profileName && { id: 'fill_1', type: 'text', pageNumber: 1, x: 25, y: 28, content: profileName, fontSize: 13 },
-          profileEmail && { id: 'fill_2', type: 'text', pageNumber: 1, x: 25, y: 38, content: profileEmail, fontSize: 13 },
-          profilePhone && { id: 'fill_3', type: 'text', pageNumber: 1, x: 25, y: 48, content: profilePhone, fontSize: 13 },
-          profileAddress && { id: 'fill_4', type: 'text', pageNumber: 1, x: 25, y: 58, content: profileAddress, fontSize: 13 },
-          { id: 'fill_5', type: 'text', pageNumber: 1, x: 65, y: 82, content: todayStr, fontSize: 13 }
-        ].filter(Boolean);
-        if (profile?.signatureURL) {
-          detectedFields.push({ id: 'fill_sig', type: 'signature', pageNumber: 1, x: 25, y: 80, content: profile.signatureURL, width: 140, height: 55 });
+      // 3. Scans, photos or unusual layouts: ask the AI where the blanks are.
+      let usedAi = false;
+      if (!newElements.length && pageImages.length) {
+        const known = Object.entries(values)
+          .filter(([k]) => k !== 'signature')
+          .map(([k, v]) => `- ${PROFILE_FIELD_LABELS[k as keyof typeof PROFILE_FIELD_LABELS]}: "${v}"`)
+          .join('\n');
+        const prompt = `You fill in forms. Look at the document page image(s)${extractedTextLines.length ? ' and the printed text positions' : ''} and find each blank space, underline or box that asks for one of the details below.
+
+Only use these details, exactly as written. Leave a blank alone if none of them fits, and skip blanks about another person (employer, referee, emergency contact, witness).
+${known}
+${values.signature ? '- Signature: available (use type "signature" and content "[Signature]")' : ''}
+
+Give the position where the answer should START: x is percent from the left edge, y is percent from the top edge, placed inside the blank, never on top of printed words.
+
+${extractedTextLines.join('\n\n')}
+
+Return ONLY a JSON array like:
+[{ "type": "text", "pageNumber": 1, "x": 28, "y": 32, "content": "the value" }]`;
+        const parts: any[] = [{ text: prompt }];
+        for (const img of pageImages) {
+          parts.push({ text: `Document page ${img.page}:` });
+          parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
+        }
+        try {
+          const result = await ai.models.generateContent({
+            model: MODELS.hydrogen,
+            contents: [{ role: 'user', parts }],
+            generationConfig: { responseMimeType: 'application/json' },
+          });
+          const allowed = new Set(Object.values(values));
+          const detected = parseSafeJson(result?.text, [] as any[]);
+          usedAi = true;
+          newElements = (Array.isArray(detected) ? detected : [])
+            .filter((f: any) => f && (f.type === 'signature' ? Boolean(values.signature) : allowed.has(String(f.content || '').trim())))
+            .map((f: any) => {
+              const isSig = f.type === 'signature';
+              return {
+                id: Math.random().toString(36).slice(2, 11),
+                type: isSig ? 'signature' : 'text',
+                pageNumber: Number(f.pageNumber || f.page) || 1,
+                x: Math.max(0, Math.min(92, Number(f.x) || 0)),
+                y: Math.max(0, Math.min(96, Number(f.y) || 0)),
+                content: isSig ? values.signature! : String(f.content).trim(),
+                width: isSig ? 112 : undefined,
+                height: isSig ? 45 : undefined,
+                fontSize: 13,
+                fontWeight: 'normal',
+                fontStyle: 'normal',
+              } as DocElement;
+            });
+        } catch (err) {
+          console.warn('AI form reader unavailable:', err);
+          showMsg("I couldn't find labelled blanks in the text of this document, and the AI reader for scans couldn't be reached. Please try again in a moment, or add text by hand." );
+          return;
         }
       }
 
-      const mapped: DocElement[] = detectedFields
-        .filter((f: any) => f && (f.type === 'signature' || String(f.content || '').trim().length > 0))
-        .map((f: any) => {
-          const isSig = f.type === 'signature' && Boolean(profile?.signatureURL);
-          return {
-            ...f,
-            type: (isSig ? 'signature' : 'text') as ('text' | 'signature'),
-            id: Math.random().toString(36).substr(2, 9),
-            pageNumber: Number(f.pageNumber || f.page) || currentPage || 1,
-            x: Math.max(2, Math.min(92, Number(f.x) || 25)),
-            y: Math.max(2, Math.min(95, Number(f.y) || 40)),
-            content: isSig ? (profile?.signatureURL || '') : String(f.content === '[Signature]' ? (profileName || 'Signed') : (f.content || '')),
-            width: isSig ? (f.width || 140) : undefined,
-            height: isSig ? (f.height || 55) : undefined,
-            fontSize: f.fontSize || 13,
-            letterSpacing: 0,
-            lineHeight: 1.2,
-            fontWeight: f.type === 'signature' && !isSig ? 'bold' : 'normal',
-            fontStyle: f.type === 'signature' && !isSig ? 'italic' : 'normal'
-          };
-        });
+      if (!newElements.length) {
+        showMsg(`I couldn't find blanks on this document that match your profile.${missingNote(missing)} You can still add text and your signature by hand.`);
+        return;
+      }
 
-      setElements(prev => [...prev, ...mapped]);
-      setAiStatusMsg(`Filled ${mapped.length} document spaces from your profile.`);
-      setTimeout(() => setAiStatusMsg(null), 4000);
+      // Don't add the same value twice on the same line if Auto-fill runs again.
+      const existing = new Set(elements.map(el => `${el.pageNumber || 1}|${Math.round(el.y)}|${el.content}`));
+      const fresh = newElements.filter(el => !existing.has(`${el.pageNumber || 1}|${Math.round(el.y)}|${el.content}`));
+      setElements(prev => [...prev, ...fresh]);
+      showMsg(`Placed ${fresh.length} ${fresh.length === 1 ? 'detail' : 'details'} from your profile${usedAi ? ' (found by the AI reader, so check the positions)' : ''}. Drag any that need adjusting.${missingNote(missing)}`);
     } catch (error) {
-      console.error("AI Auto-fill Error:", error);
-      setAiStatusMsg("Auto-fill could not read document spaces. You can still add fields manually.");
-      setTimeout(() => setAiStatusMsg(null), 4000);
+      console.error("Auto-fill Error:", error);
+      showMsg("Auto-fill couldn't read this document. You can still add text and your signature by hand.");
     } finally {
       setIsAiProcessing(false);
     }
@@ -836,7 +737,8 @@ Return ONLY a valid JSON array:
     e.stopPropagation();
     setSelectedElementId(element.id);
 
-    const container = editorRef.current;
+    // Positions are a share of the item's own page, so measure that page.
+    const container = ((e.currentTarget as HTMLElement).closest('[data-page-container]') as HTMLElement | null) || editorRef.current;
     if (!container) return;
 
     const rect = container.getBoundingClientRect();
@@ -938,26 +840,60 @@ Return ONLY a valid JSON array:
     });
   };
 
+  const downloadBytes = (bytes: Uint8Array, fileName: string) => {
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+
+  /** Builds the finished PDF: the original pages, filled form boxes, and everything placed on top. */
+  const buildFinishedPdf = async (): Promise<Uint8Array> => {
+    const sizes = measurePages();
+    const pageDisplayWidths = Object.fromEntries(Object.entries(sizes).map(([k, v]) => [k, v.width]));
+    if (pdfBytes) {
+      const { bytes } = await exportDocumentPdf({ pdfBytes }, elements, { pageDisplayWidths, textInsetPx: OVERLAY_TEXT_INSET });
+      return bytes;
+    }
+    if (imageDataUrl) {
+      const { bytes } = await exportDocumentPdf({ imageDataUrl }, elements, { pageDisplayWidths, textInsetPx: OVERLAY_TEXT_INSET });
+      return bytes;
+    }
+    // Text documents (Word, Excel, text): picture the page and split it across A4 pages.
+    const target = editorRef.current?.querySelector('[data-page-container]') as HTMLElement | null;
+    if (!target) throw new Error('Nothing to export');
+    const canvas = await html2canvas(target, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const sliceHeightPx = Math.floor((canvas.width * pageH) / pageW);
+    for (let y = 0, i = 0; y < canvas.height; y += sliceHeightPx, i++) {
+      const slice = document.createElement('canvas');
+      slice.width = canvas.width;
+      slice.height = Math.min(sliceHeightPx, canvas.height - y);
+      slice.getContext('2d')?.drawImage(canvas, 0, y, canvas.width, slice.height, 0, 0, canvas.width, slice.height);
+      if (i > 0) pdf.addPage();
+      pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageW, (slice.height * pageW) / slice.width);
+    }
+    return new Uint8Array(pdf.output('arraybuffer'));
+  };
+
+  const finishedFileName = () => `${(file?.name || 'document').replace(/\.[^.]+$/, '')}_filled.pdf`;
+
   const handleDownload = async () => {
-    if (!editorRef.current || !file) return;
+    if (!file) return;
+    setSelectedElementId(null);
     setIsDownloading(true);
     try {
-      const canvas = await html2canvas(editorRef.current, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff'
-      });
-      const imgData = canvas.toDataURL('image/png', 1.0);
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const imgProps = pdf.getImageProperties(imgData);
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-      
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      pdf.save(`Edited_${file.name.split('.')[0]}.pdf`);
+      downloadBytes(await buildFinishedPdf(), finishedFileName());
     } catch (error) {
       console.error("Download failed:", error);
-      alert("Failed to export document. Your browser might be blocking canvas operations.");
+      alert("The PDF could not be made. Please try again; if it keeps failing, the file may be protected.");
     } finally {
       setIsDownloading(false);
     }
@@ -965,28 +901,27 @@ Return ONLY a valid JSON array:
 
   const handleSaveToVault = async () => {
     if (!profile?.uid || !file) return;
+    setSelectedElementId(null);
     setIsSavingToVault(true);
     try {
-      // Capture a visual representation for the content field 
-      // In a real app we might store the JSON state (elements) but for simplicity 
-      // we'll store a note that it's a signed/edited document and use content for text if available
-      const content = baseContent || `Document with ${elements.length} interactive elements added.`;
-      
-      await saveGeneratedDoc(profile.uid, {
-        type: 'resume', // Default to resume for file imports, or based on filename
-        title: `Edited: ${file.name}`,
-        content: content,
-        params: {
-          originalName: file.name,
-          elements: elements, // Store the overlays
-          isEditedImport: true
-        }
+      const bytes = await buildFinishedPdf();
+      const recognised = recognizeUploadedDocument(documentText || baseContent || '', file.name);
+      await saveUploadedDoc(profile.uid, {
+        userId: profile.uid,
+        category: recognised.category,
+        title: recognised.title || file.name.replace(/\.[^.]+$/, ''),
+        fileName: finishedFileName(),
+        fileSize: bytes.length,
+        fileType: 'application/pdf',
+        fileData: bytesToDataUrl(bytes),
+        companyName: recognised.companyName,
+        issueDate: recognised.issueDate,
+        notes: 'Filled in the document editor.',
       });
-      alert("Document with all edits successfully saved to your Career Vault.");
-      setView('vault');
+      alert("Saved to My Documents in your Career Vault as a PDF.");
     } catch (error) {
       console.error("Save to vault failed:", error);
-      alert("System Error: Unable to save edited document to vault.");
+      alert("The document could not be saved. Please check your storage and try again.");
     } finally {
       setIsSavingToVault(false);
     }
@@ -1195,7 +1130,7 @@ Return ONLY a valid JSON array:
                   onChange={onFileChange}
                   className="hidden"
                   id="document-upload"
-                  accept=".pdf,image/*,.txt,.doc,.docx,.xls,.xlsx"
+                  accept=".pdf,image/*,.txt,.docx,.xls,.xlsx,.csv"
                 />
                 <label 
                   htmlFor="document-upload" 
@@ -1223,7 +1158,7 @@ Return ONLY a valid JSON array:
                   Save to Vault
                 </Button>
                 
-                {baseContent && (
+                {file && (
                   <Button 
                     variant="outline"
                     className="rounded-xl border-primary/20 bg-primary/5 text-primary font-bold px-6 hover:bg-primary/10"
@@ -1240,30 +1175,52 @@ Return ONLY a valid JSON array:
             <Dialog open={showExtractionConfirm} onOpenChange={setShowExtractionConfirm}>
               <DialogContent className="max-w-2xl rounded-2xl">
                 <DialogHeader>
-                  <DialogTitle className="text-2xl font-semibold tracking-tight">Review Extracted Data</DialogTitle>
+                  <DialogTitle className="text-2xl font-semibold tracking-tight">Add these details to your profile?</DialogTitle>
                 </DialogHeader>
-                <div className="space-y-6 py-4 max-h-[60vh] overflow-y-auto pr-2">
-                  <p className="text-slate-500 font-medium">We've extracted the following details from your document. Would you like to update your profile with this information? <span className="text-red-500 font-bold">Existing experience and education will be replaced.</span></p>
-                  
-                  {extractedProfile?.experience?.length > 0 && (
-                    <div className="space-y-3">
-                      <h4 className="text-xs font-semibold uppercase tracking-wide text-primary">Experience</h4>
-                      {extractedProfile.experience.map((exp: any, i: number) => (
-                        <div key={i} className="p-4 rounded-2xl bg-slate-50 border border-slate-100 italic text-sm">
-                          <span className="font-bold text-slate-900 not-italic">{exp.position}</span> at {exp.company}
+                <div className="space-y-5 py-4 max-h-[60vh] overflow-y-auto pr-2">
+                  {pendingProfileChanges.length ? (
+                    <p className="text-slate-600 font-medium">These details are new to your profile. Nothing you already entered will be changed.</p>
+                  ) : (
+                    <p className="text-slate-600 font-medium">Everything found in this document is already in your profile.</p>
+                  )}
+                  {extractionNote && (
+                    <p className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">{extractionNote}</p>
+                  )}
+                  {pendingProfileChanges.length > 0 && (
+                    <ul className="text-sm text-slate-700 list-disc pl-5 space-y-1">
+                      {pendingProfileChanges.map((line) => <li key={line}>{line}</li>)}
+                    </ul>
+                  )}
+
+                  {(pendingProfileUpdates.experience?.length || 0) > (profile?.experience?.length || 0) && (
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-primary">New roles</h4>
+                      {pendingProfileUpdates.experience!.slice(profile?.experience?.length || 0).map((exp) => (
+                        <div key={exp.id} className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-sm">
+                          <span className="font-bold text-slate-900">{exp.position || 'Role'}</span>{exp.company ? ` at ${exp.company}` : ''}
+                          <span className="text-slate-500">{exp.startDate ? ` · ${exp.startDate} to ${exp.isCurrent ? 'now' : (exp.endDate || '?')}` : ''}</span>
                         </div>
                       ))}
                     </div>
                   )}
 
-                  {extractedProfile?.skills?.length > 0 && (
-                    <div className="space-y-3">
-                      <h4 className="text-xs font-semibold uppercase tracking-wide text-primary">Skills Detected</h4>
+                  {(pendingProfileUpdates.education?.length || 0) > (profile?.education?.length || 0) && (
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-primary">New education</h4>
+                      {pendingProfileUpdates.education!.slice(profile?.education?.length || 0).map((edu) => (
+                        <div key={edu.id} className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-sm">
+                          <span className="font-bold text-slate-900">{[edu.degree, edu.field].filter(Boolean).join(' in ') || 'Qualification'}</span>{edu.school ? `, ${edu.school}` : ''}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {(pendingProfileUpdates.skills?.length || 0) > (profile?.skills?.length || 0) && (
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-primary">New skills</h4>
                       <div className="flex flex-wrap gap-2">
-                        {extractedProfile.skills.map((skill: string, i: number) => (
-                          <span key={i} className="px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-bold border border-blue-100">
-                            {skill}
-                          </span>
+                        {pendingProfileUpdates.skills!.slice(profile?.skills?.length || 0).map((skill) => (
+                          <span key={skill} className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-100">{skill}</span>
                         ))}
                       </div>
                     </div>
@@ -1271,7 +1228,9 @@ Return ONLY a valid JSON array:
                 </div>
                 <DialogFooter className="gap-2">
                   <Button variant="outline" className="rounded-xl font-bold" onClick={() => setShowExtractionConfirm(false)}>Cancel</Button>
-                  <Button className="rounded-xl font-bold px-8 shadow-lg shadow-primary/20" onClick={handleApplyExtraction}>Apply to My Profile</Button>
+                  <Button className="rounded-xl font-bold px-8 shadow-lg shadow-primary/20" onClick={handleApplyExtraction} disabled={loading}>
+                    {pendingProfileChanges.length ? 'Add to my profile' : 'Close'}
+                  </Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -1356,95 +1315,29 @@ Return ONLY a valid JSON array:
                           />
                         ))
                       ) : imageUrl ? (
-                        <div className="relative bg-white shadow-sm rounded-xl overflow-hidden mb-6 border border-slate-700">
+                        <div data-page-container data-page-number={1} className="relative bg-white shadow-sm mb-6 border border-slate-700">
                           <img src={imageUrl} alt="Uploaded document" className="max-w-full h-auto block" />
-                          {elements.map((el) => {
-                            const isSelected = selectedElementId === el.id;
-                            const isDragging = draggingElementId === el.id;
-                            const isResizing = resizingElementId === el.id;
-
-                            return (
-                              <div
-                                key={el.id}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedElementId(el.id);
-                                }}
-                                style={{
-                                  position: 'absolute',
-                                  left: `${el.x}%`,
-                                  top: `${el.y}%`,
-                                  zIndex: isSelected ? 40 : 20,
-                                  touchAction: 'none'
-                                }}
-                                className={cn(
-                                  "group select-none transition-shadow",
-                                  isSelected ? "ring-2 ring-primary ring-offset-2 ring-offset-white shadow-xl rounded-lg" : "hover:ring-1 hover:ring-primary/50 rounded-lg",
-                                  isDragging && "opacity-90 cursor-grabbing shadow-sm ring-primary",
-                                  isResizing && "ring-primary shadow-sm"
-                                )}
-                              >
-                                {el.type === 'text' ? (
-                                  <div className="relative bg-white/95 backdrop-blur-xs rounded-lg border border-primary/20 shadow-sm min-w-[60px] overflow-visible">
-                                    <div
-                                      onPointerDown={(e) => handleStartDrag(e, el)}
-                                      className="flex items-center justify-between px-2 py-0.5 bg-primary/10 hover:bg-primary/20 text-primary border-b border-primary/15 rounded-t-lg cursor-grab active:cursor-grabbing select-none"
-                                      title="Click & drag to move text"
-                                    >
-                                      <span className="flex items-center gap-1 text-[10px] font-bold">
-                                        <GripHorizontal className="h-3 w-3" />
-                                        <span>Text Box</span>
-                                      </span>
-                                      <span className="text-[9px] opacity-60 font-mono">Move</span>
-                                    </div>
-                                    <div className="p-1">
-                                      <input 
-                                        value={el.content}
-                                        onChange={(e) => updateElement(el.id, { content: e.target.value })}
-                                        onPointerDown={(e) => e.stopPropagation()}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setSelectedElementId(el.id);
-                                        }}
-                                        style={{
-                                          fontSize: `${el.fontSize || 14}px`,
-                                          fontWeight: el.fontWeight || 'normal',
-                                          fontStyle: el.fontStyle || 'normal',
-                                          letterSpacing: `${el.letterSpacing || 0}px`,
-                                          lineHeight: el.lineHeight || 1.2,
-                                          background: 'transparent',
-                                          border: 'none',
-                                          outline: 'none',
-                                          color: 'black',
-                                          fontFamily: 'inherit',
-                                          width: 'auto',
-                                          minWidth: '40px'
-                                        }}
-                                        className="focus:bg-primary/5 p-1 rounded transition-colors text-slate-900 block"
-                                      />
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <div 
-                                    className="relative group/sig"
-                                    onPointerDown={(e) => handleStartDrag(e, el)}
-                                    style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
-                                  >
-                                    <img 
-                                      src={el.content} 
-                                      alt="Signature" 
-                                      draggable={false}
-                                      style={{ width: el.width || 150, height: el.height || 60 }}
-                                      className="object-contain pointer-events-none select-none block"
-                                    />
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
+                          {elements.map((el) => (
+                            <EditorOverlayItem
+                              key={el.id}
+                              el={el}
+                              isSelected={selectedElementId === el.id}
+                              isDragging={draggingElementId === el.id}
+                              isResizing={resizingElementId === el.id}
+                              onSelect={(id) => setSelectedElementId(id)}
+                              onUpdate={updateElement}
+                              onRemove={removeElement}
+                              onStartDrag={handleStartDrag}
+                              onStartResize={handleStartResize}
+                              onAdjustSignatureWidth={handleAdjustSignatureWidth}
+                              onSetSignaturePreset={handleSetSignaturePreset}
+                            />
+                          ))}
                         </div>
                       ) : baseContent || elements.length > 0 ? (
                         <div 
+                          data-page-container
+                          data-page-number={1}
                           className="relative bg-white p-12 text-slate-900 overflow-auto text-left shadow-sm" 
                           style={{ 
                             width: '800px', 
@@ -1458,87 +1351,22 @@ Return ONLY a valid JSON array:
                               {baseContent}
                             </pre>
                           )}
-                          {elements.map((el) => {
-                            const isSelected = selectedElementId === el.id;
-                            const isDragging = draggingElementId === el.id;
-                            return (
-                              <div
-                                key={el.id}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedElementId(el.id);
-                                }}
-                                style={{
-                                  position: 'absolute',
-                                  left: `${el.x}%`,
-                                  top: `${el.y}%`,
-                                  zIndex: isSelected ? 40 : 20,
-                                  touchAction: 'none'
-                                }}
-                                className={cn(
-                                  "group select-none transition-shadow",
-                                  isSelected ? "ring-2 ring-primary ring-offset-2 ring-offset-white shadow-xl rounded-lg" : "hover:ring-1 hover:ring-primary/50 rounded-lg",
-                                  isDragging && "opacity-90 cursor-grabbing shadow-sm ring-primary"
-                                )}
-                              >
-                                {el.type === 'text' ? (
-                                  <div className="relative bg-white/95 rounded-lg border border-primary/20 shadow-sm min-w-[60px] overflow-visible">
-                                    <div
-                                      onPointerDown={(e) => handleStartDrag(e, el)}
-                                      className="flex items-center justify-between px-2 py-0.5 bg-primary/10 hover:bg-primary/20 text-primary border-b border-primary/15 rounded-t-lg cursor-grab active:cursor-grabbing select-none"
-                                    >
-                                      <span className="flex items-center gap-1 text-[10px] font-bold">
-                                        <GripHorizontal className="h-3 w-3" />
-                                        <span>Field</span>
-                                      </span>
-                                      <button
-                                        type="button"
-                                        onClick={(e) => { e.stopPropagation(); removeElement(el.id); }}
-                                        className="text-red-500 hover:text-red-700"
-                                        title="Remove"
-                                      >
-                                        <X className="h-3 w-3" />
-                                      </button>
-                                    </div>
-                                    <div className="p-1">
-                                      <input
-                                        value={el.content}
-                                        onChange={(e) => updateElement(el.id, { content: e.target.value })}
-                                        onPointerDown={(e) => e.stopPropagation()}
-                                        style={{
-                                          fontSize: `${el.fontSize || 13}px`,
-                                          fontWeight: el.fontWeight || 'normal',
-                                          fontStyle: el.fontStyle || 'normal',
-                                          letterSpacing: `${el.letterSpacing || 0}px`,
-                                          lineHeight: el.lineHeight || 1.2,
-                                          background: 'transparent',
-                                          border: 'none',
-                                          outline: 'none',
-                                          color: 'black',
-                                          width: `${Math.max(10, Math.min(44, (el.content?.length || 6) + 2))}ch`
-                                        }}
-                                        className="p-0.5 rounded text-slate-900 block"
-                                      />
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <div
-                                    className="relative group/sig"
-                                    onPointerDown={(e) => handleStartDrag(e, el)}
-                                    style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
-                                  >
-                                    <img
-                                      src={el.content}
-                                      alt="Signature"
-                                      draggable={false}
-                                      style={{ width: el.width || 150, height: el.height || 60 }}
-                                      className="object-contain pointer-events-none select-none block"
-                                    />
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
+                          {elements.map((el) => (
+                            <EditorOverlayItem
+                              key={el.id}
+                              el={el}
+                              isSelected={selectedElementId === el.id}
+                              isDragging={draggingElementId === el.id}
+                              isResizing={resizingElementId === el.id}
+                              onSelect={(id) => setSelectedElementId(id)}
+                              onUpdate={updateElement}
+                              onRemove={removeElement}
+                              onStartDrag={handleStartDrag}
+                              onStartResize={handleStartResize}
+                              onAdjustSignatureWidth={handleAdjustSignatureWidth}
+                              onSetSignaturePreset={handleSetSignaturePreset}
+                            />
+                          ))}
                         </div>
                       ) : (
                         <div className="p-12 text-slate-400 font-bold uppercase tracking-wide text-xs flex flex-col items-center gap-4">
@@ -1752,6 +1580,11 @@ Return ONLY a valid JSON array:
                     <CardTitle className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">AI Intelligence</CardTitle>
                   </CardHeader>
                   <CardContent className="p-6 space-y-3">
+                    {fileNotice && (
+                      <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-semibold">
+                        {fileNotice}
+                      </div>
+                    )}
                     {aiStatusMsg && (
                       <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
                         {aiStatusMsg}
@@ -1808,6 +1641,8 @@ Return ONLY a valid JSON array:
                             const promptText = `Based on this document, solve the request and fill required blank spaces: ${q}.
 User Profile: Name: ${profile?.displayName || ''}, Email: ${profile?.email || ''}, Phone: ${profile?.phone || ''}, Address: ${profile?.address || ''}, Skills: ${profile?.skills?.join(', ') || ''}, Date: ${new Date().toLocaleDateString()}.
 ${extractedTextLines.length > 0 ? extractedTextLines.join('\n\n') : (baseContent ? `\nDOCUMENT CONTENT:\n${baseContent.slice(0, 6000)}` : '')}
+x is percent from the left and y percent from the top of the page where each answer should START, inside the blank space.
+Use a signature only if asked, with "type": "signature" and "content": "[Signature]"${profile?.signatureURL ? '' : ' (the user has no saved signature, so never add one)'}.
 Return ONLY a JSON array of fields to place on the document canvas:
 [{ "id": "s_1", "type": "text", "pageNumber": 1, "x": 25, "y": 40, "content": "Solved Answer", "fontSize": 13 }]`;
 
@@ -1825,23 +1660,26 @@ Return ONLY a JSON array of fields to place on the document canvas:
                               }
                             });
 
-                            let solvedFields = parseSafeJson(result?.text, []);
+                            const solvedFields = parseSafeJson(result?.text, []);
                             if (!Array.isArray(solvedFields) || solvedFields.length === 0) {
-                              solvedFields = [
-                                { id: 'solve_1', type: 'text', pageNumber: 1, x: 25, y: 35, content: q, fontSize: 13 },
-                                { id: 'solve_2', type: 'text', pageNumber: 1, x: 25, y: 50, content: profile?.displayName || 'Applicant', fontSize: 13 },
-                                { id: 'solve_3', type: 'text', pageNumber: 1, x: 65, y: 82, content: new Date().toLocaleDateString(), fontSize: 13 }
-                              ];
+                              setAiStatusMsg("The AI reader didn't find anything to fill for that request. Try wording it differently, or add text by hand.");
+                              setTimeout(() => setAiStatusMsg(null), 8000);
+                              return;
                             }
 
-                            const mapped: DocElement[] = solvedFields.map((f: any) => ({
+                            const mapped: DocElement[] = solvedFields
+                              .filter((f: any) => f && (f.type === 'signature' ? Boolean(profile?.signatureURL) : String(f.content || '').trim()))
+                              .map((f: any) => ({
                               ...f,
                               type: (f.type === 'signature' ? 'signature' : 'text') as ('text' | 'signature'),
                               id: Math.random().toString(36).substr(2, 9),
                               pageNumber: Number(f.pageNumber || f.page) || currentPage || 1,
-                              x: Math.max(2, Math.min(92, Number(f.x) || 25)),
-                              y: Math.max(2, Math.min(95, Number(f.y) || 40)),
-                              content: String(f.content || ''),
+                              x: Math.max(0, Math.min(92, Number(f.x) || 0)),
+                              y: Math.max(0, Math.min(96, Number(f.y) || 0)),
+                              content: f.type === 'signature' ? (profile?.signatureURL || '') : String(f.content || ''),
+                              width: f.type === 'signature' ? 112 : undefined,
+                              height: f.type === 'signature' ? 45 : undefined,
+                              fontSize: 13,
                               letterSpacing: 0,
                               lineHeight: 1.2,
                               fontWeight: 'normal',
@@ -1849,7 +1687,7 @@ Return ONLY a JSON array of fields to place on the document canvas:
                             }));
 
                             setElements(prev => [...prev, ...mapped]);
-                            setAiStatusMsg(`AI Solver placed ${mapped.length} filled elements on the canvas.`);
+                            setAiStatusMsg(`The AI solver placed ${mapped.length} answers. Check each one and drag it into place if needed.`);
                             setTimeout(() => setAiStatusMsg(null), 4000);
                           } catch (err) {
                             console.error("AI Solver error:", err);
@@ -1886,7 +1724,10 @@ Return ONLY a JSON array of fields to place on the document canvas:
                     <Button 
                       variant="outline" 
                       className="w-full h-14 justify-start rounded-2xl font-bold text-base border-slate-200 relative group"
-                      onClick={() => setShowScanEdit(true)}
+                      onClick={() => {
+                        if (!baseContent && documentText) setBaseContent(documentText);
+                        setShowScanEdit(true);
+                      }}
                     >
                       <ScanLine className="mr-3 h-5 w-5 text-primary" />
                       Scan & Edit Text
@@ -1928,7 +1769,7 @@ Return ONLY a JSON array of fields to place on the document canvas:
                             className="flex-1 w-full bg-transparent resize-none focus:outline-none font-mono text-sm leading-relaxed text-slate-700"
                             value={baseContent || ''}
                             onChange={(e) => setBaseContent(e.target.value)}
-                            placeholder="Scanning document content..."
+                            placeholder={imageUrl ? "Pictures have no text layer. Type or paste the text here, or use Sync to Profile to have the AI read it." : "No text found in this document."}
                           />
                        </div>
                        <div className="flex justify-end gap-3 shrink-0">
