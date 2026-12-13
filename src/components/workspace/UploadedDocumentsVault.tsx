@@ -62,6 +62,8 @@ import {
 } from '@/lib/uploadedDocsStorage';
 import { cn } from '@/lib/utils';
 import { UploadedDocumentEditor } from './UploadedDocumentEditor';
+import { extractFileText } from '@/lib/documentText';
+import { recognizeUploadedDocument } from '@/lib/documentRecognition';
 
 interface UploadedDocumentsVaultProps {
   profile: UserProfile | null;
@@ -88,6 +90,11 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
   const [issueDate, setIssueDate] = useState('');
   const [docDescription, setDocDescription] = useState('');
   const [isDragOver, setIsDragOver] = useState(false);
+  const [recognitionNote, setRecognitionNote] = useState<string | null>(null);
+  const [isRecognising, setIsRecognising] = useState(false);
+  // Details the user typed or picked themselves are never replaced by recognition.
+  const touchedFields = useRef<Set<string>>(new Set());
+  const recognitionRun = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Preview & Delete state
@@ -139,6 +146,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
   // Handle file selection
   const handleFileChange = (file: File) => {
     setUploadError(null);
+    setRecognitionNote(null);
     // 8MB limit for Firestore Base64 encoding safety
     if (file.size > 8 * 1024 * 1024) {
       setUploadError("File size exceeds 8MB limit. Please upload a compressed PDF or image.");
@@ -146,10 +154,51 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
     }
 
     setFileToUpload(file);
-    // Automatically set a sensible title if empty
-    if (!docTitle) {
-      const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ');
+    const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ').trim();
+    if (!touchedFields.current.has('title')) {
       setDocTitle(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
+    }
+    void recogniseFile(file);
+  };
+
+  /** Reads the file and fills in the type, title, company and date it can find. */
+  const recogniseFile = async (file: File) => {
+    const run = ++recognitionRun.current;
+    setIsRecognising(true);
+    try {
+      const text = await extractFileText(file, file.name);
+      if (run !== recognitionRun.current) return;
+      const found = recognizeUploadedDocument(text, file.name);
+      const filled: string[] = [];
+      if (found.category !== 'other' && !touchedFields.current.has('category')) {
+        setDocCategory(found.category);
+        filled.push('type');
+      }
+      if (found.title && !touchedFields.current.has('title')) {
+        setDocTitle(found.title);
+        filled.push('title');
+      }
+      if (found.companyName && !touchedFields.current.has('company')) {
+        setCompanyName(prev => prev.trim() ? prev : found.companyName);
+        filled.push('company');
+      }
+      if (found.issueDate && !touchedFields.current.has('date')) {
+        setIssueDate(prev => prev ? prev : found.issueDate);
+        filled.push('date');
+      }
+      if (filled.length) {
+        setRecognitionNote(`Filled in the ${filled.join(', ')} from the document. Please check ${filled.length === 1 ? 'it' : 'them'} before saving.`);
+      } else if (!text.trim()) {
+        setRecognitionNote(file.type.startsWith('image/')
+          ? "Pictures can't be read here, so please fill in the details below."
+          : "This file has no readable text (it may be a scan), so please fill in the details below.");
+      } else {
+        setRecognitionNote("I couldn't tell what kind of document this is, so please fill in the details below.");
+      }
+    } catch (err) {
+      console.warn('Document recognition skipped:', err);
+    } finally {
+      if (run === recognitionRun.current) setIsRecognising(false);
     }
   };
 
@@ -227,6 +276,8 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
       setIssueDate('');
       setDocDescription('');
       setDocCategory('offer_letter');
+      setRecognitionNote(null);
+      touchedFields.current.clear();
     } catch (err: any) {
       console.error("Upload failed:", err);
       setUploadError(err.message || "Failed to upload document to cloud storage.");
@@ -620,6 +671,9 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                     <p className="text-xs text-slate-500 font-mono mt-0.5">{formatFileSize(fileToUpload.size)}</p>
                   </div>
                   <span className="text-[11px] text-emerald-700 font-semibold underline">Click to change file</span>
+                  {isRecognising && (
+                    <span className="text-[11px] text-slate-500 font-semibold">Reading the document...</span>
+                  )}
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-2">
@@ -634,10 +688,14 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
               )}
             </div>
 
+            {recognitionNote && (
+              <p className="text-xs font-semibold text-sky-800 bg-sky-50 border border-sky-200 rounded-xl p-3">{recognitionNote}</p>
+            )}
+
             {/* Document Category */}
             <div className="space-y-2">
               <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">Document Type / Category *</Label>
-              <Select value={docCategory} onValueChange={(val: UploadedDocCategory) => setDocCategory(val)}>
+              <Select value={docCategory} onValueChange={(val: UploadedDocCategory) => { touchedFields.current.add('category'); setDocCategory(val); }}>
                 <SelectTrigger className="h-12 rounded-xl">
                   <SelectValue placeholder="Select document type" />
                 </SelectTrigger>
@@ -657,7 +715,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
               <Input
                 placeholder="e.g. Maybank Senior Engineer Offer Letter, Jan 2026 Payslip"
                 value={docTitle}
-                onChange={(e) => setDocTitle(e.target.value)}
+                onChange={(e) => { touchedFields.current.add('title'); setDocTitle(e.target.value); }}
                 required
                 className="h-12 rounded-xl"
               />
@@ -670,7 +728,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                 <Input
                   placeholder="e.g. Maybank, Grab, Intel"
                   value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
+                  onChange={(e) => { touchedFields.current.add('company'); setCompanyName(e.target.value); }}
                   className="h-12 rounded-xl"
                 />
               </div>
@@ -680,7 +738,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                 <Input
                   type="date"
                   value={issueDate}
-                  onChange={(e) => setIssueDate(e.target.value)}
+                  onChange={(e) => { touchedFields.current.add('date'); setIssueDate(e.target.value); }}
                   className="h-12 rounded-xl"
                 />
               </div>

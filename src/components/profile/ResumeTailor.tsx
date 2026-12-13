@@ -15,7 +15,8 @@ import {
   Copy
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { generateResume, analyzeResumeGap } from '@/services/gemini';
+import { generateTailoredResume, analyzeResumeGap } from '@/services/gemini';
+import { guessJobTitle } from '@/lib/jobTitle';
 import { DocumentPreviewer } from '@/components/workspace/DocumentPreviewer';
 import { updateLocalProfileField } from '@/lib/profileStorage';
 
@@ -41,13 +42,16 @@ export function ResumeTailor({ profile }: ResumeTailorProps) {
   };
 
   const handleGenerateTailored = async () => {
+    const currentRole = (profile.experience || []).find(e => e.isCurrent) || (profile.experience || [])[0];
+    const position = guessJobTitle(jobDescription) || currentRole?.position || '';
+    if (!position) {
+      alert('Add the job title to the advert, for example "Job Title: Logistics Executive", so the resume can be tailored to it.');
+      return;
+    }
     setIsGenerating(true);
     try {
-      // Extract position title from JD if possible (simple heuristic)
-      const positionMatch = jobDescription.match(/(?:Position|Role|Job Title):\s*([^\n\r]+)/i);
-      const position = positionMatch ? positionMatch[1].trim() : "Custom Tailored Role";
-
-      const content = await generateResume(profile, position);
+      // Tailor to the pasted advert, not just the title.
+      const content = await generateTailoredResume(profile, position, undefined, jobDescription);
       await updateLocalProfileField(profile!.uid, {
         activities: [
           {
@@ -72,6 +76,7 @@ export function ResumeTailor({ profile }: ResumeTailorProps) {
       setIsPreviewOpen(true);
     } catch (error) {
       console.error("Generation failed:", error);
+      alert('The tailored resume could not be made just now. Please try again.');
     } finally {
       setIsGenerating(false);
     }

@@ -54,6 +54,18 @@ import { ai, MODELS } from '@/lib/gemini';
 import { updateUploadedDoc, shareUploadedDoc } from '@/lib/uploadedDocsStorage';
 import { updateLocalProfileField } from '@/lib/profileStorage';
 import { parseSafeJson } from '@/lib/aiUtils';
+import { exportDocumentPdf, fillPdfForm, readPdfFormFields, bytesToDataUrl, dataUrlToBytes, looksLikePdf } from '@/lib/pdfExport';
+import {
+  buildProfileFieldValues,
+  planLabelFills,
+  findMissingProfileFields,
+  topForBaseline,
+  PROFILE_FIELD_LABELS,
+  type ProfileFieldKey,
+} from '@/lib/formFieldMatching';
+
+/** Gap between a text item's top-left corner and its text, in CSS pixels (matches the PDF export). */
+const TEXT_INSET = { left: 4, top: 2 };
 
 export interface DocOverlayElement {
   id: string;
@@ -105,10 +117,14 @@ function PdfPageViewer({
   onStartDrag,
   onStartResize,
   draggingElementId,
-  resizingElementId
+  resizingElementId,
+  imageSrc,
+  imageAlt
 }: {
   pdfDoc: any;
   pageNum: number;
+  imageSrc?: string;
+  imageAlt?: string;
   elements: DocOverlayElement[];
   selectedElementId: string | null;
   onSelectElement: (id: string) => void;
@@ -160,7 +176,8 @@ function PdfPageViewer({
 
   return (
     <div 
-      className="pdf-page-container relative bg-white shadow-2xl rounded-lg overflow-hidden select-none my-4 mx-auto"
+      className="pdf-page-container relative bg-white shadow-2xl select-none my-4 mx-auto"
+      data-page-number={pageNum}
       onClick={(e) => e.stopPropagation()}
     >
       <div className="absolute top-3 left-3 z-30 bg-slate-900/85 backdrop-blur-md text-white text-[11px] font-mono px-2.5 py-1 rounded-lg shadow-lg border border-white/10 pointer-events-none flex items-center gap-1.5">
@@ -168,7 +185,11 @@ function PdfPageViewer({
         Page {pageNum}
       </div>
 
-      <canvas ref={canvasRef} className="block max-w-full h-auto bg-white" />
+      {imageSrc ? (
+        <img src={imageSrc} alt={imageAlt || 'Document'} draggable={false} className="block max-w-full h-auto bg-white" />
+      ) : (
+        <canvas ref={canvasRef} className="block max-w-full h-auto bg-white" />
+      )}
 
       {/* Overlays on this page */}
       {pageElements.map((el) => {
@@ -199,10 +220,8 @@ function PdfPageViewer({
           >
             {el.type === 'text' ? (
               <div className={cn(
-                "relative rounded border transition-all min-w-[48px] overflow-visible",
-                isSelected
-                  ? "bg-white/95 border-primary shadow-md"
-                  : "bg-white/75 border-transparent hover:bg-white/95 hover:border-primary/40"
+                "relative rounded-sm transition-all overflow-visible",
+                isSelected ? "bg-sky-100/90 shadow-md" : "bg-sky-100/60 hover:bg-sky-100/90"
               )}>
                 <div
                   onPointerDown={(e) => onStartDrag(e, el)}
@@ -230,12 +249,16 @@ function PdfPageViewer({
                     fontWeight: el.fontWeight || 'normal',
                     fontStyle: el.fontStyle || 'normal',
                     color: el.color || '#0f172a',
-                    background: el.backgroundColor || 'transparent',
+                    background: 'transparent',
                     border: 'none',
                     outline: 'none',
-                    width: `${Math.max(8, Math.min(44, (el.content?.length || 6) + 2))}ch`
+                    margin: 0,
+                    padding: `${TEXT_INSET.top}px ${TEXT_INSET.left}px`,
+                    lineHeight: 1.2,
+                    fontFamily: 'Helvetica, Arial, sans-serif',
+                    width: `${Math.max(4, Math.min(60, (el.content?.length || 4) + 1))}ch`
                   }}
-                  className="font-sans px-1.5 py-0.5 rounded cursor-text focus:bg-white block leading-tight"
+                  className="rounded-sm cursor-text block"
                 />
 
                 <div
@@ -395,15 +418,18 @@ export function UploadedDocumentEditor({
   // DOM Refs
   const editorPageRef = useRef<HTMLDivElement>(null);
 
+  // Decide by what the file holds, not its name: older saves could store a
+  // picture under a PDF name.
+  const isImage = Boolean(docItem?.fileData?.startsWith('data:image/'));
   const isPdf = Boolean(
-    docItem && (
-      docItem.fileType?.includes('pdf') || 
-      docItem.fileName?.toLowerCase().endsWith('.pdf') ||
-      docItem.fileData?.startsWith('data:application/pdf') ||
-      docItem.fileData?.startsWith('JVBERi0')
+    docItem && !isImage && (
+      looksLikePdf(docItem.fileData) ||
+      docItem.fileType?.includes('pdf') ||
+      docItem.fileName?.toLowerCase().endsWith('.pdf')
     )
   );
-  const isImage = Boolean(docItem && docItem.fileType?.startsWith('image/'));
+  const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null);
+  const [formFieldCount, setFormFieldCount] = useState(0);
 
   // Initialize or restore saved elements
   useEffect(() => {
@@ -424,8 +450,12 @@ export function UploadedDocumentEditor({
   useEffect(() => {
     let isCancelled = false;
     async function loadDocument() {
-      if (!docItem?.fileData) {
+      if (!docItem) return;
+      setPdfBytes(null);
+      setFormFieldCount(0);
+      if (!docItem.fileData) {
         setLoading(false);
+        setLoadError("This file is too large to sync between devices, so it is only stored on the device it was uploaded from. Open it there, or upload it again here.");
         return;
       }
 
@@ -461,14 +491,18 @@ export function UploadedDocumentEditor({
             }
           }
 
+          const keptBytes = dataArray.slice();
           const loadingTask = pdfjsLib.getDocument({
             data: dataArray,
-            cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.6.205/cmaps/',
+            cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.7.284/cmaps/',
             cMapPacked: true,
           });
 
           const loadedPdf = await loadingTask.promise;
+          const fields = await readPdfFormFields(keptBytes).catch(() => []);
           if (!isCancelled) {
+            setPdfBytes(keptBytes);
+            setFormFieldCount(fields.length);
             setPdfDoc(loadedPdf);
             setNumPages(loadedPdf.numPages);
             setCurrentPage(1);
@@ -712,7 +746,7 @@ export function UploadedDocumentEditor({
     },
     {
       label: 'Job Title',
-      value: profile?.experience?.[0]?.position || (profile?.experience?.[0] as any)?.title || 'Professional',
+      value: profile?.experience?.[0]?.position || (profile?.experience?.[0] as any)?.title || '',
       icon: Briefcase,
       color: 'bg-rose-50 border-rose-200 text-rose-700'
     },
@@ -750,9 +784,38 @@ export function UploadedDocumentEditor({
   // ADVANCED AI AUTO-MATCH ENGINE (Gemini Pro Vision across all pages)
   // ---------------------------------------------------------------------------
 
+  /** Unscaled on-screen size of each page (the zoom is a CSS transform). */
+  const measurePages = (): Record<number, { width: number; height: number }> => {
+    const out: Record<number, { width: number; height: number }> = {};
+    globalThis.document.querySelectorAll<HTMLElement>('.pdf-page-container').forEach((node, i) => {
+      const n = Number(node.dataset.pageNumber || i + 1);
+      const target = (node.querySelector('canvas, img') as HTMLElement | null) || node;
+      if (target.offsetWidth > 0) out[n] = { width: target.offsetWidth, height: target.offsetHeight };
+    });
+    return out;
+  };
+
   const handleAiAutoMatchRequirements = async () => {
+    if (!profile) return;
     setIsAiMatching(true);
     try {
+      // A PDF with real form boxes: fill the boxes themselves.
+      if (isPdf && pdfBytes && formFieldCount > 0) {
+        const values = buildProfileFieldValues(profile, { today: new Date(), companyOverride: docItem?.companyName || undefined });
+        const { bytes, filled, fields } = await fillPdfForm(pdfBytes, values);
+        if (filled.length) {
+          const reloaded = await pdfjsLib.getDocument({ data: bytes.slice(), cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.7.284/cmaps/', cMapPacked: true }).promise;
+          setPdfBytes(bytes);
+          setPdfDoc(reloaded);
+        }
+        const empty = fields.filter(f => f.kind === 'text' && !f.value).length - filled.length;
+        setSaveSuccessMsg(filled.length
+          ? `Filled ${filled.length} of ${fields.length} form boxes from your profile.${empty > 0 ? ` ${empty} ${empty === 1 ? 'box needs' : 'boxes need'} details your profile doesn't have.` : ''} Save or download to keep them.`
+          : `This form's ${fields.length} boxes don't ask for anything in your profile, or are already filled.`);
+        setTimeout(() => setSaveSuccessMsg(null), 9000);
+        return;
+      }
+
       const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
       const userProfileContext = {
         fullName: profile?.displayName || '',
@@ -845,199 +908,104 @@ export function UploadedDocumentEditor({
         }
       }
 
-      const prompt = `You are a precision document form-filling AI engine.
-TASK: Inspect the document page image(s)${extractedTextLines.length > 0 ? ' and the exact PDF label coordinates below' : ''} to locate EVERY blank space, underline (_____), box, table cell, checkbox, and signature area that needs to be filled using the user's profile.
-
-CRITICAL COORDINATE RULES:
-- Return exact percentage coordinates (x: 0-100 from left, y: 0-100 from top) that place the filled value DIRECTLY INSIDE the blank space / on top of the blank line / inside the form box — NEVER on top of the printed label text!
-- If a label is "Name: _________", place the value to the RIGHT of "Name:" (at the start of the blank line) at the same y%.
-- If a label is above or below a box/line, place the value inside the empty box/above the line.
-- Only fill fields that actually exist in the document. Include every relevant field across all pages.
-
-USER PROFILE:
-- Full Name: "${userProfileContext.fullName}"
-- Email: "${userProfileContext.email}"
-- Phone Number: "${userProfileContext.phone}"
-- Address: "${userProfileContext.address}"
-- Nationality: "${userProfileContext.nationality}"
-- Visa Status: "${userProfileContext.visaStatus}"
-- Date of Birth: "${userProfileContext.dateOfBirth}"
-- Gender: "${userProfileContext.gender}"
-- Current Job Title: "${userProfileContext.currentJobTitle}"
-- Company: "${userProfileContext.company}"
-- Skills: "${userProfileContext.skills}"
-- Education: "${userProfileContext.education}"
-- Languages: "${userProfileContext.languages}"
-- Today's Date: "${userProfileContext.todayDate}"
-- Saved Signature Available: ${userProfileContext.hasSignature ? 'YES' : 'NO'}
-
-${extractedTextLines.length > 0 ? extractedTextLines.join('\n\n') : ''}
-
-Return ONLY a valid JSON array of detected blank spaces to fill:
-[
-  {
-    "id": "field_1",
-    "fieldName": "Full Name",
-    "mappedValue": "${userProfileContext.fullName || 'Candidate Name'}",
-    "type": "text",
-    "page": 1,
-    "x": 28.0,
-    "y": 34.5,
-    "confidence": "high"
-  }
-]`;
-
-      const parts: any[] = [{ text: prompt }];
-      for (const img of pageImages) {
-        parts.push({ text: `Document Page ${img.page}:` });
-        parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
-      }
-
-      let parsed: any[] = [];
-      try {
-        const result = await ai.models.generateContent({
-          model: MODELS.hydrogen,
-          contents: [{ role: 'user', parts }],
-          generationConfig: {
-            responseMimeType: "application/json"
-          }
-        });
-        parsed = parseSafeJson(result?.text || '[]', []);
-      } catch (aiErr) {
-        console.warn("AI Auto-Match engine error, engaging coordinate matcher:", aiErr);
-      }
-
-      // Local coordinate-aware PDF label matcher fallback if AI returned nothing
-      if ((!Array.isArray(parsed) || parsed.length === 0) && localLabelCandidates.length > 0) {
-        const labelRules: Array<{ regex: RegExp; fieldName: string; value: string; type: 'text' | 'signature' }> = [
-          { regex: /\b(full\s*name|employee\s*name|candidate\s*name|applicant\s*name|name)\b/i, fieldName: 'Full Name', value: userProfileContext.fullName, type: 'text' },
-          { regex: /\b(e-?mail)\b/i, fieldName: 'Email', value: userProfileContext.email, type: 'text' },
-          { regex: /\b(phone|mobile|tel|contact\s*no|contact\s*number)\b/i, fieldName: 'Phone', value: userProfileContext.phone, type: 'text' },
-          { regex: /\b(address|residence)\b/i, fieldName: 'Address', value: userProfileContext.address, type: 'text' },
-          { regex: /\b(nationality|citizenship)\b/i, fieldName: 'Nationality', value: userProfileContext.nationality, type: 'text' },
-          { regex: /\b(date\s*of\s*birth|dob|birth\s*date)\b/i, fieldName: 'Date of Birth', value: userProfileContext.dateOfBirth, type: 'text' },
-          { regex: /\b(gender|sex)\b/i, fieldName: 'Gender', value: userProfileContext.gender, type: 'text' },
-          { regex: /\b(designation|job\s*title|position|role)\b/i, fieldName: 'Job Title', value: userProfileContext.currentJobTitle, type: 'text' },
-          { regex: /\b(company|employer|organization)\b/i, fieldName: 'Company', value: userProfileContext.company, type: 'text' },
-          { regex: /\b(signature|sign\s*here|signed\s*by)\b/i, fieldName: 'Signature', value: profile?.signatureURL ? '[Signature]' : userProfileContext.fullName, type: 'signature' },
-          { regex: /\b(date)\b/i, fieldName: 'Date', value: userProfileContext.todayDate, type: 'text' }
-        ];
-
-        const matchedKeys = new Set<string>();
-        const localMatches: any[] = [];
-        for (const item of localLabelCandidates) {
-          for (const rule of labelRules) {
-            if (!rule.value) continue;
-            const key = `${rule.fieldName}_${item.page}`;
-            if (!matchedKeys.has(key) && rule.regex.test(item.text)) {
-              matchedKeys.add(key);
-              localMatches.push({
-                id: `local_${localMatches.length + 1}`,
-                fieldName: rule.fieldName,
-                mappedValue: rule.value,
-                type: rule.type,
-                page: item.page,
-                x: Math.min(82, item.x + item.widthPct + 2),
-                y: Math.max(3, item.y - 1.5),
-                confidence: 'medium'
-              });
-              break;
-            }
-          }
-        }
-        parsed = localMatches;
-      }
-
-      // Final clean fallback if neither vision nor PDF text layer yielded fields
-      if (!Array.isArray(parsed) || parsed.length === 0) {
-        parsed = [
-          userProfileContext.fullName && { id: 'fb_name', fieldName: 'Full Name', mappedValue: userProfileContext.fullName, type: 'text', page: 1, x: 25, y: 30 },
-          userProfileContext.email && { id: 'fb_email', fieldName: 'Email', mappedValue: userProfileContext.email, type: 'text', page: 1, x: 25, y: 40 },
-          userProfileContext.phone && { id: 'fb_phone', fieldName: 'Phone', mappedValue: userProfileContext.phone, type: 'text', page: 1, x: 25, y: 50 },
-          userProfileContext.address && { id: 'fb_addr', fieldName: 'Address', mappedValue: userProfileContext.address, type: 'text', page: 1, x: 25, y: 60 },
-          { id: 'fb_date', fieldName: 'Date', mappedValue: userProfileContext.todayDate, type: 'text', page: 1, x: 65, y: 82 },
-          { id: 'fb_sig', fieldName: 'Signature', mappedValue: '[Signature]', type: 'signature', page: 1, x: 25, y: 80 }
-        ].filter(Boolean);
-      }
-
-      const matchesWithSelection: DetectedFieldMatch[] = parsed.map((m: any, idx: number) => ({
-        id: m.id || `m_${idx}`,
-        fieldName: m.fieldName || 'Form Field',
-        mappedValue: m.mappedValue || '',
-        type: m.type === 'signature' ? 'signature' : m.type === 'checkbox' ? 'checkbox' : 'text',
-        page: Math.max(1, Math.min(numPages, Number(m.page) || 1)),
-        x: Math.max(2, Math.min(92, Number(m.x) || 25)),
-        y: Math.max(2, Math.min(95, Number(m.y) || 50)),
-        confidence: m.confidence || 'high',
-        selected: true
-      }));
-
+      const values = buildProfileFieldValues(profile, {
+        today: new Date(),
+        companyOverride: docItem?.companyName || undefined,
+      });
+      const missing = findMissingProfileFields(localLabelCandidates, values);
+      const missingNote = missing.length
+        ? ` Your profile has no ${missing.slice(0, 4).map(k => PROFILE_FIELD_LABELS[k].toLowerCase()).join(', ')} yet, so ${missing.length === 1 ? 'that space was' : 'those spaces were'} left empty.`
+        : '';
+      const sizes = measurePages();
       const newElementsToAdd: DocOverlayElement[] = [];
-      for (const match of matchesWithSelection) {
-        if (!match.mappedValue && match.type === 'text') continue;
-        const targetPage = match.page || 1;
-        if (match.type === 'signature') {
-          const sigUrl = profile?.signatureURL || '';
-          if (sigUrl) {
-            newElementsToAdd.push({
-              id: `ai_sig_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-              type: 'signature',
-              page: targetPage,
-              x: match.x,
-              y: match.y,
-              content: sigUrl,
-              label: match.fieldName,
-              width: 140,
-              height: 55
-            });
-          } else {
-            newElementsToAdd.push({
-              id: `ai_txt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-              type: 'text',
-              page: targetPage,
-              x: match.x,
-              y: match.y,
-              content: profile?.displayName || 'Applicant',
-              label: match.fieldName,
-              fontSize: 13,
-              fontWeight: 'bold',
-              fontStyle: 'italic',
-              color: '#1e3a8a'
-            });
-          }
-        } else if (match.type === 'checkbox') {
-          const chkState = (match.mappedValue === 'cross') ? 'cross' : 'tick';
+
+      // 1. Printed labels such as "Name: ______": write each value on its line.
+      for (const fill of planLabelFills(localLabelCandidates, values)) {
+        const pageHeight = sizes[fill.page]?.height || 0;
+        if (fill.key === 'signature') {
+          const height = 45;
           newElementsToAdd.push({
-            id: `ai_chk_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-            type: 'checkbox',
-            page: targetPage,
-            x: match.x,
-            y: match.y,
-            content: chkState,
-            checkboxState: chkState,
-            label: match.fieldName,
-            width: 24,
-            height: 24
+            id: `sig_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+            type: 'signature', page: fill.page, x: fill.x,
+            y: Math.max(0, pageHeight ? fill.baseline - (height / pageHeight) * 100 + 0.4 : fill.y - 3),
+            content: fill.value, label: 'Signature', width: 112, height,
           });
         } else {
           newElementsToAdd.push({
-            id: `ai_txt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-            type: 'text',
-            page: targetPage,
-            x: match.x,
-            y: match.y,
-            content: match.mappedValue || '',
-            label: match.fieldName,
-            fontSize: 13,
-            fontWeight: 'normal',
-            color: '#0f172a'
+            id: `txt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+            type: 'text', page: fill.page, x: fill.x,
+            y: topForBaseline(fill.baseline, 13, pageHeight, TEXT_INSET.top),
+            content: fill.value, label: fill.label, fontSize: 13, fontWeight: 'normal', color: '#0f172a',
           });
         }
       }
 
-      setElements(prev => [...prev, ...newElementsToAdd]);
-      setSaveSuccessMsg(`Filled ${newElementsToAdd.length} form spaces from your profile!`);
-      setTimeout(() => setSaveSuccessMsg(null), 4000);
+      // 2. Scans, photos or unusual layouts: ask the AI where the blanks are.
+      let usedAi = false;
+      if (!newElementsToAdd.length && pageImages.length) {
+        const known = (Object.entries(values) as Array<[ProfileFieldKey, string]>)
+          .filter(([k]) => k !== 'signature')
+          .map(([k, v]) => `- ${PROFILE_FIELD_LABELS[k]}: "${v}"`)
+          .join('\n');
+        const prompt = `You fill in forms. Look at the document page image(s)${extractedTextLines.length ? ' and the printed text positions' : ''} and find each blank space, underline, box or checkbox that asks for one of the details below.
+
+Only use these details, exactly as written. Leave a blank alone if none of them fits, and skip blanks about another person (employer, referee, emergency contact, witness).
+${known}
+${values.signature ? '- Signature: available (use type "signature" and mappedValue "[Signature]")' : ''}
+
+Give the position where the answer should START: x is percent from the left edge, y is percent from the top edge, inside the blank and never on top of printed words.
+
+${extractedTextLines.join('\n\n')}
+
+Return ONLY a JSON array like:
+[{ "fieldName": "Full Name", "mappedValue": "the value", "type": "text", "page": 1, "x": 28, "y": 34.5 }]`;
+        const parts: any[] = [{ text: prompt }];
+        for (const img of pageImages) {
+          parts.push({ text: `Document Page ${img.page}:` });
+          parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
+        }
+        try {
+          const result = await ai.models.generateContent({
+            model: MODELS.hydrogen,
+            contents: [{ role: 'user', parts }],
+            generationConfig: { responseMimeType: 'application/json' },
+          });
+          usedAi = true;
+          const allowed = new Set(Object.values(values));
+          const parsed = parseSafeJson(result?.text || '[]', []);
+          for (const m of Array.isArray(parsed) ? parsed : []) {
+            if (!m) continue;
+            const page = Math.max(1, Math.min(numPages, Number(m.page) || 1));
+            const x = Math.max(0, Math.min(92, Number(m.x) || 0));
+            const y = Math.max(0, Math.min(96, Number(m.y) || 0));
+            if (m.type === 'signature') {
+              if (!values.signature) continue;
+              newElementsToAdd.push({ id: `sig_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`, type: 'signature', page, x, y, content: values.signature, label: 'Signature', width: 112, height: 45 });
+            } else {
+              const value = String(m.mappedValue || '').trim();
+              if (!allowed.has(value)) continue; // only real profile details
+              newElementsToAdd.push({ id: `txt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`, type: 'text', page, x, y, content: value, label: m.fieldName || 'Detail', fontSize: 13, fontWeight: 'normal', color: '#0f172a' });
+            }
+          }
+        } catch (aiErr) {
+          console.warn('AI form reader unavailable:', aiErr);
+          setSaveSuccessMsg("I couldn't find labelled blanks in this document's text, and the AI reader for scans couldn't be reached. Try again in a moment, or use the profile buttons to add details.");
+          setTimeout(() => setSaveSuccessMsg(null), 9000);
+          return;
+        }
+      }
+
+      if (!newElementsToAdd.length) {
+        setSaveSuccessMsg(`I couldn't find blanks on this document that match your profile.${missingNote} You can add details with the profile buttons.`);
+        setTimeout(() => setSaveSuccessMsg(null), 9000);
+        return;
+      }
+
+      const existing = new Set(elements.map(el => `${el.page || 1}|${Math.round(el.y)}|${el.content}`));
+      const fresh = newElementsToAdd.filter(el => !existing.has(`${el.page || 1}|${Math.round(el.y)}|${el.content}`));
+      setElements(prev => [...prev, ...fresh]);
+      setSaveSuccessMsg(`Placed ${fresh.length} ${fresh.length === 1 ? 'detail' : 'details'} from your profile${usedAi ? ' (found by the AI reader, so check the positions)' : ''}.${missingNote}`);
+      setTimeout(() => setSaveSuccessMsg(null), 9000);
     } catch (err: any) {
       console.warn("AI Auto-Match notice:", err);
       setSaveSuccessMsg("Could not auto-scan document. Try adding profile fields from the palette.");
@@ -1074,7 +1042,7 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
             page: targetPage,
             x: match.x,
             y: match.y,
-            content: `[Signed: ${profile?.displayName || 'Applicant'}]`,
+            content: profile?.displayName || '',
             label: match.fieldName,
             fontSize: 13,
             fontWeight: 'bold',
@@ -1122,66 +1090,44 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
   // SAVE & MULTI-PAGE EXPORT
   // ---------------------------------------------------------------------------
 
-  const generateMergedDataUrl = async (): Promise<string> => {
-    if (!docItem) return docItem?.fileData || '';
-    if (!isPdf || numPages <= 1) {
-      if (!editorPageRef.current) return docItem.fileData;
-      const canvas = await html2canvas(editorPageRef.current, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff'
-      });
-      return canvas.toDataURL('image/png', 0.95);
+  const buildFinishedPdf = async (): Promise<Uint8Array> => {
+    if (!docItem) throw new Error('No document');
+    const sizes = measurePages();
+    const pageDisplayWidths = Object.fromEntries(Object.entries(sizes).map(([k, v]) => [k, v.width]));
+    const options = { pageDisplayWidths, textInsetPx: TEXT_INSET };
+    if (isPdf) {
+      const bytes = pdfBytes || dataUrlToBytes(docItem.fileData);
+      return (await exportDocumentPdf({ pdfBytes: bytes }, elements, options)).bytes;
     }
-
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    const pageContainers = document.querySelectorAll('.pdf-page-container');
-    if (pageContainers.length === 0 && editorPageRef.current) {
-      const canvas = await html2canvas(editorPageRef.current, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
-      const imgData = canvas.toDataURL('image/png', 0.95);
-      const imgProps = pdf.getImageProperties(imgData);
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      return pdf.output('datauristring');
-    }
-
-    for (let i = 0; i < pageContainers.length; i++) {
-      if (i > 0) pdf.addPage();
-      const el = pageContainers[i] as HTMLElement;
-      const canvas = await html2canvas(el, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff'
-      });
-      const imgData = canvas.toDataURL('image/png', 0.95);
-      const imgProps = pdf.getImageProperties(imgData);
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-    }
-    return pdf.output('datauristring');
+    return (await exportDocumentPdf({ imageDataUrl: docItem.fileData }, elements, options)).bytes;
   };
+
+  const pdfFileName = () => `${(docItem?.fileName || 'document').replace(/\.[^/.]+$/, '')}.pdf`;
 
   const handleSaveToVault = async () => {
     if (!profile?.uid || !docItem) return;
+    setSelectedElementId(null);
     setIsSaving(true);
     setSaveSuccessMsg(null);
 
     try {
-      const updatedFileData = await generateMergedDataUrl();
+      const bytes = await buildFinishedPdf();
+      // The saved file is a real PDF with everything written into it.
       const updatedDoc = await updateUploadedDoc(profile.uid, docItem.id, {
-        fileData: updatedFileData,
-        elements: elements,
-        notes: docItem.notes || `Signed and edited with ${elements.length} details applied.`,
+        fileData: bytesToDataUrl(bytes),
+        fileType: 'application/pdf',
+        fileName: pdfFileName(),
+        fileSize: bytes.length,
+        elements: [],
+        notes: docItem.notes || 'Filled and signed in the document editor.',
         updatedAt: new Date().toISOString()
       });
-
-      setSaveSuccessMsg("Successfully saved signed document to Cloud Vault!");
+      setElements([]);
+      setSaveSuccessMsg("Saved. The filled document is stored as a PDF in your vault.");
       if (onSaveSuccess) {
         onSaveSuccess(updatedDoc);
       }
-      setTimeout(() => setSaveSuccessMsg(null), 3500);
+      setTimeout(() => setSaveSuccessMsg(null), 4000);
     } catch (err: any) {
       console.error("Save to vault failed:", err);
       alert(`Could not save document: ${err.message || 'Please check your connection and try again.'}`);
@@ -1192,40 +1138,21 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
 
   const handleDownloadPdf = async () => {
     if (!docItem) return;
+    setSelectedElementId(null);
     setIsExporting(true);
-
     try {
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pageContainers = document.querySelectorAll('.pdf-page-container');
-      if (pageContainers.length === 0 && editorPageRef.current) {
-        const canvas = await html2canvas(editorPageRef.current, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
-        const imgData = canvas.toDataURL('image/png', 1.0);
-        const imgProps = pdf.getImageProperties(imgData);
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-        pdf.save(`Signed_${docItem.fileName ? docItem.fileName.replace(/\.[^/.]+$/, "") : "document"}.pdf`);
-        return;
-      }
-
-      for (let i = 0; i < pageContainers.length; i++) {
-        if (i > 0) pdf.addPage();
-        const el = pageContainers[i] as HTMLElement;
-        const canvas = await html2canvas(el, {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: '#ffffff'
-        });
-        const imgData = canvas.toDataURL('image/png', 1.0);
-        const imgProps = pdf.getImageProperties(imgData);
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      }
-      pdf.save(`Signed_${docItem.fileName ? docItem.fileName.replace(/\.[^/.]+$/, "") : "document"}.pdf`);
+      const bytes = await buildFinishedPdf();
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      const a = globalThis.document.createElement('a');
+      a.href = url;
+      a.download = pdfFileName();
+      globalThis.document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
     } catch (err) {
       console.error("Download failed:", err);
-      alert("Failed to export PDF. Please ensure all images have finished loading.");
+      alert("The PDF could not be made. Please try again; if it keeps failing, the file may be protected.");
     } finally {
       setIsExporting(false);
     }
@@ -1383,118 +1310,22 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
                       />
                     ))
                   ) : (
-                    <div 
-                      ref={editorPageRef}
-                      className="pdf-page-container relative bg-white shadow-2xl rounded-lg overflow-hidden select-none my-4 mx-auto"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <img 
-                        src={docItem.fileData} 
-                        alt={docItem.title} 
-                        className="block max-w-full h-auto object-contain bg-white" 
-                        style={{ maxHeight: '85vh' }}
+                    <div ref={editorPageRef} onClick={(e) => e.stopPropagation()}>
+                      <PdfPageViewer
+                        pdfDoc={null}
+                        pageNum={1}
+                        imageSrc={docItem.fileData}
+                        imageAlt={docItem.title}
+                        elements={elements}
+                        selectedElementId={selectedElementId}
+                        onSelectElement={setSelectedElementId}
+                        onUpdateElement={updateElement}
+                        onRemoveElement={removeElement}
+                        onStartDrag={handleStartDrag}
+                        onStartResize={handleStartResize}
+                        draggingElementId={draggingElementId}
+                        resizingElementId={resizingElementId}
                       />
-                      {elements.map((el) => {
-                        const isSelected = selectedElementId === el.id;
-                        const isDragging = draggingElementId === el.id;
-                        const isResizing = resizingElementId === el.id;
-
-                        return (
-                          <div
-                            key={el.id}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedElementId(el.id);
-                            }}
-                            style={{
-                              position: 'absolute',
-                              left: `${el.x}%`,
-                              top: `${el.y}%`,
-                              zIndex: isSelected ? 40 : 20,
-                              touchAction: 'none'
-                            }}
-                            className={cn(
-                              "group select-none transition-shadow",
-                              isSelected ? "ring-2 ring-primary ring-offset-2 ring-offset-white shadow-xl rounded-lg" : "hover:ring-1 hover:ring-primary/50 rounded-lg",
-                              isDragging && "opacity-90 cursor-grabbing shadow-2xl ring-primary",
-                              isResizing && "ring-primary shadow-2xl"
-                            )}
-                          >
-                            {el.type === 'text' ? (
-                              <div className="relative bg-white/95 backdrop-blur-xs rounded-lg border border-primary/20 shadow-sm min-w-[60px] overflow-visible">
-                                <div
-                                  onPointerDown={(e) => handleStartDrag(e, el)}
-                                  className="flex items-center justify-between px-2 py-0.5 bg-primary/10 hover:bg-primary/20 text-primary border-b border-primary/15 rounded-t-lg cursor-grab active:cursor-grabbing select-none"
-                                >
-                                  <span className="flex items-center gap-1 text-[10px] font-bold">
-                                    <GripHorizontal className="h-3 w-3" />
-                                    <span className="truncate max-w-[80px]">{el.label || 'Text'}</span>
-                                  </span>
-                                  <span className="text-[9px] opacity-60 font-mono">Move</span>
-                                </div>
-                                <div className="p-1">
-                                  <input
-                                    type="text"
-                                    value={el.content}
-                                    onChange={(e) => updateElement(el.id, { content: e.target.value })}
-                                    onPointerDown={(e) => e.stopPropagation()}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setSelectedElementId(el.id);
-                                    }}
-                                    style={{
-                                      fontSize: `${el.fontSize || 13}px`,
-                                      fontWeight: el.fontWeight || 'normal',
-                                      fontStyle: el.fontStyle || 'normal',
-                                      color: el.color || '#0f172a',
-                                      background: el.backgroundColor || 'transparent',
-                                      border: 'none',
-                                      outline: 'none',
-                                      width: 'auto',
-                                      minWidth: '50px'
-                                    }}
-                                    className="font-sans px-1 py-0.5 rounded cursor-text focus:bg-white focus:ring-1 focus:ring-primary/40 block"
-                                  />
-                                </div>
-                              </div>
-                            ) : el.type === 'checkbox' ? (
-                              <div 
-                                className="relative group/chk select-none flex items-center justify-center box-border"
-                                onPointerDown={(e) => handleStartDrag(e, el)}
-                                style={{ cursor: isDragging ? 'grabbing' : 'grab', width: '26px', height: '26px' }}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedElementId(el.id);
-                                  const nextState = el.checkboxState === 'tick' ? 'cross' : 'tick';
-                                  updateElement(el.id, { checkboxState: nextState, content: nextState });
-                                }}
-                              >
-                                <div className="w-full h-full bg-white/95 border-2 border-primary shadow-md rounded-md flex items-center justify-center font-bold text-slate-900 select-none overflow-hidden box-border">
-                                  {el.checkboxState === 'cross' ? (
-                                    <span className="text-red-600 font-bold text-base select-none leading-none flex items-center justify-center">✕</span>
-                                  ) : (
-                                    <span className="text-emerald-600 font-bold text-base select-none leading-none flex items-center justify-center">✓</span>
-                                  )}
-                                </div>
-                              </div>
-                            ) : (
-                              <div 
-                                className="relative group/sig"
-                                onPointerDown={(e) => handleStartDrag(e, el)}
-                                style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
-                              >
-                                <img
-                                  src={el.content}
-                                  alt="Signature"
-                                  draggable={false}
-                                  style={{ width: el.width || 140, height: el.height || 55 }}
-                                  className="object-contain pointer-events-none select-none block"
-                                />
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
                     </div>
                   )}
                 </div>
@@ -1513,8 +1344,13 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
                   <span className="text-xs font-bold uppercase tracking-wider">Advanced AI Scanner & Matcher</span>
                 </div>
                 <p className="text-xs text-white/70 leading-relaxed">
-                  Automatically capture text, signature lines, and checkboxes across all pages and fill details from your profile without spilling.
+                  Finds the blanks on every page that ask for details in your profile and fills them in. Nothing is made up: blanks your profile can't answer stay empty.
                 </p>
+                {formFieldCount > 0 && (
+                  <p className="text-[11px] font-semibold text-emerald-300">
+                    This PDF has {formFieldCount} fillable {formFieldCount === 1 ? 'box' : 'boxes'}; your details go straight into them.
+                  </p>
+                )}
                 <Button
                   className="w-full rounded-2xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white text-xs h-10 shadow-lg shadow-indigo-600/30 gap-2"
                   onClick={handleAiAutoMatchRequirements}
@@ -1523,12 +1359,12 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
                   {isAiMatching ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Scanning All Pages with AI...
+                      Reading the document...
                     </>
                   ) : (
                     <>
                       <Sparkles className="h-4 w-4 text-indigo-200" />
-                      Auto-Scan & Fill All Details
+                      Fill from my profile
                     </>
                   )}
                 </Button>

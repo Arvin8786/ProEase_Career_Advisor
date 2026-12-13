@@ -1,4 +1,5 @@
 import { fetchApi } from '@/lib/api';
+import { heuristicExtractProfile, normalizeExtractedProfile, type ExtractedProfile } from '@/lib/documentRecognition';
 import { auth } from '../lib/firebase';
 import { 
   generateAtsResume, 
@@ -543,26 +544,46 @@ export async function generateShareMessage(profile: any, document: any) {
   }
 }
 
-export async function extractProfileDetails(rawText: string) {
+export interface ProfileExtractionResult extends ExtractedProfile {
+  /** 'ai' when the AI reader answered, 'basic' when only the built-in reader ran. */
+  source: 'ai' | 'basic';
+}
+
+/**
+ * Reads a resume, LinkedIn text or document and returns structured profile
+ * details. Pass `image` (base64 without the data: prefix) to read a scan or
+ * photo. When the AI service can't be reached, the built-in reader still
+ * returns the contact details and skills it can find in the text.
+ */
+export async function extractProfileDetails(
+  rawText: string,
+  image?: { data: string; mimeType: string }
+): Promise<ProfileExtractionResult | null> {
+  const text = (rawText || '').slice(0, 30000);
   const prompt = `
-    Analyze the following raw professional text (could be a resume snippet, LinkedIn profile, or job history) and extract it into a structured JSON format.
-    
-    Raw Text:
-    """
-    ${rawText}
-    """
+    Analyze the following professional document (a resume, LinkedIn profile, job history, offer letter or certificate) and extract it into a structured JSON format.
+    ${image ? 'The document is attached as an image. Read the text from it.' : ''}
+    ${text ? `Raw Text:\n"""\n${text}\n"""` : ''}
 
     Required JSON Output Schema:
     {
+      "displayName": "string (the person's full name, or empty)",
+      "email": "string or empty",
+      "phone": "string or empty",
+      "address": "string or empty",
+      "linkedin": "string or empty",
+      "website": "string or empty",
+      "professionalSummary": "string or empty (only if the document has one)",
       "experience": [
         {
           "company": "string",
           "position": "string",
           "industry": "string",
+          "location": "string",
           "startDate": "string (YYYY-MM)",
           "endDate": "string (YYYY-MM or empty)",
           "isCurrent": boolean,
-          "description": "string (Professional bullet points, PRESERVING original spacing, list structure, and achievement-oriented tone)"
+          "description": "string (the document's own bullet points, one per line)"
         }
       ],
       "education": [
@@ -580,22 +601,38 @@ export async function extractProfileDetails(rawText: string) {
 
     Rules:
     - Return ONLY the JSON object.
-    - If a field is missing, use an empty string or null.
-    - 'description' MUST use professional achievement-oriented bullets.
-    - CRITICAL: Capture and maintain provided spacing and nested lists where possible to mirror the user's provided structure.
+    - Use only what the document says. Never invent roles, dates, achievements or skills.
+    - If a field is missing, use an empty string or an empty list.
     - For dates like "Jan 2020", convert to "2020-01". If only year is given "2020", use "2020-01".
-    - Handle multi-lingual inputs gracefully and translate to professional English if applicable.
+    - Handle Malay and other languages and give the values in professional English.
   `;
 
+  const basic = heuristicExtractProfile(text);
+  if (!text.trim() && !image) return null;
+
   try {
+    const parts: any[] = [{ text: prompt }];
+    if (image) parts.push({ inlineData: { data: image.data, mimeType: image.mimeType } });
     const result = await ai.models.generateContent({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      contents: [{ role: 'user', parts }],
+      config: { responseMimeType: 'application/json' },
     });
-    
-    const text = result.text.trim().replace(/```json/g, '').replace(/```/g, '');
-    return JSON.parse(text);
+    const raw = String(result?.text || '').trim().replace(/```json/g, '').replace(/```/g, '');
+    const jsonStart = raw.indexOf('{');
+    const jsonEnd = raw.lastIndexOf('}');
+    const parsed = normalizeExtractedProfile(JSON.parse(raw.slice(jsonStart, jsonEnd + 1)));
+    // Keep anything the built-in reader found that the AI missed.
+    return {
+      ...basic,
+      ...Object.fromEntries(Object.entries(parsed).filter(([, v]) => (Array.isArray(v) ? v.length : !!v))),
+      skills: [...new Set([...parsed.skills, ...basic.skills])],
+      experience: parsed.experience,
+      education: parsed.education,
+      source: 'ai',
+    };
   } catch (error) {
-    console.error("AI Extraction Error:", error);
-    return null;
+    console.warn('AI extraction unavailable, using the built-in reader:', error);
+    const hasAnything = basic.skills.length || basic.email || basic.phone || basic.displayName || basic.linkedin;
+    return hasAnything ? { ...basic, source: 'basic' } : null;
   }
 }

@@ -71,6 +71,7 @@ import { ResumeTailor } from './ResumeTailor';
 import { CareerAlerts } from './CareerAlerts';
 import { PhotoUploadModal } from './PhotoUploadModal';
 import { generateProfessionalProfilePicture, generateProfessionalSummary, generateJobDescription, extractProfileDetails } from '@/services/gemini';
+import { mergeExtractedIntoProfile, describeProfileUpdates } from '@/lib/documentRecognition';
 import { Label } from '@/components/ui/label';
 import { calculateReadinessScore } from '@/lib/profileUtils';
 import { useProfileLoadedEvent } from '@/lib/profileEvents';
@@ -330,46 +331,30 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
   };
 
   const handleSmartImport = async () => {
-    if (!smartImportText.trim()) return;
+    if (!smartImportText.trim() || !profile) return;
     setIsImporting(true);
     try {
       const extracted = await extractProfileDetails(smartImportText);
-      if (extracted) {
-        
-        // Prepare updated arrays
-        const updatedExperience = [...(profile.experience || [])];
-        if (extracted.experience) {
-          extracted.experience.forEach((e: any) => {
-            updatedExperience.push({
-              id: Math.random().toString(36).substr(2, 9),
-              ...e
-            });
-          });
-        }
-
-        const updatedEducation = [...(profile.education || [])];
-        if (extracted.education) {
-          extracted.education.forEach((e: any) => {
-            updatedEducation.push({
-              id: Math.random().toString(36).substr(2, 9),
-              ...e
-            });
-          });
-        }
-
-        const updatedSkills = Array.from(new Set([...(profile.skills || []), ...(extracted.skills || [])]));
-
-        await updateLocalProfileField(profile!.uid, {
-          experience: updatedExperience,
-          education: updatedEducation,
-          skills: updatedSkills,
-          activities: logActivity('experience', 'added', 'AI Smart Import: Extracted multiple professional details from provided text'),
-          updatedAt: new Date()
-        });
-        
-        setSmartImportText('');
-        alert("Smart Import Complete! Your Work Experience, Education, and Skills have been updated.");
+      if (!extracted) {
+        alert("I couldn't find work history, education or skills in that text. Paste a resume section or your LinkedIn experience and try again.");
+        return;
       }
+      // Adds new roles, schools and skills; nothing already in the profile is replaced or duplicated.
+      const updates = mergeExtractedIntoProfile(profile, extracted);
+      const changes = describeProfileUpdates(updates, profile);
+      if (!changes.length) {
+        alert(extracted.source === 'basic'
+          ? "The AI reader couldn't be reached, and the details I could read are already in your profile. Please try again in a moment."
+          : "Everything in that text is already in your profile.");
+        return;
+      }
+      await updateLocalProfileField(profile.uid, {
+        ...updates,
+        activities: logActivity('experience', 'added', `Smart Import: ${changes.join(', ').toLowerCase()}`),
+        updatedAt: new Date()
+      });
+      setSmartImportText('');
+      alert(`Smart Import complete: ${changes.join(', ').toLowerCase()}.${extracted.source === 'basic' ? ' The AI reader was offline, so only contact details and skills were read.' : ''}`);
     } catch (error) {
       console.error("Smart Import Failed:", error);
       alert("AI was unable to parse the content. Please try a cleaner text sample.");
