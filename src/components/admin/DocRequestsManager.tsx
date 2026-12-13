@@ -22,25 +22,19 @@ import {
   Clock, 
   XCircle, 
   Search, 
-  CreditCard, 
   Sparkles, 
   Loader2, 
   Eye, 
   Trash2, 
   AlertCircle,
   ExternalLink,
-  DollarSign,
-  Building2,
-  Save,
-  Filter,
-  Zap
+  Filter
 } from 'lucide-react';
 import { 
   approveAndGenerateOfficialDoc, 
-  rejectDocumentRequest,
-  DEFAULT_PRICING,
-  DEFAULT_BANKING_DETAILS 
+  rejectDocumentRequest
 } from '@/lib/documentRequests';
+import { describeRequestStatus, getLabsPortalUrl, requestReference, LABS_NAME } from '@/lib/labs';
 import {
   Dialog,
   DialogContent,
@@ -53,10 +47,10 @@ import {
 interface DocRequestsManagerProps {
   adminEmail: string;
   adminConfig: AdminConfig | null;
-  onUpdatePricing?: (pricing: { resume: number; cover_letter: number; tailored_resume?: number; resignation: number }, paymentInfo: any) => Promise<void>;
 }
 
-export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }: DocRequestsManagerProps) {
+export function DocRequestsManager({ adminEmail, adminConfig }: DocRequestsManagerProps) {
+  const labsUrl = getLabsPortalUrl(adminConfig);
   const [requests, setRequests] = useState<DocumentRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('pending');
@@ -67,37 +61,6 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
   const [inspectRequest, setInspectRequest] = useState<DocumentRequest | null>(null);
   const [rejectingRequest, setRejectingRequest] = useState<DocumentRequest | null>(null);
   const [rejectReason, setRejectReason] = useState('');
-
-  // Pricing & Payment Settings (Default RM 1.00 each & Maybank details)
-  const [resumePrice, setResumePrice] = useState<number>(adminConfig?.documentPricing?.resume ?? 1);
-  const [coverLetterPrice, setCoverLetterPrice] = useState<number>(adminConfig?.documentPricing?.cover_letter ?? 1);
-  const [tailoredResumePrice, setTailoredResumePrice] = useState<number>(adminConfig?.documentPricing?.tailored_resume ?? 1);
-  const [resignationPrice, setResignationPrice] = useState<number>(adminConfig?.documentPricing?.resignation ?? 1);
-  const [duitNow, setDuitNow] = useState<string>(adminConfig?.paymentInfo?.duitNowNumber || DEFAULT_BANKING_DETAILS.duitNowNumber);
-  const [bankName, setBankName] = useState<string>(adminConfig?.paymentInfo?.bankName || DEFAULT_BANKING_DETAILS.bankName);
-  const [accountNumber, setAccountNumber] = useState<string>(adminConfig?.paymentInfo?.accountNumber || DEFAULT_BANKING_DETAILS.accountNumber);
-  const [accountHolder, setAccountHolder] = useState<string>(adminConfig?.paymentInfo?.accountHolder || DEFAULT_BANKING_DETAILS.accountHolder);
-  const [paymentQrUrl, setPaymentQrUrl] = useState<string>(adminConfig?.paymentQrUrl || '');
-  const [savingSettings, setSavingSettings] = useState(false);
-
-  // Sync settings when adminConfig changes
-  useEffect(() => {
-    if (adminConfig?.documentPricing) {
-      setResumePrice(adminConfig.documentPricing.resume ?? 1);
-      setCoverLetterPrice(adminConfig.documentPricing.cover_letter ?? 1);
-      setTailoredResumePrice(adminConfig.documentPricing.tailored_resume ?? 1);
-      setResignationPrice(adminConfig.documentPricing.resignation ?? 1);
-    }
-    if (adminConfig?.paymentInfo) {
-      setDuitNow(adminConfig.paymentInfo.duitNowNumber || DEFAULT_BANKING_DETAILS.duitNowNumber);
-      setBankName(adminConfig.paymentInfo.bankName || DEFAULT_BANKING_DETAILS.bankName);
-      setAccountNumber(adminConfig.paymentInfo.accountNumber || DEFAULT_BANKING_DETAILS.accountNumber);
-      setAccountHolder(adminConfig.paymentInfo.accountHolder || DEFAULT_BANKING_DETAILS.accountHolder);
-    }
-    if (adminConfig?.paymentQrUrl) {
-      setPaymentQrUrl(adminConfig.paymentQrUrl);
-    }
-  }, [adminConfig]);
 
   // Real-time listener for document requests
   useEffect(() => {
@@ -138,28 +101,11 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
     }
   };
 
-  const handleBypassApprove = async (req: DocumentRequest) => {
-    setProcessingId(req.id);
-    try {
-      const res = await approveAndGenerateOfficialDoc(req, adminEmail, null, { isFreeBypass: true });
-      if (res.success) {
-        alert(`⚡ Admin Free Bypass Approved! Charges have been waived (RM 0.00). The document is now immediately available for ${req.userEmail} to view, edit, and download.`);
-      } else {
-        alert(`Bypass warning: ${res.error}`);
-      }
-    } catch (err: any) {
-      console.error("Bypass error:", err);
-      alert(`Bypass failed: ${err.message}`);
-    } finally {
-      setProcessingId(null);
-    }
-  };
-
   const handleRejectConfirm = async () => {
     if (!rejectingRequest) return;
     setProcessingId(rejectingRequest.id);
     try {
-      await rejectDocumentRequest(rejectingRequest.id, rejectReason || "Payment not verified or incomplete.", adminEmail);
+      await rejectDocumentRequest(rejectingRequest.id, rejectReason || "This request could not be approved.", adminEmail);
       setRejectingRequest(null);
       setRejectReason('');
     } catch (err: any) {
@@ -179,35 +125,6 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
     }
   };
 
-  const handleSaveSettings = async () => {
-    if (!onUpdatePricing) return;
-    setSavingSettings(true);
-    try {
-      await onUpdatePricing(
-        {
-          resume: Number(resumePrice) || 1,
-          cover_letter: Number(coverLetterPrice) || 1,
-          tailored_resume: Number(tailoredResumePrice) || 1,
-          resignation: Number(resignationPrice) || 1
-        },
-        {
-          duitNowNumber: duitNow || DEFAULT_BANKING_DETAILS.duitNowNumber,
-          bankName: bankName || DEFAULT_BANKING_DETAILS.bankName,
-          accountNumber: accountNumber || DEFAULT_BANKING_DETAILS.accountNumber,
-          accountHolder: accountHolder || DEFAULT_BANKING_DETAILS.accountHolder,
-          qrCodeUrl: paymentQrUrl,
-          instructions: 'Transfer RM 1.00 via Maybank (102037147223) or DuitNow to Arvinderan A/L M Ganeson.'
-        }
-      );
-      alert("Per-document pricing and payment info updated successfully!");
-    } catch (err) {
-      console.error("Failed to update pricing settings:", err);
-      alert("Failed to save pricing settings.");
-    } finally {
-      setSavingSettings(false);
-    }
-  };
-
   const filteredRequests = requests.filter((r) => {
     if (filter === 'pending' && r.status !== 'pending_approval') return false;
     if (filter === 'approved' && r.status !== 'approved') return false;
@@ -219,8 +136,7 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
       const matchName = r.userName?.toLowerCase().includes(q);
       const matchTxn = r.transactionId?.toLowerCase().includes(q);
       const matchTitle = r.title?.toLowerCase().includes(q);
-      const matchRef = r.paymentProofRef?.toLowerCase().includes(q);
-      return matchEmail || matchName || matchTxn || matchTitle || matchRef;
+      return matchEmail || matchName || matchTxn || matchTitle;
     }
     return true;
   });
@@ -241,7 +157,13 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
             )}
           </div>
           <p className="text-sm text-muted-foreground mt-1">
-            Pay-per-doc queue (RM 1.00 each). Verify Maybank transfers or click <strong>Admin Bypass</strong> to approve requests for free.
+            Review drafts and release approved documents. Quotes and payments for this work are handled in {LABS_NAME}
+            {labsUrl ? (
+              <>
+                {' '}(<a href={labsUrl} target="_blank" rel="noreferrer" className="font-semibold text-primary underline-offset-4 hover:underline">open {LABS_NAME}</a>)
+              </>
+            ) : null}
+            , not in this app.
           </p>
         </div>
 
@@ -251,128 +173,6 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
           </Badge>
         </div>
       </div>
-
-      {/* Per-Document Pricing & Bank Config */}
-      <Card className="rounded-3xl border-border bg-card shadow-sm overflow-hidden">
-        <CardHeader className="bg-muted/30 border-b border-border">
-          <CardTitle className="text-lg font-bold flex items-center gap-2">
-            <DollarSign className="h-5 w-5 text-primary" />
-            Per-Document Pricing (RM 1 each) & Maybank Details
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Configured for RM 1.00 per document (Resume, Cover Letter, Tailored Resume, Resignation Letter) and Maybank account details.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-6 space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="space-y-2">
-              <Label className="text-xs font-bold">Resume Fee (RM)</Label>
-              <div className="relative">
-                <span className="absolute left-3 top-2.5 text-xs font-bold text-muted-foreground">RM</span>
-                <Input 
-                  type="number"
-                  min="0"
-                  step="0.5"
-                  value={resumePrice}
-                  onChange={(e) => setResumePrice(parseFloat(e.target.value) || 0)}
-                  className="pl-10 rounded-xl font-bold"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-xs font-bold">Cover Letter Fee (RM)</Label>
-              <div className="relative">
-                <span className="absolute left-3 top-2.5 text-xs font-bold text-muted-foreground">RM</span>
-                <Input 
-                  type="number"
-                  min="0"
-                  step="0.5"
-                  value={coverLetterPrice}
-                  onChange={(e) => setCoverLetterPrice(parseFloat(e.target.value) || 0)}
-                  className="pl-10 rounded-xl font-bold"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-xs font-bold">Tailored Resume Fee (RM)</Label>
-              <div className="relative">
-                <span className="absolute left-3 top-2.5 text-xs font-bold text-muted-foreground">RM</span>
-                <Input 
-                  type="number"
-                  min="0"
-                  step="0.5"
-                  value={tailoredResumePrice}
-                  onChange={(e) => setTailoredResumePrice(parseFloat(e.target.value) || 0)}
-                  className="pl-10 rounded-xl font-bold"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-xs font-bold">Resignation Fee (RM)</Label>
-              <div className="relative">
-                <span className="absolute left-3 top-2.5 text-xs font-bold text-muted-foreground">RM</span>
-                <Input 
-                  type="number"
-                  min="0"
-                  step="0.5"
-                  value={resignationPrice}
-                  onChange={(e) => setResignationPrice(parseFloat(e.target.value) || 0)}
-                  className="pl-10 rounded-xl font-bold"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-border">
-            <div className="space-y-2">
-              <Label className="text-xs font-bold">Bank Name</Label>
-              <Input 
-                value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-                placeholder="Maybank"
-                className="rounded-xl font-mono text-xs font-bold"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-xs font-bold">Account Number / DuitNow</Label>
-              <Input 
-                value={accountNumber}
-                onChange={(e) => {
-                  setAccountNumber(e.target.value);
-                  setDuitNow(e.target.value);
-                }}
-                placeholder="102037147223"
-                className="rounded-xl font-mono text-xs font-bold"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-xs font-bold">Account Holder Name</Label>
-              <Input 
-                value={accountHolder}
-                onChange={(e) => setAccountHolder(e.target.value)}
-                placeholder="Arvinderan A/L M Ganeson"
-                className="rounded-xl text-xs font-bold"
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end pt-2">
-            <Button 
-              onClick={handleSaveSettings} 
-              disabled={savingSettings}
-              className="rounded-xl font-bold bg-primary text-primary-foreground text-xs shadow-md"
-            >
-              {savingSettings ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-              Save Pricing & Payment Settings
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -414,7 +214,7 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
         <div className="relative w-full sm:w-72">
           <Search className="h-4 w-4 absolute left-3 top-2.5 text-muted-foreground" />
           <Input 
-            placeholder="Search email, txn, ref..."
+            placeholder="Search name, email or reference"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9 rounded-xl text-xs h-9 border-border"
@@ -453,10 +253,7 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
                       {req.docType.replace('_', ' ')}
                     </Badge>
                     <Badge variant="outline" className="font-mono text-[10px] text-muted-foreground">
-                      {req.transactionId}
-                    </Badge>
-                    <Badge className="bg-primary/10 text-primary font-bold text-xs border border-primary/20">
-                      RM {req.amount.toFixed(2)}
+                      {requestReference(req)}
                     </Badge>
                   </div>
 
@@ -467,35 +264,27 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
                     <div>
                       Date: <span className="font-mono">{req.createdAt?.toDate ? req.createdAt.toDate().toLocaleString() : new Date(req.createdAt).toLocaleString()}</span>
                     </div>
-                    {req.paymentProofRef && (
-                      <div className="bg-amber-500/10 text-amber-900 dark:text-amber-200 px-2 py-0.5 rounded font-mono text-[11px] font-bold border border-amber-500/20">
-                        Payment Ref: {req.paymentProofRef}
-                      </div>
-                    )}
                   </div>
                 </div>
 
                 {/* Status & Action Buttons */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge 
-                    className={
-                      req.status === 'approved' 
-                        ? (req.isBypassed || req.paymentStatus === 'waived' ? 'bg-purple-600 text-white font-bold' : 'bg-emerald-600 text-white font-bold')
-                        : req.status === 'rejected'
-                        ? 'bg-rose-600 text-white'
-                        : req.paymentStatus === 'paid'
-                        ? 'bg-amber-600 text-white'
-                        : 'bg-slate-700 text-white'
-                    }
-                  >
-                    {req.status === 'approved' 
-                      ? (req.isBypassed || req.paymentStatus === 'waived' ? '⚡ Approved (Free Bypass)' : 'Approved & Rendered') 
-                      : req.status === 'rejected'
-                      ? 'Rejected'
-                      : req.paymentStatus === 'paid'
-                      ? 'Payment Submitted'
-                      : 'Pending Payment'}
-                  </Badge>
+                  {(() => {
+                    const status = describeRequestStatus(req);
+                    return (
+                      <Badge
+                        className={
+                          status.tone === 'approved'
+                            ? 'bg-emerald-600 text-white font-bold'
+                            : status.tone === 'rejected'
+                            ? 'bg-rose-600 text-white'
+                            : 'bg-amber-600 text-white'
+                        }
+                      >
+                        {status.label}
+                      </Badge>
+                    );
+                  })()}
 
                   {/* Inspect Draft */}
                   <Button 
@@ -511,23 +300,7 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
                   {/* Actions for Pending */}
                   {req.status === 'pending_approval' && (
                     <>
-                      {/* Admin Bypass (Free Approval) */}
-                      <Button
-                        size="sm"
-                        disabled={processingId === req.id}
-                        onClick={() => handleBypassApprove(req)}
-                        className="rounded-xl h-9 text-xs font-bold bg-purple-700 hover:bg-purple-800 text-white shadow-sm border border-purple-500/30"
-                        title="Admin Free Bypass: Waive charges and unlock document for user immediately"
-                      >
-                        {processingId === req.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
-                        ) : (
-                          <Zap className="h-3.5 w-3.5 mr-1 text-yellow-300" />
-                        )}
-                        ⚡ Free Bypass
-                      </Button>
-
-                      {/* Regular Paid Approval */}
+                      {/* Approve and release */}
                       <Button
                         size="sm"
                         disabled={processingId === req.id}
@@ -539,7 +312,7 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
                         ) : (
                           <Sparkles className="h-3.5 w-3.5 mr-1" />
                         )}
-                        Approve (Paid)
+                        Approve and release
                       </Button>
 
                       <Button
@@ -577,8 +350,8 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
           <DialogContent className="max-w-2xl rounded-3xl p-6 bg-card border-border max-h-[85vh] flex flex-col">
             <DialogHeader>
               <div className="flex items-center justify-between">
-                <Badge variant="outline" className="font-mono">{inspectRequest.transactionId}</Badge>
-                <Badge className="font-bold">RM {inspectRequest.amount.toFixed(2)}</Badge>
+                <Badge variant="outline" className="font-mono">{requestReference(inspectRequest)}</Badge>
+                <Badge variant="outline" className="font-semibold">{describeRequestStatus(inspectRequest).label}</Badge>
               </div>
               <DialogTitle className="text-xl font-bold">{inspectRequest.title}</DialogTitle>
               <DialogDescription className="text-xs">
@@ -600,23 +373,12 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
                     onClick={() => {
                       const req = inspectRequest;
                       setInspectRequest(null);
-                      handleBypassApprove(req);
-                    }}
-                    className="rounded-xl font-bold bg-purple-700 hover:bg-purple-800 text-white"
-                  >
-                    <Zap className="h-4 w-4 mr-1.5 text-yellow-300" />
-                    ⚡ Free Bypass (RM 0.00)
-                  </Button>
-                  <Button 
-                    onClick={() => {
-                      const req = inspectRequest;
-                      setInspectRequest(null);
                       handleApprove(req);
                     }}
                     className="rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
                   >
                     <Sparkles className="h-4 w-4 mr-1.5" />
-                    Approve (Paid)
+                    Approve and release
                   </Button>
                 </>
               )}
@@ -641,7 +403,7 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
               <Input 
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
-                placeholder="e.g. Payment reference not found in bank statement"
+                placeholder="e.g. Details missing from the profile"
                 className="rounded-xl text-xs"
               />
             </div>

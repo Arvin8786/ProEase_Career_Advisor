@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  workHistoryPrompt,
   calculateLastWorkingDay,
   formatDateRange,
   generateAtsCoverLetter,
@@ -100,4 +101,33 @@ test('AI replies are parsed even when wrapped in code fences or text', () => {
   assert.deepEqual(parseSafeJson('```json\n[{"a":1}]\n```'), [{ a: 1 }]);
   assert.deepEqual(parseSafeJson('Here you go: {"ok":true} thanks'), { ok: true });
   assert.deepEqual(parseSafeJson('<!doctype html><p>gateway</p>', []), []);
+});
+
+test('roles without a description get no invented bullet points', () => {
+  const resume = generateAtsResume(profile({
+    experience: [{ id: 'e3', company: 'Acme', position: 'Clerk', startDate: '2020-01', description: '', isCurrent: true }],
+  }));
+  assert.match(resume, /### Clerk \| Acme/);
+  for (const filler of ['Spearheaded', 'Partnered with cross-functional', 'Monitored performance']) {
+    assert.ok(!resume.includes(filler), `resume should not contain "${filler}"`);
+  }
+  const tailored = generateAtsTailoredResume(profile({
+    experience: [{ id: 'e3', company: 'Acme', position: 'Clerk', startDate: '2020-01', description: '', isCurrent: true }],
+  }), 'Supervisor');
+  for (const filler of ['Delivered mission-critical', 'Applied modern technical', 'Mentored junior staff']) {
+    assert.ok(!tailored.includes(filler), `tailored resume should not contain "${filler}"`);
+  }
+});
+
+test('an empty work history leaves out the experience section and any made-up summary', () => {
+  const resume = generateAtsResume(profile({ experience: [], professionalSummary: '' }));
+  assert.ok(!resume.includes('PROFESSIONAL EXPERIENCE'));
+  assert.ok(!resume.includes('PROFESSIONAL SUMMARY'));
+  assert.ok(!resume.includes('Results-driven'));
+});
+
+test('the user is told plainly when work history is missing or thin', () => {
+  assert.match(workHistoryPrompt({ experience: [] }) || '', /haven't added any work history/);
+  assert.match(workHistoryPrompt({ experience: [{ id: 'a', company: 'A', position: 'B', startDate: '', description: '', isCurrent: false }] }) || '', /One of your roles/);
+  assert.equal(workHistoryPrompt({ experience: [{ id: 'a', company: 'A', position: 'B', startDate: '', description: 'Did things', isCurrent: false }] }), null);
 });

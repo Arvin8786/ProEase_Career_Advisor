@@ -12,8 +12,8 @@ import {
   serverTimestamp,
   deleteDoc
 } from 'firebase/firestore';
-import { DocumentRequest, AdminConfig, UserProfile } from '@/types';
-import { saveGeneratedDoc, GeneratedDoc } from './documentStorage';
+import { DocumentRequest, UserProfile } from '@/types';
+import { saveGeneratedDoc } from './documentStorage';
 import { 
   generateResume, 
   generateTailoredResume,
@@ -22,39 +22,16 @@ import {
 } from '@/services/gemini';
 import { cleanDocumentAsterisks } from './limits';
 
-export const DEFAULT_PRICING = {
-  resume: 1, // RM 1.00
-  cover_letter: 1, // RM 1.00
-  tailored_resume: 1, // RM 1.00
-  resignation: 1 // RM 1.00
-};
-
-export const DEFAULT_BANKING_DETAILS = {
-  bankName: 'Maybank',
-  accountNumber: '102037147223',
-  accountHolder: 'Arvinderan A/L M Ganeson',
-  duitNowNumber: '102037147223',
-  instructions: 'Transfer RM 1.00 to Maybank (102037147223) or DuitNow: Arvinderan A/L M Ganeson. Put your Transaction ID as payment reference.'
-};
-
-export function getDocumentPrice(
-  docType: 'resume' | 'cover_letter' | 'tailored_resume' | 'resignation',
-  adminConfig?: AdminConfig | null
-): number {
-  if (adminConfig?.documentPricing && typeof adminConfig.documentPricing[docType] === 'number') {
-    return adminConfig.documentPricing[docType];
-  }
-  return DEFAULT_PRICING[docType] ?? 1;
-}
-
-export function generateTransactionId(): string {
+export function generateRequestReference(): string {
   const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-  return `TXN-${dateStr}-${randomSuffix}`;
+  return `REQ-${dateStr}-${randomSuffix}`;
 }
 
 /**
- * Creates a new Document Request with a unique transaction ID and locked draft.
+ * Creates a new Document Request with a unique reference and locked draft.
+ * Quotes and payments are handled in ProEase Labs, so no price or payment
+ * fields are stored here.
  */
 export async function createDocumentRequest({
   userId,
@@ -62,7 +39,6 @@ export async function createDocumentRequest({
   userName,
   docType,
   title,
-  amount,
   draftContent,
   params
 }: {
@@ -71,12 +47,11 @@ export async function createDocumentRequest({
   userName: string;
   docType: 'resume' | 'cover_letter' | 'tailored_resume' | 'resignation';
   title: string;
-  amount: number;
   draftContent: string;
   params?: any;
 }): Promise<DocumentRequest> {
   const reqRef = doc(collection(db, 'document_requests'));
-  const transactionId = generateTransactionId();
+  const transactionId = generateRequestReference();
 
   const newRequest: DocumentRequest = {
     id: reqRef.id,
@@ -86,10 +61,7 @@ export async function createDocumentRequest({
     userName: userName || userEmail.split('@')[0],
     docType,
     title,
-    amount,
-    currency: 'RM',
     status: 'pending_approval',
-    paymentStatus: 'unpaid',
     draftContent,
     params: params || {},
     createdAt: new Date(),
@@ -106,31 +78,13 @@ export async function createDocumentRequest({
 }
 
 /**
- * Submits payment proof / reference for a transaction.
- */
-export async function submitPaymentProof(
-  requestId: string,
-  paymentProofRef: string,
-  paymentProofUrl?: string
-): Promise<void> {
-  const reqRef = doc(db, 'document_requests', requestId);
-  await updateDoc(reqRef, {
-    paymentStatus: 'paid',
-    paymentProofRef,
-    ...(paymentProofUrl ? { paymentProofUrl } : {}),
-    updatedAt: serverTimestamp()
-  });
-}
-
-/**
- * Admin action: Approves request and generates the official document & PDF.
- * Supports Admin Free Bypass option to waive charges completely.
+ * Admin action: approves a request and releases the official document.
+ * Any quote or payment for the work is handled in ProEase Labs beforehand.
  */
 export async function approveAndGenerateOfficialDoc(
   request: DocumentRequest,
   adminEmail: string,
-  profileData?: UserProfile | null,
-  options?: { isFreeBypass?: boolean }
+  profileData?: UserProfile | null
 ): Promise<{ success: boolean; docId?: string; error?: string }> {
   try {
     // Preserve the exact approved draft content without ripping off AI API quota
@@ -166,8 +120,6 @@ export async function approveAndGenerateOfficialDoc(
       }
     }
 
-    const isFreeBypass = Boolean(options?.isFreeBypass);
-
     // Save official unlocked document into user's repository
     const savedDocId = await saveGeneratedDoc(
       request.userId,
@@ -178,8 +130,6 @@ export async function approveAndGenerateOfficialDoc(
         params: {
           ...request.params,
           transactionId: request.transactionId,
-          amount: isFreeBypass ? 0 : request.amount,
-          isFreeBypass,
           approvedBy: adminEmail,
           requestId: request.id
         }
@@ -190,8 +140,6 @@ export async function approveAndGenerateOfficialDoc(
     const reqRef = doc(db, 'document_requests', request.id);
     await updateDoc(reqRef, {
       status: 'approved',
-      paymentStatus: isFreeBypass ? 'waived' : 'verified',
-      isBypassed: isFreeBypass,
       finalContent,
       approvedAt: serverTimestamp(),
       approvedBy: adminEmail,

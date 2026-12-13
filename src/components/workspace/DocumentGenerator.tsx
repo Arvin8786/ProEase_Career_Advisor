@@ -58,11 +58,10 @@ import {
   professionalizeReason,
   generateResignationReason
 } from '@/services/gemini';
-import { calculateLastWorkingDay } from '@/lib/atsDocumentGenerator';
+import { calculateLastWorkingDay, workHistoryPrompt } from '@/lib/atsDocumentGenerator';
 import { DocumentPreviewer } from './DocumentPreviewer';
 import { DeleteConfirmModal } from './DeleteConfirmModal';
 import { ProtectedDocumentViewer } from './ProtectedDocumentViewer';
-import { DocumentTransactionModal } from './DocumentTransactionModal';
 import { UploadedDocumentsVault } from './UploadedDocumentsVault';
 import { getGeneratedDocs, saveGeneratedDoc, findCachedDoc, deleteGeneratedDoc, updateGeneratedDoc, GeneratedDoc as DocHistory } from '@/lib/documentStorage';
 import { logProfileActivity } from '@/lib/profileStorage';
@@ -70,7 +69,8 @@ import { cleanDocumentAsterisks, checkFeatureAccess, getMonthlyDocumentCount, Fe
 import { AppFeatureId } from '@/lib/constants';
 import { db } from '@/lib/firebase';
 import { doc, onSnapshot, collection, query, where, orderBy, updateDoc } from 'firebase/firestore';
-import { createDocumentRequest, getDocumentPrice, submitPaymentProof, approveAndGenerateOfficialDoc, DEFAULT_PRICING, DEFAULT_BANKING_DETAILS } from '@/lib/documentRequests';
+import { createDocumentRequest, approveAndGenerateOfficialDoc } from '@/lib/documentRequests';
+import { describeRequestStatus, getLabsPortalUrl, requestReference, LABS_NAME } from '@/lib/labs';
 import { DocumentRequest } from '@/types';
 import { useProfileLoadedEvent } from '@/lib/profileEvents';
 
@@ -94,6 +94,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
   
   // Real-time admin config and usage limits
   const [adminConfig, setAdminConfig] = useState<AdminConfig | null>(null);
+  const labsUrl = getLabsPortalUrl(adminConfig);
   const [monthlyDocCount, setMonthlyDocCount] = useState<number>(0);
   const [featurePermissions, setFeaturePermissions] = useState<Record<string, FeatureAccessResult>>({});
   
@@ -135,11 +136,12 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
     return calculateLastWorkingDay(docDate, noticePeriod);
   }, [docDate, noticePeriod]);
 
-  // Pay-Per-Document & Locked Preview States
+  // Document request and locked preview states
   const [userRequests, setUserRequests] = useState<DocumentRequest[]>([]);
+  const historyPrompt = workHistoryPrompt(profile);
+  const pendingRequestCount = userRequests.filter(r => r.status === 'pending_approval').length;
   const [selectedRequest, setSelectedRequest] = useState<DocumentRequest | null>(null);
   const [isLockedViewerOpen, setIsLockedViewerOpen] = useState(false);
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [activeDocTab, setActiveDocTab] = useState<'templates' | 'generated' | 'uploads' | 'orders'>('templates');
   const [uploadedDocsCount, setUploadedDocsCount] = useState<number>(0);
   
@@ -519,17 +521,13 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
       // Clean asterisks immediately upon generation
       const cleanedContent = cleanDocumentAsterisks(content);
 
-      // Get individual document price from admin config (defaults to RM 1.00)
-      const amount = getDocumentPrice(type, adminConfig);
-
-      // Create unique DocumentRequest transaction in Firestore
+      // Save the draft as a document request for review
       const newRequest = await createDocumentRequest({
         userId: profile.uid,
         userEmail: profile.email,
         userName: profile.displayName || profile.email.split('@')[0],
         docType: type,
         title: position,
-        amount,
         draftContent: cleanedContent,
         params
       });
@@ -553,7 +551,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
         profile.uid,
         'document',
         'generated',
-        `Generated draft ${type.replace('_', ' ')} for ${position} (Txn #${newRequest.transactionId} • RM ${amount}.00)`,
+        `Generated draft ${type.replace('_', ' ')} for ${position} (ref ${newRequest.transactionId})`,
         '/#documents'
       );
       
@@ -566,21 +564,18 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
     }
   };
 
-  const handleAdminBypassRequest = async (req: DocumentRequest) => {
+  const handleAdminApproveRequest = async (req: DocumentRequest) => {
     try {
-      await approveAndGenerateOfficialDoc(req, profile.email, null, { isFreeBypass: true });
-      alert("Success! Document approved via Admin Free Bypass. It is now unlocked to view, edit, and download.");
+      const result = await approveAndGenerateOfficialDoc(req, profile.email, null);
+      if (!result.success) throw new Error(result.error || 'Approval failed');
       setIsLockedViewerOpen(false);
-      setIsPaymentModalOpen(false);
       handleOpenApprovedDoc({
         ...req,
-        status: 'approved',
-        paymentStatus: 'waived',
-        isBypassed: true
+        status: 'approved'
       });
     } catch (err: any) {
-      console.error("Admin bypass error:", err);
-      alert("Failed to bypass request: " + (err.message || "Unknown error"));
+      console.error("Admin approval error:", err);
+      alert("Could not approve this request: " + (err.message || "Unknown error"));
     }
   };
 
@@ -650,62 +645,42 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
 
   return (
     <div className="space-y-10">
-      {/* Pay-Per-Document Pricing, Bank Transfer & Free Bypass Workflow Banner */}
-      <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-6 md:p-8 rounded-2xl text-white shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6 border border-slate-800">
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-semibold uppercase tracking-wide px-3 py-1 rounded-full flex items-center gap-1.5">
-              <Sparkles className="h-3 w-3" /> Pay-Per-Document Model Active
-            </span>
-            <span className="bg-white/10 text-slate-300 text-[10px] font-semibold uppercase tracking-wide px-3 py-1 rounded-full">
-              RM 1.00 Each
-            </span>
-            {isAdmin && (
-              <span className="bg-purple-500/30 text-purple-200 border border-purple-400/40 text-[10px] font-semibold uppercase tracking-wide px-3 py-1 rounded-full flex items-center gap-1">
-                <Zap className="h-3 w-3 text-yellow-300" /> Admin Free Bypass Ready
-              </span>
-            )}
-          </div>
-          <h2 className="font-display text-2xl font-heading font-semibold tracking-tight text-white">
-            Inspect First • Pay Individually (RM 1) • Unlock Full Access on Approval
+      {/* How official documents work */}
+      <div className="brand-surface relative overflow-hidden rounded-2xl p-6 md:p-8 text-white shadow-lift flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="space-y-3 max-w-2xl">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass-300">Document studio</p>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+            Draft here, approve, then download
           </h2>
-          <p className="text-slate-300 text-sm max-w-2xl leading-relaxed">
-            Generate and inspect your document draft in our secure preview. Transfer RM 1.00 to our verified Maybank account, or have an admin bypass charges for free to immediately unlock viewing, editing, and official ATS PDF downloads.
+          <p className="text-sm leading-relaxed text-white/75">
+            Create a draft from your profile and preview it straight away. Once it is approved, you can view, edit and download the official PDF.
+            Quotes and payments for document work are handled by {LABS_NAME}.
           </p>
-          
-          {/* Maybank Banking Details Strip */}
-          <div className="mt-4 p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div>
-              <span className="text-slate-400 font-bold uppercase tracking-wider block text-[10px]">Official Maybank Account</span>
-              <span className="text-white font-semibold text-sm">Arvinderan A/L M Ganeson</span>
-            </div>
-            <div className="font-mono bg-white/10 px-3 py-1.5 rounded-xl border border-white/10 text-amber-300 font-semibold text-sm tracking-wider w-fit">
-              102037147223 (Maybank)
-            </div>
-            <div className="text-slate-400 text-[11px] sm:text-right">
-              Rate: <span className="text-emerald-400 font-bold">RM 1.00 / document</span>
-            </div>
-          </div>
         </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3 shrink-0">
-          <div className="bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/10 text-center">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Resume</span>
-            <span className="text-lg font-semibold text-emerald-400">RM 1.00</span>
-          </div>
-          <div className="bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/10 text-center">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Tailored Resume</span>
-            <span className="text-lg font-semibold text-emerald-400">RM 1.00</span>
-          </div>
-          <div className="bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/10 text-center">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Cover Letter</span>
-            <span className="text-lg font-semibold text-indigo-300">RM 1.00</span>
-          </div>
-          <div className="bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/10 text-center">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Resignation</span>
-            <span className="text-lg font-semibold text-amber-300">RM 1.00</span>
-          </div>
-        </div>
+        <ol className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2 shrink-0 text-sm lg:w-72">
+          {[
+            ['1', 'Generate a draft'],
+            ['2', 'Approval and any quote via ' + LABS_NAME],
+            ['3', 'View, edit and download']
+          ].map(([n, label]) => (
+            <li key={n} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brass-300 text-xs font-bold text-evergreen-950">{n}</span>
+              <span className="text-white/90">{label}</span>
+            </li>
+          ))}
+          {labsUrl && (
+            <li>
+              <a
+                href={labsUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brass-300 px-4 py-2.5 text-sm font-semibold text-evergreen-950 transition-colors hover:bg-brass-200"
+              >
+                Contact {LABS_NAME}
+              </a>
+            </li>
+          )}
+        </ol>
       </div>
 
       {/* Navigation Switcher: Document Studio vs Generated Documents vs Uploaded Vault vs Orders Queue */}
@@ -758,7 +733,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               activeDocTab === 'orders' ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-900"
             )}
           >
-            <Receipt className="h-4 w-4" /> Orders & Transactions
+            <Receipt className="h-4 w-4" /> Requests
             {userRequests.length > 0 && (
               <span className="ml-1 bg-slate-200 text-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
                 {userRequests.length}
@@ -767,10 +742,10 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
           </button>
         </div>
 
-        {userRequests.filter(r => r.status === 'pending_approval' && r.paymentStatus === 'unpaid').length > 0 && (
+        {pendingRequestCount > 0 && (
           <div className="flex items-center gap-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl">
             <Clock className="h-4 w-4 text-amber-600 shrink-0" />
-            <span>You have {userRequests.filter(r => r.status === 'pending_approval' && r.paymentStatus === 'unpaid').length} unpaid draft(s) awaiting payment.</span>
+            <span>{pendingRequestCount === 1 ? '1 draft is' : `${pendingRequestCount} drafts are`} waiting for review.</span>
           </div>
         )}
       </div>
@@ -805,15 +780,11 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             const perm = featurePermissions[template.id];
             const isAllowed = perm ? perm.allowed : true;
             const lockReason = perm?.message;
-            const price = getDocumentPrice(template.id as DocType, adminConfig);
 
             return (
               <Card key={template.id} className="border-none shadow-sm hover:shadow-sm transition-all rounded-3xl overflow-hidden group bg-white relative flex flex-col justify-between">
                 <div>
                   <div className="absolute top-6 right-6 z-10 flex items-center gap-2">
-                    <span className="bg-slate-900 text-white text-[11px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full shadow-md">
-                      RM {price}.00 / doc
-                    </span>
                     {!isAllowed && (
                       <div className="bg-amber-500/10 border border-amber-500/30 text-amber-700 text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full flex items-center gap-1">
                         <Lock className="h-3 w-3" />
@@ -837,11 +808,6 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                 </div>
 
                 <CardContent className="p-10 pt-2">
-                  <div className="mb-4 p-3 bg-slate-50 rounded-2xl border border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
-                    <span className="font-semibold">Fee per document:</span>
-                    <span className="font-semibold text-slate-900">RM {price}.00 (Pay on review)</span>
-                  </div>
-
                   <Button 
                     className={cn(
                       "w-full h-16 rounded-2xl font-bold text-lg shadow-sm transition-all active:scale-95",
@@ -866,7 +832,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                     ) : (
                       <Sparkles className="mr-2 h-5 w-5" />
                     )}
-                    {!isAllowed ? "Feature Locked" : `Generate Draft (RM ${price}.00)`}
+                    {!isAllowed ? "Feature Locked" : "Generate Draft"}
                   </Button>
 
                   {!isAllowed && lockReason && (
@@ -1116,10 +1082,10 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="text-2xl font-semibold tracking-tight text-slate-900">
-                  Your Document Requests & Transactions
+                  Your document requests
                 </CardTitle>
                 <CardDescription className="mt-1">
-                  Track individual document payments, view anti-screenshot draft previews, and download approved official PDFs.
+                  Follow each draft from review to approval, and download approved documents. Quote your reference to {LABS_NAME} for any quote or payment.
                 </CardDescription>
               </div>
               <Button 
@@ -1136,9 +1102,9 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             {userRequests.length === 0 ? (
               <div className="p-16 text-center space-y-4">
                 <Receipt className="h-12 w-12 text-slate-300 mx-auto" />
-                <h3 className="text-lg font-bold text-slate-700">No document orders yet</h3>
+                <h3 className="text-lg font-bold text-slate-700">No document requests yet</h3>
                 <p className="text-sm text-slate-400 max-w-md mx-auto">
-                  Click on any template above to generate your first draft document. It will appear here with an individual transaction ID.
+                  Click on any template above to generate your first draft document. It will appear here with its own reference.
                 </p>
                 <Button className="rounded-xl font-bold" onClick={() => setActiveDocTab('templates')}>
                   Generate a Document
@@ -1151,61 +1117,39 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs font-semibold bg-slate-100 text-slate-800 px-3 py-1 rounded-lg">
-                          #{req.transactionId}
+                          {requestReference(req)}
                         </span>
                         <span className="capitalize text-xs font-semibold bg-primary/10 text-primary px-3 py-1 rounded-full">
                           {req.docType.replace('_', ' ')}
                         </span>
                         
-                        {req.status === 'approved' ? (
-                          <span className={cn(
-                            "text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1",
-                            req.isBypassed || req.paymentStatus === 'waived' ? "bg-purple-100 text-purple-800" : "bg-emerald-100 text-emerald-800"
-                          )}>
-                            {req.isBypassed || req.paymentStatus === 'waived' ? (
-                              <>
-                                <Zap className="h-3.5 w-3.5 text-purple-600" /> Free Bypass Approved
-                              </>
-                            ) : (
-                              <>
-                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Approved & Unlocked
-                              </>
-                            )}
-                          </span>
-                        ) : req.status === 'rejected' ? (
-                          <span className="bg-red-100 text-red-800 text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1">
-                            <AlertCircle className="h-3.5 w-3.5 text-red-600" /> Rejected
-                          </span>
-                        ) : req.paymentStatus === 'paid' ? (
-                          <span className="bg-indigo-100 text-indigo-800 text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1">
-                            <Clock className="h-3.5 w-3.5 text-indigo-600" /> Payment Submitted • Awaiting Approval
-                          </span>
-                        ) : (
-                          <span className="bg-amber-100 text-amber-800 text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1">
-                            <CreditCard className="h-3.5 w-3.5 text-amber-600" /> Unpaid Draft
-                          </span>
-                        )}
+                        {(() => {
+                          const status = describeRequestStatus(req);
+                          return (
+                            <span className={cn(
+                              "text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1",
+                              status.tone === 'approved' ? "bg-emerald-100 text-emerald-800" :
+                              status.tone === 'rejected' ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"
+                            )}>
+                              {status.tone === 'approved' ? <CheckCircle2 className="h-3.5 w-3.5" /> :
+                               status.tone === 'rejected' ? <AlertCircle className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+                              {status.label}
+                            </span>
+                          );
+                        })()}
                       </div>
 
                       <h4 className="text-xl font-bold text-slate-900">{req.title || `${req.docType.replace('_', ' ')} Draft`}</h4>
                       
                       <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 font-medium">
                         <span>Created: {new Date(req.createdAt).toLocaleDateString()}</span>
-                        {req.paymentReference && (
-                          <span className="text-slate-600 font-bold">Ref: {req.paymentReference}</span>
-                        )}
-                        {req.rejectionReason && (
-                          <span className="text-red-500 font-bold">Reason: {req.rejectionReason}</span>
+                        {(req.rejectedReason || req.rejectionReason) && (
+                          <span className="text-red-500 font-bold">Reason: {req.rejectedReason || req.rejectionReason}</span>
                         )}
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3 shrink-0">
-                      <div className="text-right mr-2 hidden sm:block">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Total Amount</span>
-                        <span className="text-lg font-semibold text-slate-900">RM {req.amount}.00</span>
-                      </div>
-
                       {req.status === 'approved' ? (
                         <Button 
                           className="rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/20 h-12 px-6"
@@ -1220,27 +1164,15 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                             className="rounded-xl font-bold border-slate-200 text-slate-700 hover:bg-slate-100 h-12 px-5"
                             onClick={() => handleOpenLockedDraft(req)}
                           >
-                            <Eye className="h-4 w-4 mr-2 text-slate-500" /> View Locked Draft
+                            <Eye className="h-4 w-4 mr-2 text-slate-500" /> View draft
                           </Button>
 
-                          {isAdmin && (
+                          {isAdmin && req.status === 'pending_approval' && (
                             <Button
-                              className="rounded-xl font-semibold bg-purple-700 hover:bg-purple-800 text-white shadow-md h-12 px-4 text-xs border border-purple-400/30"
-                              onClick={() => handleAdminBypassRequest(req)}
+                              className="rounded-xl font-semibold bg-evergreen-700 hover:bg-evergreen-800 text-white shadow-md h-12 px-5"
+                              onClick={() => handleAdminApproveRequest(req)}
                             >
-                              <Zap className="h-4 w-4 mr-1 text-yellow-300" /> ⚡ Free Bypass
-                            </Button>
-                          )}
-
-                          {req.paymentStatus !== 'paid' && (
-                            <Button 
-                              className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 h-12 px-6"
-                              onClick={() => {
-                                setSelectedRequest(req);
-                                setIsPaymentModalOpen(true);
-                              }}
-                            >
-                              <CreditCard className="h-4 w-4 mr-2" /> Pay RM {req.amount}.00
+                              <CheckCircle2 className="h-4 w-4 mr-2" /> Approve and release
                             </Button>
                           )}
                         </>
@@ -1262,6 +1194,12 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             <DialogDescription>Choose how you want to generate your resume.</DialogDescription>
           </DialogHeader>
           <div className="space-y-6 py-4">
+            {historyPrompt && (
+              <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <p>{historyPrompt}</p>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-4">
               <Button 
                 variant={resumeMode === 'current' ? 'default' : 'outline'}
@@ -1317,10 +1255,16 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               Tailored Resume Generator
             </DialogTitle>
             <DialogDescription>
-              Tailor your resume specifically for a target position, company, or job description (RM 1.00).
+              Tailor your resume specifically for a target position, company, or job description.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-3">
+            {historyPrompt && (
+              <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <p>{historyPrompt}</p>
+              </div>
+            )}
             <div className="space-y-2">
               <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Target Job Title *</Label>
               <Input 
@@ -1355,7 +1299,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               onClick={() => handleGenerate('tailored_resume')}
               disabled={!tailoredJobTitle.trim()}
             >
-              Generate Tailored Resume (RM 1.00)
+              Generate Tailored Resume
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1708,7 +1652,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
         onSave={handleSaveDraft}
       />
 
-      {/* Pay-Per-Document Protected Viewer (Anti-Screenshot, Watermark & Locked View) */}
+      {/* Protected draft viewer (locked until approved) */}
       {selectedRequest && (
         <ProtectedDocumentViewer
           isOpen={isLockedViewerOpen}
@@ -1716,10 +1660,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
           request={selectedRequest}
           adminConfig={adminConfig}
           isAdmin={isAdmin}
-          onAdminBypass={() => handleAdminBypassRequest(selectedRequest)}
-          onRequestPayment={() => {
-            setIsPaymentModalOpen(true);
-          }}
+          onAdminApprove={() => handleAdminApproveRequest(selectedRequest)}
           onApprovedOpen={() => {
             setIsLockedViewerOpen(false);
             handleOpenApprovedDoc(selectedRequest);
@@ -1727,20 +1668,6 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
         />
       )}
 
-      {/* Pay-Per-Document Payment Submission Modal */}
-      {selectedRequest && (
-        <DocumentTransactionModal
-          isOpen={isPaymentModalOpen}
-          onClose={() => setIsPaymentModalOpen(false)}
-          request={selectedRequest}
-          adminConfig={adminConfig}
-          isAdmin={isAdmin}
-          onAdminBypass={() => handleAdminBypassRequest(selectedRequest)}
-          onSuccess={() => {
-            setIsPaymentModalOpen(false);
-          }}
-        />
-      )}
     </div>
   );
 }

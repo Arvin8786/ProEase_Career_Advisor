@@ -36,6 +36,8 @@ import { doc, getDoc, updateDoc, collection, getDocs, setDoc, deleteDoc, query, 
 import { cn } from '@/lib/utils';
 import { PaymentRequest } from '@/types';
 import { DocRequestsManager } from './DocRequestsManager';
+import { hasExposedAiKey, moveAiKeyToPrivateStore } from '@/lib/adminSecrets';
+import { getLabsPortalUrl, LABS_NAME } from '@/lib/labs';
 
 interface AdminPanelProps {
   profile: UserProfile | null;
@@ -55,9 +57,9 @@ export function AdminPanel({ profile }: AdminPanelProps) {
   const [activeAdminTab, setActiveAdminTab] = useState<'users' | 'tiers' | 'expiry' | 'whitelist' | 'payments' | 'logs' | 'requests' | 'keys' | 'doc_requests'>('users');
   const [accessRequests, setAccessRequests] = useState<any[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [showKey, setShowKey] = useState(false);
-  const [isUpdatingKey, setIsUpdatingKey] = useState(false);
-  const [tempApiKey, setTempApiKey] = useState('');
+  const [isMovingKey, setIsMovingKey] = useState(false);
+  const [labsUrlDraft, setLabsUrlDraft] = useState('');
+  const [isSavingLabsUrl, setIsSavingLabsUrl] = useState(false);
 
   const isOwner = profile?.email === "arvin8786@gmail.com";
   const isModerator = isOwner || profile?.role === "moderator";
@@ -130,29 +132,55 @@ export function AdminPanel({ profile }: AdminPanelProps) {
   }, [profile?.isAdmin]);
 
   useEffect(() => {
-    if (config?.geminiApiKey) {
-      setTempApiKey(config.geminiApiKey);
-    }
-  }, [config?.geminiApiKey]);
+    setLabsUrlDraft(config?.labsPortalUrl || '');
+  }, [config?.labsPortalUrl]);
 
   const updateConfig = async (updates: Partial<AdminConfig>) => {
     if (!config) return;
-    const isKeyUpdate = 'geminiApiKey' in updates;
-    if (isKeyUpdate) setIsUpdatingKey(true);
-    
     try {
-      const newConfig = { ...config, ...updates };
-      setConfig(newConfig);
+      setConfig({ ...config, ...updates });
+      // Write only the changed fields, so nothing else in the shared config is rewritten.
       await setDoc(doc(db, 'admin_config', 'global'), {
-        ...newConfig,
+        ...updates,
         updatedAt: new Date()
       }, { merge: true });
-      if (isKeyUpdate) alert("API Key updated successfully.");
     } catch (error) {
       console.error("Config update failed:", error);
       alert("Failed to update system configuration.");
+    }
+  };
+
+  const handleSaveLabsUrl = async () => {
+    const trimmed = labsUrlDraft.trim();
+    if (trimmed && !getLabsPortalUrl({ labsPortalUrl: trimmed })) {
+      alert(`Enter the full ${LABS_NAME} address, starting with https://`);
+      return;
+    }
+    setIsSavingLabsUrl(true);
+    try {
+      await updateConfig({ labsPortalUrl: trimmed });
     } finally {
-      if (isKeyUpdate) setIsUpdatingKey(false);
+      setIsSavingLabsUrl(false);
+    }
+  };
+
+  const handleMoveKey = async () => {
+    if (!confirm('Move the AI key out of the shared settings into private admin-only storage? The AI keeps working, and the key stops being readable by signed-in users.')) return;
+    setIsMovingKey(true);
+    try {
+      const result = await moveAiKeyToPrivateStore(db);
+      if (config) {
+        const { geminiApiKey: _removed, ...rest } = config as AdminConfig & { geminiApiKey?: string };
+        setConfig(rest as AdminConfig);
+      }
+      alert(result === 'moved'
+        ? 'The AI key now lives in private storage. Press "Sync keys" so the server picks it up.'
+        : 'There was no key in the shared settings to move.');
+    } catch (error) {
+      console.error('Key move failed:', error);
+      alert('Could not move the key. Nothing was removed from the shared settings.');
+    } finally {
+      setIsMovingKey(false);
     }
   };
 
@@ -214,42 +242,6 @@ export function AdminPanel({ profile }: AdminPanelProps) {
     } catch (error) {
       console.error("Error removing from blocked list:", error);
       handleFirestoreError(error, OperationType.DELETE, `blocked_emails/${email}`);
-    }
-  };
-
-  const handleApprovePayment = async (request: PaymentRequest) => {
-    try {
-      const userRef = doc(db, 'users', request.uid);
-      const expiryDays = Number(config?.featureExpiryDays?.pro ?? 30);
-      const expiryDate = expiryDays > 0 ? new Date(Date.now() + expiryDays * 24 * 60 * 60 * 1000) : null;
-
-      await updateDoc(userRef, {
-        plan: 'pro',
-        subscriptionExpiry: expiryDate,
-        updatedAt: new Date()
-      });
-
-      await updateDoc(doc(db, 'payment_requests', request.id), {
-        status: 'approved',
-        processedAt: new Date()
-      });
-
-      setPayments(prev => prev.map(p => p.id === request.id ? { ...p, status: 'approved' } : p));
-      setUsers(prev => prev.map(u => u.uid === request.uid ? { ...u, plan: 'pro', subscriptionExpiry: expiryDate } : u));
-    } catch (error) {
-      console.error("Error approving payment:", error);
-    }
-  };
-
-  const handleRejectPayment = async (requestId: string) => {
-    try {
-      await updateDoc(doc(db, 'payment_requests', requestId), {
-        status: 'rejected',
-        processedAt: new Date()
-      });
-      setPayments(prev => prev.map(p => p.id === requestId ? { ...p, status: 'rejected' } : p));
-    } catch (error) {
-      console.error("Error rejecting payment:", error);
     }
   };
 
@@ -353,7 +345,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
           { id: 'users', label: 'Users', icon: Users, ownerOnly: false },
           { id: 'doc_requests', label: "Doc's Requests", icon: FileText, ownerOnly: false },
           { id: 'requests', label: 'Access Requests', icon: MessageSquare, ownerOnly: false },
-          { id: 'payments', label: 'Payments', icon: Receipt, ownerOnly: false },
+          { id: 'payments', label: 'Settings', icon: ShieldCheck, ownerOnly: true },
           { id: 'tiers', label: 'Tiers & Features', icon: ShieldCheck, ownerOnly: true },
           { id: 'expiry', label: 'Expiry Limits', icon: Clock, ownerOnly: true },
           { id: 'whitelist', label: 'Whitelist', icon: UserPlus, ownerOnly: false },
@@ -380,9 +372,6 @@ export function AdminPanel({ profile }: AdminPanelProps) {
           <DocRequestsManager 
             adminEmail={profile?.email || 'admin'} 
             adminConfig={config}
-            onUpdatePricing={async (pricing, paymentInfo) => {
-              await updateConfig({ documentPricing: pricing, paymentInfo });
-            }}
           />
         )}
 
@@ -453,62 +442,63 @@ export function AdminPanel({ profile }: AdminPanelProps) {
         </div>
       )}
 
-      {activeAdminTab === 'payments' && (
+      {activeAdminTab === 'payments' && isOwner && (
           <div className="space-y-8">
             <Card className="border-none shadow-sm rounded-2xl overflow-hidden">
               <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8">
-                <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-                  <CardTitle className="flex items-center gap-3">
-                    <QrCode className="h-6 w-6 text-primary" />
-                    Payment QR Configuration
-                  </CardTitle>
-                  <div className="flex gap-2 w-full md:w-auto">
-                    <div className="relative group">
-                      <Input 
-                        type="file"
-                        id="qr-upload"
-                        className="hidden"
-                        accept="image/*"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          
-                          const reader = new FileReader();
-                          reader.onloadend = () => {
-                            const base64String = reader.result as string;
-                            updateConfig({ paymentQrUrl: base64String });
-                          };
-                          reader.readAsDataURL(file);
-                        }}
-                      />
-                      <label 
-                        htmlFor="qr-upload"
-                        className="inline-flex items-center justify-center gap-2 px-6 py-2 bg-primary text-white rounded-xl font-bold cursor-pointer hover:bg-primary/90 transition-all text-sm h-11"
-                      >
-                        <Upload className="h-4 w-4" />
-                        Upload QR Image
-                      </label>
-                    </div>
-                  </div>
-                </div>
+                <CardTitle className="flex items-center gap-3">
+                  <ExternalLink className="h-6 w-6 text-primary" />
+                  {LABS_NAME} address
+                </CardTitle>
+                <CardDescription>
+                  Quotes, invoices and payments are handled in {LABS_NAME}. Users see a "Contact {LABS_NAME}" button that opens this address.
+                </CardDescription>
               </CardHeader>
-              <CardContent className="p-8">
-                <div className="flex flex-col md:flex-row gap-8 items-center">
-                  <div className="w-48 h-48 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 flex items-center justify-center overflow-hidden">
-                    {config?.paymentQrUrl ? (
-                      <img src={config.paymentQrUrl} alt="Payment QR" className="w-full h-full object-contain" />
-                    ) : (
-                      <QrCode className="h-12 w-12 text-slate-300" />
-                    )}
-                  </div>
-                  <div className="flex-1 space-y-4">
-                    <h3 className="font-bold text-lg">Active Payment Method</h3>
-                    <p className="text-slate-500 text-sm">
-                      Users will see this QR code in their dashboard when their trial expires or when they click "Upgrade to Pro". 
-                      They will then upload proof of payment for your manual verification.
+              <CardContent className="p-8 flex flex-col sm:flex-row gap-3">
+                <Input
+                  type="url"
+                  inputMode="url"
+                  placeholder="https://"
+                  value={labsUrlDraft}
+                  onChange={(e) => setLabsUrlDraft(e.target.value)}
+                  className="rounded-xl h-11"
+                  aria-label={`${LABS_NAME} address`}
+                />
+                <Button onClick={handleSaveLabsUrl} disabled={isSavingLabsUrl} className="rounded-xl h-11 px-6 font-semibold">
+                  {isSavingLabsUrl ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  Save address
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card className="border-none shadow-sm rounded-2xl overflow-hidden">
+              <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8">
+                <CardTitle className="flex items-center gap-3">
+                  <ShieldCheck className="h-6 w-6 text-primary" />
+                  AI key storage
+                </CardTitle>
+                <CardDescription>
+                  The AI key should only be readable by the server and admins.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-8 space-y-4">
+                {hasExposedAiKey(config) ? (
+                  <>
+                    <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-4">
+                      An AI key is still saved in the shared settings, which every signed-in user can read. Move it to private storage, then replace the key in Google AI Studio, because it may already have been seen.
                     </p>
-                  </div>
-                </div>
+                    <Button onClick={handleMoveKey} disabled={isMovingKey} className="rounded-xl h-11 px-6 font-semibold">
+                      {isMovingKey ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                      Move key to private storage
+                    </Button>
+                  </>
+                ) : (
+                  <p className="text-sm text-slate-600">No AI key is stored in the shared settings.</p>
+                )}
+                <Button variant="outline" onClick={handleSyncKeys} disabled={isSyncing} className="rounded-xl h-11 px-6 font-semibold">
+                  {isSyncing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  Sync keys
+                </Button>
               </CardContent>
             </Card>
 
@@ -516,9 +506,11 @@ export function AdminPanel({ profile }: AdminPanelProps) {
               <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8">
                 <CardTitle className="flex items-center gap-3">
                   <Receipt className="h-6 w-6 text-primary" />
-                  Subscription Requests
+                  Older payment records
                 </CardTitle>
-                <CardDescription>Verify and approve user payment proofs for manual plan upgrades.</CardDescription>
+                <CardDescription>
+                  Plan upgrade requests from before payments moved to {LABS_NAME}. They are kept as they were, for reference only. To change someone's plan, use the Users tab.
+                </CardDescription>
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
@@ -526,62 +518,26 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                     <thead>
                       <tr className="bg-slate-50/30 border-b border-slate-100">
                         <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">User</th>
-                        <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Proof</th>
                         <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Date</th>
                         <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400">Status</th>
-                        <th className="p-6 text-xs font-semibold uppercase tracking-wide text-slate-400 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {payments.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="p-10 text-center text-slate-400">No payment requests found.</td>
+                          <td colSpan={3} className="p-10 text-center text-slate-400">No older payment records.</td>
                         </tr>
                       ) : (
                         payments.map(req => (
-                          <tr key={req.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+                          <tr key={req.id} className="border-b border-slate-50">
                             <td className="p-6">
                               <p className="font-bold">{req.displayName}</p>
                               <p className="text-xs text-slate-500">{req.email}</p>
                             </td>
-                            <td className="p-6">
-                              <a href={req.proofUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-primary font-bold hover:underline">
-                                <ImageIcon className="h-4 w-4" /> View Proof
-                              </a>
-                            </td>
                             <td className="p-6 text-sm text-slate-500">
                               {req.requestedAt?.toDate ? req.requestedAt.toDate().toLocaleString() : new Date(req.requestedAt).toLocaleString()}
                             </td>
-                            <td className="p-6">
-                              <span className={cn(
-                                "px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wide",
-                                req.status === 'approved' ? "bg-green-100 text-green-700" :
-                                req.status === 'rejected' ? "bg-red-100 text-red-700" : "bg-orange-100 text-orange-700"
-                              )}>
-                                {req.status}
-                              </span>
-                            </td>
-                            <td className="p-6 text-right">
-                              {req.status === 'pending' && (
-                                <div className="flex justify-end gap-2">
-                                  <Button 
-                                    size="sm" 
-                                    className="bg-green-600 hover:bg-green-700 rounded-xl"
-                                    onClick={() => handleApprovePayment(req)}
-                                  >
-                                    <Check className="h-4 w-4 mr-1" /> Approve
-                                  </Button>
-                                  <Button 
-                                    size="sm" 
-                                    variant="outline" 
-                                    className="text-red-500 border-red-200 hover:bg-red-50 rounded-xl"
-                                    onClick={() => handleRejectPayment(req.id)}
-                                  >
-                                    <XIcon className="h-4 w-4 mr-1" /> Reject
-                                  </Button>
-                                </div>
-                              )}
-                            </td>
+                            <td className="p-6 text-sm capitalize text-slate-600">{req.status}</td>
                           </tr>
                         ))
                       )}

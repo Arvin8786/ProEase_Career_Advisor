@@ -121,14 +121,13 @@ export interface DocumentRequest {
   userName: string;
   docType: 'resume' | 'cover_letter' | 'tailored_resume' | 'resignation';
   title: string;
-  amount: number; // in RM (e.g. 1.00 each)
-  currency: 'MYR' | 'RM';
   status: 'pending_approval' | 'approved' | 'rejected';
-  paymentStatus: 'unpaid' | 'paid' | 'verified' | 'waived';
-  isBypassed?: boolean;
-  paymentProofRef?: string;
-  paymentReference?: string;
-  paymentProofUrl?: string;
+  /**
+   * Older requests may still hold amount, currency, paymentStatus, isBypassed,
+   * paymentProofRef, paymentReference or paymentProofUrl from before quotes and
+   * payments moved to ProEase Labs. They are left in the database untouched and
+   * are no longer read or written by this app.
+   */
   draftContent: string;
   finalContent?: string;
   params?: any;
@@ -156,23 +155,9 @@ export interface AdminConfig {
     free: { docsPerMonth: number };
     pro: { docsPerMonth: number };
   };
-  documentPricing?: {
-    resume: number;
-    cover_letter: number;
-    tailored_resume?: number;
-    resignation?: number;
-  };
-  paymentInfo?: {
-    duitNowNumber?: string;
-    bankName?: string;
-    accountNumber?: string;
-    accountHolder?: string;
-    qrCodeUrl?: string;
-    instructions?: string;
-  };
   enforceLimitsOnAdmin?: boolean;
-  paymentQrUrl?: string;
-  geminiApiKey?: string;
+  /** ProEase Labs portal address, where quotes, invoices and payments are handled. */
+  labsPortalUrl?: string;
   updatedAt: any;
 }
 

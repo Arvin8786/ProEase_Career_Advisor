@@ -20,7 +20,6 @@ export function formatDateRange(start?: string, end?: string, isCurrent?: boolea
 
 export function generateAtsResume(profile: UserProfile, futureJobTitle?: string): string {
   const name = profile.displayName || 'Career Candidate';
-  const role = futureJobTitle || profile.experience?.[0]?.position || 'Experienced Professional';
   const contactParts: string[] = [];
   if (profile.email) contactParts.push(profile.email);
   if (profile.phone) contactParts.push(profile.phone);
@@ -30,12 +29,13 @@ export function generateAtsResume(profile: UserProfile, futureJobTitle?: string)
 
   const contactLine = contactParts.join(' | ');
 
-  const summary = profile.professionalSummary || 
-    `Results-driven ${role} with a proven record of excellence, strategic execution, and professional leadership. Recognized for delivering measurable outcomes, collaborating across cross-functional teams, and driving operational efficiency in fast-paced environments.`;
+  // Only the user's own summary is used. No invented summary is added.
+  const summary = (profile.professionalSummary || '').trim();
 
   let markdown = `# ${name.toUpperCase()}\n`;
+  if (futureJobTitle) markdown += `${futureJobTitle}\n`;
   if (contactLine) markdown += `${contactLine}\n\n`;
-  markdown += `## PROFESSIONAL SUMMARY\n${summary}\n\n`;
+  if (summary) markdown += `## PROFESSIONAL SUMMARY\n${summary}\n\n`;
 
   // Core Competencies / Skills
   if (profile.skills && profile.skills.length > 0) {
@@ -59,10 +59,6 @@ export function generateAtsResume(profile: UserProfile, futureJobTitle?: string)
           const cleanLine = l.replace(/^[-*•]\s*/, '');
           markdown += `• ${cleanLine}\n`;
         });
-      } else {
-        markdown += `• Spearheaded key initiatives, resulting in enhanced team productivity and streamlined project deliveries.\n`;
-        markdown += `• Partnered with cross-functional stakeholders to implement best practices and industry-standard workflows.\n`;
-        markdown += `• Monitored performance metrics and delivered high-quality results consistently within target deadlines.\n`;
       }
       markdown += `\n`;
     });
@@ -126,7 +122,8 @@ export function generateAtsTailoredResume(
   const contactLine = contactParts.join(' | ');
 
   const companyTarget = targetCompany ? ` at ${targetCompany}` : '';
-  const summary = `Accomplished and results-driven professional dedicated to excelling as ${targetJobTitle}${companyTarget}. Leverages a comprehensive background in project execution, collaborative teamwork, and operational excellence to drive high-impact results aligned with organizational strategic priorities.`;
+  const ownSummary = (profile.professionalSummary || '').trim();
+  const summary = ownSummary || `Accomplished and results-driven professional dedicated to excelling as ${targetJobTitle}${companyTarget}. Leverages a comprehensive background in project execution, collaborative teamwork, and operational excellence to drive high-impact results aligned with organizational strategic priorities.`;
 
   let markdown = `# ${name.toUpperCase()}\n`;
   markdown += `### TARGET POSITION: ${targetJobTitle.toUpperCase()}${targetCompany ? ` — ${targetCompany.toUpperCase()}` : ''}\n`;
@@ -154,10 +151,6 @@ export function generateAtsTailoredResume(
           const cleanLine = l.replace(/^[-*•]\s*/, '');
           markdown += `• ${cleanLine}\n`;
         });
-      } else {
-        markdown += `• Delivered mission-critical objectives, exceeding established KPIs and supporting organizational growth.\n`;
-        markdown += `• Applied modern technical frameworks and analytical rigor to optimize operational throughput.\n`;
-        markdown += `• Mentored junior staff and collaborated across business units to ensure prompt milestone completion.\n`;
       }
       markdown += `\n`;
     });
@@ -345,4 +338,21 @@ Sincerely,
 **${name}**`;
 
   return cleanDocumentAsterisks(markdown);
+}
+
+/**
+ * A plain prompt to show before building a resume when work history is thin.
+ * Returns null when every role has a description. Resumes never fill the gap
+ * with invented bullet points, so this tells the user what to add instead.
+ */
+export function workHistoryPrompt(profile: Pick<UserProfile, 'experience'> | null | undefined): string | null {
+  const roles = profile?.experience || [];
+  if (roles.length === 0) {
+    return 'You haven\'t added any work history yet, so your resume won\'t have an experience section. Add your roles in Profile to include them.';
+  }
+  const missing = roles.filter(r => !(r.description || '').trim()).length;
+  if (missing === 0) return null;
+  return missing === 1
+    ? 'One of your roles has no description, so it will show without bullet points. Add what you did in that role in Profile.'
+    : `${missing} of your roles have no description, so they will show without bullet points. Add what you did in each role in Profile.`;
 }
