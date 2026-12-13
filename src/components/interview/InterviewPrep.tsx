@@ -477,7 +477,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
       <div className="space-y-8 pb-24">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
-            <h1 className="text-4xl font-semibold tracking-tighter bg-gradient-to-br from-slate-900 via-slate-700 to-indigo-900 bg-clip-text text-transparent">
+            <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight bg-gradient-to-br from-slate-900 via-slate-700 to-indigo-900 bg-clip-text text-transparent">
               Interview Prep
             </h1>
             <p className="text-slate-500 text-lg font-medium">Elevate your performance with AI-driven behavioral analysis.</p>
@@ -521,7 +521,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                   <div className="mx-auto bg-primary/10 p-6 rounded-3xl w-fit mb-6 group-hover:bg-primary group-hover:text-white transition-all duration-500 group-hover:rotate-6 border border-primary/20">
                     <Video className="h-10 w-10 text-primary group-hover:text-white" />
                   </div>
-                  <CardTitle className="text-3xl font-semibold tracking-tighter text-slate-900">Live Mock Interview</CardTitle>
+                  <CardTitle className="text-3xl font-semibold tracking-tight text-slate-900">Live Mock Interview</CardTitle>
                   <CardDescription className="text-base max-w-xs mx-auto mt-4 leading-relaxed font-medium text-slate-500">
                     Enter an immersive simulation with a reactive AI avatar that analyzes your performance in real-time.
                   </CardDescription>
@@ -554,7 +554,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                   <div className="mx-auto bg-indigo-50 p-6 rounded-3xl w-fit mb-6 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-500 group-hover:-rotate-6 border border-indigo-200">
                     <BrainCircuit className="h-10 w-10 text-indigo-600 group-hover:text-white" />
                   </div>
-                  <CardTitle className="text-3xl font-semibold tracking-tighter text-slate-900">STAR Question Bank</CardTitle>
+                  <CardTitle className="text-3xl font-semibold tracking-tight text-slate-900">STAR Question Bank</CardTitle>
                   <CardDescription className="text-base max-w-xs mx-auto mt-4 leading-relaxed font-medium text-slate-500">
                     Master common behavioral questions with AI-generated answers grounded in your profile.
                   </CardDescription>
@@ -752,7 +752,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                      <Target className="h-8 w-8 text-primary" />
                   </div>
                   <div>
-                    <CardTitle className="text-4xl font-semibold tracking-tighter">Simulation Retrospective</CardTitle>
+                    <CardTitle className="text-4xl font-semibold tracking-tight">Simulation Retrospective</CardTitle>
                     <CardDescription className="text-lg">AI analysis of your mock interview performance.</CardDescription>
                   </div>
                 </div>
@@ -766,7 +766,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                       <Loader2 className="h-10 w-10 animate-spin text-primary mt-4" />
                     ) : (
                       <div className="relative flex items-center justify-center mt-3">
-                        <span className="text-5xl font-semibold text-indigo-600 tracking-tighter">{interviewScore !== null ? `${interviewScore}%` : '85%'}</span>
+                        <span className="text-5xl font-semibold text-indigo-600 tracking-tight">{interviewScore !== null ? `${interviewScore}%` : '85%'}</span>
                       </div>
                     )}
                     <span className="text-[10px] text-slate-500 font-bold mt-2">Overall Rank</span>
@@ -793,7 +793,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                   </div>
                   <div className="relative group">
                     <div className="absolute -inset-1 bg-gradient-to-r from-primary to-indigo-600 rounded-2xl blur opacity-10 group-hover:opacity-20 transition duration-1000"></div>
-                    <div className="relative p-8 bg-slate-50 rounded-[2.2rem] border border-white shadow-inner min-h-[160px]">
+                    <div className="relative p-8 bg-slate-50 rounded-2xl border border-white shadow-inner min-h-[160px]">
                       {isAnalyzing ? (
                         <div className="space-y-3">
                           <div className="h-4 bg-slate-200 rounded-full w-full animate-pulse" />
@@ -857,7 +857,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
             <Card className="glass-card border-none shadow-xl rounded-2xl overflow-hidden">
               <div className="h-2 bg-primary w-full" />
               <CardHeader className="p-8">
-                <CardTitle className="text-2xl font-semibold tracking-tighter">Manual Question Lab</CardTitle>
+                <CardTitle className="text-2xl font-semibold tracking-tight">Manual Question Lab</CardTitle>
                 <CardDescription>Input any interview question and I'll tailor a STAR answer based on your profile.</CardDescription>
               </CardHeader>
               <CardContent className="p-8 pt-0 flex gap-4">
@@ -916,7 +916,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                         <div className="bg-primary/10 p-3 rounded-2xl">
                           <BrainCircuit className="h-6 w-6 text-primary" />
                         </div>
-                        <CardTitle className="text-3xl font-semibold tracking-tighter">Your Tailored Answer</CardTitle>
+                        <CardTitle className="text-3xl font-semibold tracking-tight">Your Tailored Answer</CardTitle>
                       </div>
                       <p className="text-slate-500 font-medium">Question: {selectedQA === -1 ? customQuestion : starQuestions[selectedQA!]}</p>
                     </CardHeader>

@@ -132,7 +132,7 @@ export function SignatureVault({ profile }: SignatureVaultProps) {
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="font-bold text-slate-900 dark:text-white">Active Primary Signature</h3>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-700 flex items-center gap-1">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-700 flex items-center gap-1">
                     <CheckCircle2 className="h-3 w-3" /> Ready
                   </span>
                 </div>

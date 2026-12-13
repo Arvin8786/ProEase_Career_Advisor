@@ -117,7 +117,7 @@ export function DocumentTransactionModal({
                 : 'Pending Payment'}
             </Badge>
           </div>
-          <DialogTitle className="text-2xl font-black tracking-tight text-foreground">
+          <DialogTitle className="text-2xl font-bold tracking-tight text-foreground">
             Document Fee & Approval
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
@@ -130,7 +130,7 @@ export function DocumentTransactionModal({
           <div className="bg-primary/5 border border-primary/15 rounded-2xl p-4 flex items-center justify-between">
             <div>
               <span className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Amount Due</span>
-              <div className="text-3xl font-black text-foreground">
+              <div className="text-3xl font-bold text-foreground">
                 RM {request.amount.toFixed(2)}
               </div>
             </div>
@@ -257,7 +257,7 @@ export function DocumentTransactionModal({
                 onAdminBypass();
                 onClose();
               }}
-              className="w-full sm:w-auto rounded-xl font-black bg-purple-700 hover:bg-purple-800 text-white shadow-md border border-purple-400/30 text-xs py-2 px-3"
+              className="w-full sm:w-auto rounded-xl font-bold bg-purple-700 hover:bg-purple-800 text-white shadow-md border border-purple-400/30 text-xs py-2 px-3"
             >
               <Zap className="h-3.5 w-3.5 mr-1.5 text-yellow-300" />
               ⚡ Admin Free Bypass (Approve Free)

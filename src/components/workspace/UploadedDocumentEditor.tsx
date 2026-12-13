@@ -278,11 +278,11 @@ function PdfPageViewer({
                   onUpdateElement(el.id, { checkboxState: nextState, content: nextState });
                 }}
               >
-                <div className="w-full h-full bg-white/95 border-2 border-primary shadow-md rounded-md flex items-center justify-center font-black text-slate-900 select-none overflow-hidden box-border">
+                <div className="w-full h-full bg-white/95 border-2 border-primary shadow-md rounded-md flex items-center justify-center font-bold text-slate-900 select-none overflow-hidden box-border">
                   {el.checkboxState === 'cross' ? (
-                    <span className="text-red-600 font-black text-base select-none leading-none flex items-center justify-center">✕</span>
+                    <span className="text-red-600 font-bold text-base select-none leading-none flex items-center justify-center">✕</span>
                   ) : (
-                    <span className="text-emerald-600 font-black text-base select-none leading-none flex items-center justify-center">✓</span>
+                    <span className="text-emerald-600 font-bold text-base select-none leading-none flex items-center justify-center">✓</span>
                   )}
                 </div>
 
@@ -1238,7 +1238,7 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent 
-        className="max-w-[96vw] w-[1380px] h-[95vh] p-0 flex flex-col rounded-[2.5rem] overflow-hidden bg-slate-950 border-slate-800 text-white shadow-2xl"
+        className="max-w-[96vw] w-[1380px] h-[95dvh] max-h-[95dvh] p-0 flex flex-col rounded-2xl overflow-hidden bg-slate-950 border-slate-800 text-white shadow-2xl"
       >
         {/* TOP HEADER BAR */}
         <DialogHeader className="p-4 sm:p-5 bg-slate-900/90 border-b border-white/10 shrink-0 flex flex-row items-center justify-between gap-4">
@@ -1247,7 +1247,7 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
               <PenTool className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <DialogTitle className="text-base sm:text-lg font-black tracking-tight truncate text-white">
+              <DialogTitle className="text-base sm:text-lg font-bold tracking-tight truncate text-white">
                 {docItem.title}
               </DialogTitle>
               <div className="flex items-center gap-2 text-xs text-white/50 font-medium">
@@ -1469,11 +1469,11 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
                                   updateElement(el.id, { checkboxState: nextState, content: nextState });
                                 }}
                               >
-                                <div className="w-full h-full bg-white/95 border-2 border-primary shadow-md rounded-md flex items-center justify-center font-black text-slate-900 select-none overflow-hidden box-border">
+                                <div className="w-full h-full bg-white/95 border-2 border-primary shadow-md rounded-md flex items-center justify-center font-bold text-slate-900 select-none overflow-hidden box-border">
                                   {el.checkboxState === 'cross' ? (
-                                    <span className="text-red-600 font-black text-base select-none leading-none flex items-center justify-center">✕</span>
+                                    <span className="text-red-600 font-bold text-base select-none leading-none flex items-center justify-center">✕</span>
                                   ) : (
-                                    <span className="text-emerald-600 font-black text-base select-none leading-none flex items-center justify-center">✓</span>
+                                    <span className="text-emerald-600 font-bold text-base select-none leading-none flex items-center justify-center">✓</span>
                                   )}
                                 </div>
                               </div>
@@ -1510,7 +1510,7 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
               <div className="p-4 rounded-3xl bg-gradient-to-br from-indigo-950/80 via-slate-900 to-indigo-900/40 border border-indigo-500/30 shadow-xl space-y-3">
                 <div className="flex items-center gap-2 text-indigo-400">
                   <Sparkles className="h-4 w-4" />
-                  <span className="text-xs font-black uppercase tracking-wider">Advanced AI Scanner & Matcher</span>
+                  <span className="text-xs font-bold uppercase tracking-wider">Advanced AI Scanner & Matcher</span>
                 </div>
                 <p className="text-xs text-white/70 leading-relaxed">
                   Automatically capture text, signature lines, and checkboxes across all pages and fill details from your profile without spilling.
@@ -1537,7 +1537,7 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
               {/* QUICK INSERT PROFILE DETAILS PALETTE */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-white/50">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-white/50">
                     Push Details from Profile
                   </h4>
                   <span className="text-[10px] text-white/40 font-mono">1-Click Drop</span>
@@ -1616,7 +1616,7 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
 
               {/* MANUAL TOOLS: TEXT & CHECKBOXES */}
               <div className="space-y-3 pt-2 border-t border-white/10">
-                <h4 className="text-xs font-black uppercase tracking-wider text-white/50">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-white/50">
                   Standard Editing Tools
                 </h4>
 
@@ -1646,7 +1646,7 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
                     className="rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 text-white font-bold text-xs h-10 gap-2"
                     onClick={() => addCheckboxElement('tick', 'Checkbox (Tick)')}
                   >
-                    <span className="text-emerald-400 font-black text-base">✓</span>
+                    <span className="text-emerald-400 font-bold text-base">✓</span>
                     Add Tick Box
                   </Button>
                   <Button
@@ -1654,7 +1654,7 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
                     className="rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 text-white font-bold text-xs h-10 gap-2"
                     onClick={() => addCheckboxElement('cross', 'Checkbox (Cross)')}
                   >
-                    <span className="text-red-400 font-black text-base">✕</span>
+                    <span className="text-red-400 font-bold text-base">✕</span>
                     Add Cross Box
                   </Button>
                 </div>
@@ -1664,7 +1664,7 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
               {selectedElement && (
                 <div className="p-4 rounded-3xl bg-white/5 border border-white/10 space-y-4 animate-fade-in">
                   <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                    <span className="text-xs font-black uppercase tracking-wider text-primary flex items-center gap-1.5">
+                    <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
                       {selectedElement.type === 'text' ? <TypeIcon className="h-3.5 w-3.5" /> : selectedElement.type === 'checkbox' ? <Check className="h-3.5 w-3.5" /> : <PenTool className="h-3.5 w-3.5" />}
                       Editing {selectedElement.label || selectedElement.type} (Page {selectedElement.page || 1})
                     </span>
@@ -1729,7 +1729,7 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
                           className="flex-1 rounded-xl h-9 text-xs font-bold gap-1.5"
                           onClick={() => updateElement(selectedElement.id, { checkboxState: 'tick', content: 'tick' })}
                         >
-                          <span className="text-emerald-400 font-black">✓</span> Tick (✓)
+                          <span className="text-emerald-400 font-bold">✓</span> Tick (✓)
                         </Button>
                         <Button
                           size="sm"
@@ -1737,7 +1737,7 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
                           className="flex-1 rounded-xl h-9 text-xs font-bold gap-1.5"
                           onClick={() => updateElement(selectedElement.id, { checkboxState: 'cross', content: 'cross' })}
                         >
-                          <span className="text-red-400 font-black">✕</span> Cross (✕)
+                          <span className="text-red-400 font-bold">✕</span> Cross (✕)
                         </Button>
                       </div>
                     </div>
@@ -1764,9 +1764,9 @@ Return ONLY a valid JSON array of detected blank spaces to fill:
 
       {/* AI MATCHES REVIEW DIALOG */}
       <Dialog open={showAiMatchesModal} onOpenChange={setShowAiMatchesModal}>
-        <DialogContent className="max-w-2xl bg-slate-950 border-slate-800 text-white rounded-[2rem] p-6 shadow-2xl">
+        <DialogContent className="max-w-2xl bg-slate-950 border-slate-800 text-white rounded-2xl p-6 shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="text-lg font-black flex items-center gap-2">
+            <DialogTitle className="text-lg font-bold flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-indigo-400" />
               Advanced AI Document Scanner Results
             </DialogTitle>

@@ -233,7 +233,7 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-card p-6 rounded-3xl border border-border shadow-sm">
         <div>
           <div className="flex items-center gap-3">
-            <h2 className="text-2xl font-black tracking-tight text-foreground">Doc's Requests & Approvals</h2>
+            <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">Doc's Requests & Approvals</h2>
             {pendingCount > 0 && (
               <Badge className="bg-amber-600 text-white font-bold px-2.5 py-0.5 animate-pulse">
                 {pendingCount} Pending
@@ -516,7 +516,7 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
                         size="sm"
                         disabled={processingId === req.id}
                         onClick={() => handleBypassApprove(req)}
-                        className="rounded-xl h-9 text-xs font-black bg-purple-700 hover:bg-purple-800 text-white shadow-sm border border-purple-500/30"
+                        className="rounded-xl h-9 text-xs font-bold bg-purple-700 hover:bg-purple-800 text-white shadow-sm border border-purple-500/30"
                         title="Admin Free Bypass: Waive charges and unlock document for user immediately"
                       >
                         {processingId === req.id ? (
@@ -580,7 +580,7 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
                 <Badge variant="outline" className="font-mono">{inspectRequest.transactionId}</Badge>
                 <Badge className="font-bold">RM {inspectRequest.amount.toFixed(2)}</Badge>
               </div>
-              <DialogTitle className="text-xl font-black">{inspectRequest.title}</DialogTitle>
+              <DialogTitle className="text-xl font-bold">{inspectRequest.title}</DialogTitle>
               <DialogDescription className="text-xs">
                 Draft content requested by {inspectRequest.userName} ({inspectRequest.userEmail}).
               </DialogDescription>
@@ -630,7 +630,7 @@ export function DocRequestsManager({ adminEmail, adminConfig, onUpdatePricing }:
         <Dialog open={!!rejectingRequest} onOpenChange={() => setRejectingRequest(null)}>
           <DialogContent className="max-w-md rounded-3xl p-6 bg-card border-border">
             <DialogHeader>
-              <DialogTitle className="text-lg font-black text-rose-600">Reject Document Request</DialogTitle>
+              <DialogTitle className="text-lg font-bold text-rose-600">Reject Document Request</DialogTitle>
               <DialogDescription className="text-xs">
                 Provide a reason for rejecting the request for {rejectingRequest.title}.
               </DialogDescription>

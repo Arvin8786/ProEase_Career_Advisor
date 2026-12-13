@@ -27,7 +27,7 @@ export function DeleteConfirmModal({
           <div className="h-12 w-12 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center text-red-600 mb-2">
             <Trash2 className="h-6 w-6" />
           </div>
-          <DialogTitle className="text-xl font-black tracking-tight text-slate-900">
+          <DialogTitle className="text-xl font-bold tracking-tight text-slate-900">
             Delete "{title}"?
           </DialogTitle>
           <p className="text-sm text-slate-500 font-medium leading-relaxed">

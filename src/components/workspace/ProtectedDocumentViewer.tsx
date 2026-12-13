@@ -133,7 +133,7 @@ export function ProtectedDocumentViewer({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-black text-xs uppercase tracking-wider">Preview Locked</span>
+                <span className="font-bold text-xs uppercase tracking-wider">Preview Locked</span>
                 {request && (
                   <Badge variant="outline" className="text-[10px] font-mono border-amber-500/30 text-amber-700 dark:text-amber-300">
                     {request.transactionId}
@@ -156,7 +156,7 @@ export function ProtectedDocumentViewer({
               <Button
                 size="sm"
                 onClick={onAdminBypass}
-                className="rounded-xl h-8 text-xs font-black bg-purple-700 hover:bg-purple-800 text-white shadow-sm border border-purple-400/30"
+                className="rounded-xl h-8 text-xs font-bold bg-purple-700 hover:bg-purple-800 text-white shadow-sm border border-purple-400/30"
               >
                 <Zap className="h-3.5 w-3.5 mr-1 text-yellow-300" />
                 ⚡ Free Bypass
@@ -191,7 +191,7 @@ export function ProtectedDocumentViewer({
         {effectiveLocked && (
           <div className="absolute inset-0 pointer-events-none z-20 flex flex-col justify-around items-center overflow-hidden opacity-15 select-none rotate-[-25deg] scale-125">
             {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="text-slate-900 dark:text-white font-black text-sm tracking-[0.25em] uppercase whitespace-nowrap">
+              <div key={i} className="text-slate-900 dark:text-white font-bold text-sm tracking-[0.25em] uppercase whitespace-nowrap">
                 DOCUMENT DRAFT PREVIEW • PENDING APPROVAL (RM {request?.amount || 1}.00) • {request?.transactionId || 'PREVIEW'}
               </div>
             ))}
@@ -215,7 +215,7 @@ export function ProtectedDocumentViewer({
               <div className="h-12 w-12 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 mx-auto flex items-center justify-center mb-3">
                 <Lock className="h-6 w-6" />
               </div>
-              <h3 className="font-black text-lg text-foreground tracking-tight">
+              <h3 className="font-bold text-lg text-foreground tracking-tight">
                 Document Draft Generated
               </h3>
               <p className="text-xs text-muted-foreground mt-1 mb-4 leading-relaxed">
@@ -234,7 +234,7 @@ export function ProtectedDocumentViewer({
                 {isAdmin && request?.status !== 'approved' && onAdminBypass && (
                   <Button
                     onClick={onAdminBypass}
-                    className="w-full rounded-xl font-black h-10 bg-purple-700 hover:bg-purple-800 text-white shadow-lg border border-purple-400/30 mb-2"
+                    className="w-full rounded-xl font-bold h-10 bg-purple-700 hover:bg-purple-800 text-white shadow-lg border border-purple-400/30 mb-2"
                   >
                     <Zap className="h-4 w-4 mr-2 text-yellow-300" />
                     ⚡ Admin Free Bypass (Unlock Immediately)
@@ -268,11 +268,11 @@ export function ProtectedDocumentViewer({
   if (isOpen !== undefined) {
     return (
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose?.()}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0 rounded-[2rem] border-none shadow-2xl">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0 rounded-2xl border-none shadow-2xl">
           <DialogHeader className="p-6 pb-2 border-b border-border/50">
             <div className="flex items-center justify-between">
               <div>
-                <DialogTitle className="text-xl font-heading font-black tracking-tight flex items-center gap-2">
+                <DialogTitle className="text-xl font-heading font-bold tracking-tight flex items-center gap-2">
                   <ShieldAlert className="h-5 w-5 text-amber-500" />
                   {title || request?.title || 'Protected Document Draft'}
                 </DialogTitle>

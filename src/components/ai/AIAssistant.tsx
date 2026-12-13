@@ -516,7 +516,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
   const handleSend = () => sendMessageText(input);
 
   return (
-    <div className="fixed bottom-6 right-6 z-[100] font-sans">
+    <div className="no-print fixed bottom-4 right-4 z-[100] font-sans sm:bottom-6 sm:right-6">
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -525,25 +525,25 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
             exit={{ opacity: 0, y: 32, scale: 0.96 }}
             transition={{ type: "spring", damping: 26, stiffness: 300 }}
             className={cn(
-              "mb-4 flex flex-col shadow-[0_32px_90px_-20px_rgba(15,23,42,0.35)] bg-white rounded-[2.25rem] overflow-hidden border border-slate-200 transition-all duration-200",
+              "mb-4 flex flex-col shadow-[0_32px_90px_-20px_rgba(15,23,42,0.35)] bg-white rounded-2xl overflow-hidden border border-slate-200 transition-all duration-200",
               isExpanded
                 ? "w-[min(680px,calc(100vw-2rem))]"
                 : "w-[min(450px,calc(100vw-2rem))]",
-              isMinimized ? "h-20" : "h-[min(680px,calc(100vh-6rem))]"
+              isMinimized ? "h-20" : "h-[min(680px,calc(100dvh-6rem))]"
             )}
           >
             {/* Header */}
-            <div className="bg-slate-950 px-5 py-4 flex items-center justify-between shrink-0">
+            <div className="brand-surface px-5 py-4 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="relative shrink-0">
-                  <div className="bg-gradient-to-tr from-primary to-indigo-600 p-2.5 rounded-2xl shadow-lg shadow-primary/25">
-                    <Bot className="h-5 w-5 text-white" />
+                  <div className="bg-brass-300/15 ring-1 ring-brass-300/40 p-2.5 rounded-xl">
+                    <Bot className="h-5 w-5 text-brass-200" />
                   </div>
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-white text-sm font-semibold tracking-tight flex items-center gap-2 truncate">
-                    Gemini Assistant
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/20">
+                    Career Advisor AI
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brass-300/15 text-brass-100 border border-brass-300/30">
                       {activeRole.name}
                     </span>
                   </h3>
@@ -905,14 +905,14 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
         <motion.div layoutId="fab" className="relative">
           <Button
             size="lg"
-            className="h-14 px-5 rounded-full shadow-[0_20px_50px_-10px_rgba(37,99,235,0.45)] bg-gradient-to-tr from-primary to-indigo-600 border border-white/20 hover:scale-105 transition-transform duration-300 flex items-center gap-2.5 text-white font-bold"
+            className="h-12 px-4 sm:h-14 sm:px-5 rounded-full shadow-[0_18px_40px_-12px_rgba(8,34,29,0.55)] bg-evergreen-800 hover:bg-evergreen-700 border border-brass-300/30 transition-colors duration-200 flex items-center gap-2.5 text-white font-semibold"
             onClick={() => {
               setIsOpen(true);
               setIsMinimized(false);
             }}
           >
-            <MessageSquare className="h-5 w-5 text-white" />
-            <span className="text-sm">AI Chat</span>
+            <MessageSquare className="h-5 w-5 text-brass-200" />
+            <span className="text-sm">Ask the advisor</span>
           </Button>
           <div className="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>

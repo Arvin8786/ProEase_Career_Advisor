@@ -7,6 +7,17 @@ import { cleanDocumentAsterisks } from './limits';
  * ATS-compliant Markdown structure, even if external AI models hit rate limits or quotas.
  */
 
+/**
+ * Formats a date range for a resume line. Missing dates are left out rather
+ * than invented, so a resume never shows years the person did not enter.
+ */
+export function formatDateRange(start?: string, end?: string, isCurrent?: boolean): string {
+  const from = (start || '').trim();
+  const to = isCurrent ? 'Present' : (end || '').trim();
+  if (from && to) return `${from} - ${to}`;
+  return from || to;
+}
+
 export function generateAtsResume(profile: UserProfile, futureJobTitle?: string): string {
   const name = profile.displayName || 'Career Candidate';
   const role = futureJobTitle || profile.experience?.[0]?.position || 'Experienced Professional';
@@ -36,9 +47,10 @@ export function generateAtsResume(profile: UserProfile, futureJobTitle?: string)
   if (profile.experience && profile.experience.length > 0) {
     markdown += `## PROFESSIONAL EXPERIENCE\n\n`;
     profile.experience.forEach(exp => {
-      const dates = `${exp.startDate || '2022'} - ${exp.isCurrent ? 'Present' : (exp.endDate || '2024')}`;
-      markdown += `### ${exp.position || 'Professional'} | ${exp.company || 'Organization'}\n`;
-      markdown += `*${dates}${exp.location ? ` | ${exp.location}` : ''}*\n\n`;
+      const dates = formatDateRange(exp.startDate, exp.endDate, exp.isCurrent);
+      markdown += `### ${[exp.position, exp.company].filter(Boolean).join(' | ') || 'Experience'}\n`;
+      const meta = [dates, exp.location].filter(Boolean).join(' | ');
+      markdown += meta ? `*${meta}*\n\n` : `\n`;
 
       if (exp.description) {
         // Split description by newlines or bullets
@@ -60,9 +72,10 @@ export function generateAtsResume(profile: UserProfile, futureJobTitle?: string)
   if (profile.education && profile.education.length > 0) {
     markdown += `## EDUCATION\n\n`;
     profile.education.forEach(edu => {
-      const dates = `${edu.startDate || '2018'} - ${edu.isCurrent ? 'Present' : (edu.endDate || '2022')}`;
-      markdown += `### ${edu.degree || 'Degree'} in ${edu.field || 'Field of Study'}\n`;
-      markdown += `${edu.school || 'University'} | *${dates}*\n\n`;
+      const dates = formatDateRange(edu.startDate, edu.endDate, edu.isCurrent);
+      markdown += `### ${[edu.degree, edu.field].filter(Boolean).join(' in ') || edu.school || 'Education'}\n`;
+      const eduMeta = [edu.school, dates ? `*${dates}*` : ''].filter(Boolean).join(' | ');
+      markdown += eduMeta ? `${eduMeta}\n\n` : `\n`;
     });
   }
 
@@ -130,9 +143,10 @@ export function generateAtsTailoredResume(
   if (profile.experience && profile.experience.length > 0) {
     markdown += `## RELEVANT PROFESSIONAL EXPERIENCE\n\n`;
     profile.experience.forEach(exp => {
-      const dates = `${exp.startDate || '2022'} - ${exp.isCurrent ? 'Present' : (exp.endDate || '2024')}`;
-      markdown += `### ${exp.position || 'Professional'} | ${exp.company || 'Organization'}\n`;
-      markdown += `*${dates}${exp.location ? ` | ${exp.location}` : ''}*\n\n`;
+      const dates = formatDateRange(exp.startDate, exp.endDate, exp.isCurrent);
+      markdown += `### ${[exp.position, exp.company].filter(Boolean).join(' | ') || 'Experience'}\n`;
+      const meta = [dates, exp.location].filter(Boolean).join(' | ');
+      markdown += meta ? `*${meta}*\n\n` : `\n`;
 
       if (exp.description) {
         const lines = exp.description.split('\n').map(l => l.trim()).filter(Boolean);
@@ -153,9 +167,10 @@ export function generateAtsTailoredResume(
   if (profile.education && profile.education.length > 0) {
     markdown += `## EDUCATION\n\n`;
     profile.education.forEach(edu => {
-      const dates = `${edu.startDate || '2018'} - ${edu.isCurrent ? 'Present' : (edu.endDate || '2022')}`;
-      markdown += `### ${edu.degree || 'Degree'} in ${edu.field || 'Field of Study'}\n`;
-      markdown += `${edu.school || 'University'} | *${dates}*\n\n`;
+      const dates = formatDateRange(edu.startDate, edu.endDate, edu.isCurrent);
+      markdown += `### ${[edu.degree, edu.field].filter(Boolean).join(' in ') || edu.school || 'Education'}\n`;
+      const eduMeta = [edu.school, dates ? `*${dates}*` : ''].filter(Boolean).join(' | ');
+      markdown += eduMeta ? `${eduMeta}\n\n` : `\n`;
     });
   }
 
@@ -182,6 +197,31 @@ export function generateAtsTailoredResume(
   return cleanDocumentAsterisks(markdown);
 }
 
+const NUMBER_WORDS: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+};
+
+/**
+ * Converts a notice period such as "2 weeks", "1 month", "17 days" or "30" to
+ * a number of days. Unknown text falls back to 30 days. The whole number is
+ * read, so "17 days" is 17 (not 7) and "12 months" is 360 (not 60).
+ */
+export function noticePeriodToDays(noticePeriodStr: string = '1 month'): number {
+  const lower = (noticePeriodStr || '').toLowerCase().trim();
+  if (/^\d+$/.test(lower)) return Math.max(0, parseInt(lower, 10));
+  const normalised = lower.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g, w => String(NUMBER_WORDS[w]));
+  const match = normalised.match(/(\d+)\s*(day|week|month)/);
+  if (match) {
+    const num = parseInt(match[1], 10);
+    if (match[2] === 'day') return num;
+    if (match[2] === 'week') return num * 7;
+    return num * 30;
+  }
+  if (/\bweek\b/.test(normalised)) return 7;
+  if (/\bmonth\b/.test(normalised)) return 30;
+  return 30;
+}
+
 export function calculateLastWorkingDay(startDateStr?: string, noticePeriodStr: string = '1 month'): { formattedDate: string; lastWorkingDay: string; daysCount: number } {
   let baseDate = new Date();
   if (startDateStr && startDateStr.trim()) {
@@ -200,29 +240,9 @@ export function calculateLastWorkingDay(startDateStr?: string, noticePeriodStr: 
 
   const formattedDate = baseDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
-  const lower = (noticePeriodStr || '').toLowerCase();
-  let daysToAdd = 30; // default 30 days
-  if (lower.includes('7 day') || lower.includes('1 week') || lower.includes('7 days') || lower === '7') {
-    daysToAdd = 7;
-  } else if (lower.includes('14 day') || lower.includes('2 week') || lower.includes('14 days') || lower === '14') {
-    daysToAdd = 14;
-  } else if (lower.includes('1 month') || lower.includes('30 day') || lower.includes('30 days') || lower === '30') {
-    daysToAdd = 30;
-  } else if (lower.includes('2 month') || lower.includes('60 day') || lower.includes('60 days') || lower === '60') {
-    daysToAdd = 60;
-  } else if (lower.includes('3 month') || lower.includes('90 day') || lower.includes('90 days') || lower === '90') {
-    daysToAdd = 90;
-  } else {
-    const match = lower.match(/(\d+)\s*(day|week|month)/);
-    if (match) {
-      const num = parseInt(match[1], 10);
-      if (match[2].startsWith('day')) daysToAdd = num;
-      else if (match[2].startsWith('week')) daysToAdd = num * 7;
-      else if (match[2].startsWith('month')) daysToAdd = num * 30;
-    }
-  }
-
-  const lastDay = new Date(baseDate.getTime() + daysToAdd * 24 * 60 * 60 * 1000);
+  const daysToAdd = noticePeriodToDays(noticePeriodStr);
+  // Calendar arithmetic keeps the date right across daylight-saving changes.
+  const lastDay = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + daysToAdd);
   const lastWorkingDay = lastDay.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
   return { formattedDate, lastWorkingDay, daysCount: daysToAdd };

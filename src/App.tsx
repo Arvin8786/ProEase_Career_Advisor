@@ -26,6 +26,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './com
 import { LogIn, Loader2, PenTool, AlertCircle, ShieldCheck, Share2, CheckCircle2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from './lib/utils';
+import { AppFooter, CareerAdvisorLogo, ProEaseLabsMark } from './components/brand/ProEaseLabsMark';
+import { GateScreen } from './components/common/GateScreen';
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -283,8 +285,10 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div role="status" aria-live="polite" className="flex min-h-dvh w-full flex-col items-center justify-center gap-5 bg-background">
+        <CareerAdvisorLogo className="h-12 w-12" />
+        <Loader2 className="h-5 w-5 animate-spin text-evergreen-600" />
+        <span className="sr-only">Loading your workspace</span>
       </div>
     );
   }
@@ -310,12 +314,16 @@ export default function App() {
 
   if (initializationError) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-        <div className="max-w-md space-y-4 text-center">
-          <h1 className="text-2xl font-bold">Unable to load your account</h1>
-          <p role="alert">{initializationError}</p>
-          <Button onClick={() => window.location.reload()}>Try again</Button>
-          <Button variant="outline" onClick={logout}>Sign out</Button>
+      <main className="flex min-h-dvh items-center justify-center bg-background p-4">
+        <div className="w-full max-w-md space-y-5 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-card">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600"><AlertCircle className="h-6 w-6" /></span>
+          <h1 className="font-display text-2xl text-slate-900">Unable to load your account</h1>
+          <p role="alert" className="text-sm leading-relaxed text-slate-600">{initializationError}</p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <Button className="h-10 px-5" onClick={() => window.location.reload()}>Try again</Button>
+            <Button className="h-10 px-5" variant="outline" onClick={logout}>Sign out</Button>
+          </div>
+          <ProEaseLabsMark compact className="pt-2" />
         </div>
       </main>
     );
@@ -323,31 +331,23 @@ export default function App() {
 
   if (isRemix) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-slate-900 p-4 text-white">
-        <div className="max-w-md w-full text-center space-y-8">
-          <div className="bg-red-500/10 p-10 rounded-[3rem] inline-block border-2 border-red-500/20 shadow-2xl shadow-red-500/10">
-            <AlertCircle className="h-16 w-16 text-red-500" />
-          </div>
-          <div className="space-y-4">
-            <h1 className="text-4xl font-black tracking-tighter">Unauthorized Remix</h1>
-            <p className="text-slate-400 font-medium text-lg leading-relaxed">
-              This application instance is unauthorized. The owner has strictly prohibited remixing or creating similar versions of this workspace.
-            </p>
-            <p className="text-sm font-bold text-slate-500 uppercase tracking-widest pt-4">
-              Access is restricted to the original deployment.
-            </p>
-          </div>
-          <div className="pt-8">
-            <Button 
-              variant="outline" 
-              onClick={() => window.location.href = 'https://ais-pre-sxtb2z2d7q326b3mv3hns7-795029610763.asia-southeast1.run.app'}
-              className="h-14 px-10 rounded-2xl border-white/10 bg-white/5 font-black uppercase tracking-widest text-xs hover:bg-white hover:text-slate-900 transition-all"
-            >
-              Go to Original App
-            </Button>
-          </div>
-        </div>
-      </div>
+      <GateScreen
+        icon={AlertCircle}
+        tone="danger"
+        eyebrow="Unauthorized copy"
+        title="This copy isn't authorized"
+        actions={
+          <Button
+            variant="outline"
+            onClick={() => window.location.href = 'https://ais-pre-sxtb2z2d7q326b3mv3hns7-795029610763.asia-southeast1.run.app'}
+            className="h-11 rounded-lg font-semibold"
+          >
+            Go to the official app
+          </Button>
+        }
+      >
+        ProEase Career Advisor only runs from its official address. Copies and remixes of this workspace are not permitted.
+      </GateScreen>
     );
   }
 
@@ -391,61 +391,36 @@ export default function App() {
     };
 
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-slate-50 p-4">
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="max-w-md w-full text-center space-y-8"
-        >
-          <div className="bg-green-50 p-10 rounded-[3rem] inline-block border-2 border-green-100 shadow-xl shadow-green-100/30">
-            <CheckCircle2 className="h-16 w-16 text-green-500" />
-          </div>
-          <div className="space-y-3">
-            <h1 className="text-3xl font-black tracking-tight text-slate-900">Welcome to ProEase</h1>
-            <p className="text-slate-500 font-medium text-lg leading-relaxed px-4">
-              Your account has been approved! Ready to start your professional journey?
-            </p>
-          </div>
-          <div className="pt-6">
-            <Button 
-              onClick={handleStartTrial}
-              className="h-16 px-12 rounded-2xl font-black uppercase tracking-widest text-sm shadow-2xl shadow-green-200 w-full"
-            >
-              Start My Free Trial
-            </Button>
-          </div>
-        </motion.div>
-      </div>
+      <GateScreen
+        icon={CheckCircle2}
+        eyebrow="Access approved"
+        title="Welcome to ProEase"
+        actions={
+          <Button onClick={handleStartTrial} className="h-12 rounded-lg text-sm font-semibold">
+            Start my free trial
+          </Button>
+        }
+      >
+        Your account has been approved. Start your free trial to open your career workspace.
+      </GateScreen>
     );
   }
 
   if (isBlocked) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-slate-950 p-4">
-        <div className="max-w-md w-full text-center space-y-8 animate-in fade-in zoom-in duration-500">
-          <div className="bg-red-500/20 p-10 rounded-[3rem] inline-block border-2 border-red-500/30 shadow-2xl shadow-red-500/20">
-            <AlertCircle className="h-16 w-16 text-red-500" />
-          </div>
-          <div className="space-y-4">
-            <h1 className="text-4xl font-black tracking-tighter text-white">Access Terminated</h1>
-            <p className="text-slate-400 font-medium text-lg leading-relaxed">
-              Your account (<span className="text-red-400 font-bold">{user.email}</span>) has been strictly blocked by the system administrator. 
-            </p>
-            <p className="text-sm font-bold text-slate-500 uppercase tracking-widest pt-4">
-              All functionality is permanently restricted.
-            </p>
-          </div>
-          <div className="pt-8">
-            <Button 
-              variant="outline" 
-              onClick={logout} 
-              className="h-14 px-10 rounded-2xl border-white/10 bg-white/5 font-black uppercase tracking-widest text-xs text-white hover:bg-white hover:text-slate-900 transition-all"
-            >
-              Back to Terminal
-            </Button>
-          </div>
-        </div>
-      </div>
+      <GateScreen
+        icon={AlertCircle}
+        tone="danger"
+        eyebrow="Account blocked"
+        title="Access is turned off"
+        actions={
+          <Button variant="outline" onClick={logout} className="h-11 rounded-lg font-semibold">
+            Sign out
+          </Button>
+        }
+      >
+        The administrator has blocked the account <span className="font-semibold text-slate-900 break-all">{user.email}</span>. Contact them if you think this is a mistake.
+      </GateScreen>
     );
   }
 
@@ -466,41 +441,27 @@ export default function App() {
     };
 
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-white p-4">
-        <div className="max-w-md w-full text-center space-y-8">
-          <div className="bg-indigo-50 p-10 rounded-[3rem] inline-block border-2 border-indigo-100 shadow-xl shadow-indigo-100/50">
-            <ShieldCheck className="h-16 w-16 text-indigo-500" />
-          </div>
-          <div className="space-y-3">
-            <h1 className="text-3xl font-black tracking-tight text-slate-900">Access Required</h1>
-            <p className="text-slate-500 font-medium text-lg leading-relaxed px-4">
-              {hasRequested 
-                ? "Your access request has been submitted. The administrator will review your application shortly."
-                : `This environment is restricted. Request access for your account (${user.email}) to continue.`}
-            </p>
-          </div>
-          <div className="pt-6 flex flex-col gap-3">
+      <GateScreen
+        icon={ShieldCheck}
+        eyebrow={hasRequested ? 'Request sent' : 'Invitation only'}
+        title={hasRequested ? 'Your request is with us' : 'Request access'}
+        actions={
+          <>
             {!hasRequested && (
-              <Button 
-                onClick={handleRequestAccess}
-                className="h-14 px-10 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl shadow-indigo-200"
-              >
-                Request Access Approval
+              <Button onClick={handleRequestAccess} className="h-12 rounded-lg text-sm font-semibold">
+                Request access
               </Button>
             )}
-            <Button 
-              variant="outline" 
-              onClick={logout} 
-              className="h-14 px-10 rounded-2xl border-slate-200 font-black uppercase tracking-widest text-xs hover:bg-slate-50"
-            >
-              Back to Login
+            <Button variant="outline" onClick={logout} className="h-11 rounded-lg font-semibold">
+              {hasRequested ? 'Sign out' : 'Use another account'}
             </Button>
-          </div>
-          <p className="text-[9px] font-bold text-slate-300 uppercase tracking-[0.3em] pt-10">
-            SECURITY SYSTEM ACTIVE • VERSION 3.5.2
-          </p>
-        </div>
-      </div>
+          </>
+        }
+      >
+        {hasRequested
+          ? 'The administrator will review your request. You can sign in again once it is approved.'
+          : <>This workspace is open to invited members. Request access for <span className="font-semibold text-slate-900 break-all">{user.email}</span> to continue.</>}
+      </GateScreen>
     );
   }
 
@@ -540,6 +501,8 @@ export default function App() {
           </motion.div>
         </AnimatePresence>
       </main>
+
+      <AppFooter />
 
       <AIAssistant profile={profile} activeTab={activeTab} setActiveTab={setActiveTab} />
       

@@ -750,7 +750,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-slate-100">
         <div className="space-y-1">
-          <h1 className="text-4xl font-semibold tracking-tight text-slate-900 leading-[1.1]">Career Vault</h1>
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900 leading-[1.1]">Career Vault</h1>
           <p className="text-lg text-muted-foreground font-medium">Manage your professional identity and let AI craft your story.</p>
         </div>
         <Button onClick={handleGenerateSummary} disabled={isGeneratingSummary} size="lg" className="h-14 px-8 rounded-2xl shadow-xl shadow-primary/20 shrink-0 bg-primary hover:bg-primary/90 text-white font-bold">
@@ -1056,7 +1056,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
               <section className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-2xl font-semibold flex items-center gap-3 text-slate-900">
+                    <h2 className="font-display text-2xl font-semibold flex items-center gap-3 text-slate-900">
                       <Briefcase className="h-7 w-7 text-primary" />
                       Work Experience
                     </h2>
@@ -1318,7 +1318,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
               <section className="space-y-4 pt-10 border-t border-slate-100">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-2xl font-semibold flex items-center gap-3">
+                    <h2 className="font-display text-2xl font-semibold flex items-center gap-3">
                       <GraduationCap className="h-7 w-7 text-primary" />
                       Education
                     </h2>
@@ -1687,7 +1687,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
               <section className="space-y-4 pt-10 border-t border-slate-100">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-2xl font-semibold flex items-center gap-3">
+                    <h2 className="font-display text-2xl font-semibold flex items-center gap-3">
                       <Globe className="h-7 w-7 text-primary" />
                       Languages
                     </h2>
@@ -1995,7 +1995,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
       <Dialog open={deleteConfirm !== null} onOpenChange={() => setDeleteConfirm(null)}>
         <DialogContent className="rounded-2xl max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-semibold tracking-tighter">Are you sure?</DialogTitle>
+            <DialogTitle className="text-2xl font-semibold tracking-tight">Are you sure?</DialogTitle>
             <DialogDescription className="font-medium text-slate-500">
               This action cannot be undone. This record will be permanently removed from your profile.
             </DialogDescription>

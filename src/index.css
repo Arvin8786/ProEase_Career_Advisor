@@ -1,12 +1,97 @@
-@import '@fontsource-variable/inter';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/playfair-display';
 @import '@fontsource-variable/jetbrains-mono';
 @import "tailwindcss";
+@import "tw-animate-css";
 
+/*
+ * ProEase Career Advisor design system, "Evergreen & Brass".
+ * Evergreen carries the brand and every primary action, brass marks
+ * highlights and achievements, and a warm, faintly green ink replaces cool
+ * slate. The legacy indigo, violet/purple and slate utility names used across
+ * the app are remapped here, so every screen picks up the new look without
+ * rewriting thousands of class names.
+ */
 @theme {
-  --font-sans: 'Inter Variable', system-ui, sans-serif;
-  --font-heading: 'Inter Variable', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', monospace;
-  
+  --font-sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Playfair Display Variable', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  /* Evergreen: brand and primary actions (replaces indigo). */
+  --color-indigo-50: #eef7f4;
+  --color-indigo-100: #d6ece5;
+  --color-indigo-200: #acd8cb;
+  --color-indigo-300: #7bbfac;
+  --color-indigo-400: #4ca38d;
+  --color-indigo-500: #2b8770;
+  --color-indigo-600: #1d6d5b;
+  --color-indigo-700: #18584a;
+  --color-indigo-800: #15473d;
+  --color-indigo-900: #123b33;
+  --color-indigo-950: #08221d;
+  --color-evergreen-50: #eef7f4;
+  --color-evergreen-100: #d6ece5;
+  --color-evergreen-200: #acd8cb;
+  --color-evergreen-300: #7bbfac;
+  --color-evergreen-400: #4ca38d;
+  --color-evergreen-500: #2b8770;
+  --color-evergreen-600: #1d6d5b;
+  --color-evergreen-700: #18584a;
+  --color-evergreen-800: #15473d;
+  --color-evergreen-900: #123b33;
+  --color-evergreen-950: #08221d;
+
+  /* Brass: highlights, marks of quality and achievement. */
+  --color-brass-50: #fbf7ee;
+  --color-brass-100: #f5ead2;
+  --color-brass-200: #ead3a2;
+  --color-brass-300: #ddb76e;
+  --color-brass-400: #d09f48;
+  --color-brass-500: #b9852f;
+  --color-brass-600: #9a6a25;
+  --color-brass-700: #7b5221;
+  --color-brass-800: #654320;
+  --color-brass-900: #55391e;
+  --color-brass-950: #301d0e;
+
+  /* Plum: secondary category colour (replaces violet and purple). */
+  --color-violet-50: #f8f3f7;
+  --color-violet-100: #f0e4ee;
+  --color-violet-200: #e0c8dc;
+  --color-violet-300: #c9a2c3;
+  --color-violet-400: #ad78a5;
+  --color-violet-500: #925a8a;
+  --color-violet-600: #7a4672;
+  --color-violet-700: #64395e;
+  --color-violet-800: #53314e;
+  --color-violet-900: #462b43;
+  --color-violet-950: #2a1527;
+  --color-purple-50: #f8f3f7;
+  --color-purple-100: #f0e4ee;
+  --color-purple-200: #e0c8dc;
+  --color-purple-300: #c9a2c3;
+  --color-purple-400: #ad78a5;
+  --color-purple-500: #925a8a;
+  --color-purple-600: #7a4672;
+  --color-purple-700: #64395e;
+  --color-purple-800: #53314e;
+  --color-purple-900: #462b43;
+  --color-purple-950: #2a1527;
+
+  /* Ink: warm neutrals with a hint of green (replaces slate). */
+  --color-slate-50: #f7f8f6;
+  --color-slate-100: #eef1ed;
+  --color-slate-200: #e0e5df;
+  --color-slate-300: #c8cfc7;
+  --color-slate-400: #99a399;
+  --color-slate-500: #6c766d;
+  --color-slate-600: #535c54;
+  --color-slate-700: #3e4640;
+  --color-slate-800: #29302b;
+  --color-slate-900: #1a201c;
+  --color-slate-950: #0e1310;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -26,7 +111,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -34,83 +119,107 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  --shadow-card: 0 1px 2px rgb(14 19 16 / 0.04), 0 4px 16px -6px rgb(14 19 16 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(14 19 16 / 0.05), 0 16px 32px -12px rgb(8 34 29 / 0.18);
 }
 
 @layer utilities {
+  /* Kept for existing screens: now calm, solid surfaces instead of glass. */
   .liquid-glass {
-    @apply bg-white/40 backdrop-blur-3xl border border-white/60 shadow-[0_8px_32px_0_rgba(0,0,0,0.06)];
+    @apply border border-slate-200 bg-white/95 shadow-card backdrop-blur-sm;
   }
 
   .liquid-glass-dark {
-    @apply bg-slate-900/10 backdrop-blur-3xl border border-white/20 shadow-[0_12px_40px_0_rgba(0,0,0,0.1)];
+    @apply border border-white/10 bg-evergreen-950/80 shadow-lift backdrop-blur-sm;
   }
 
   .glass-card {
-    @apply bg-white/40 backdrop-blur-3xl border border-white/60 shadow-[0_8px_32px_0_rgba(0,0,0,0.06)] rounded-[2.5rem] transition-all duration-500 hover:shadow-[0_12px_40px_0_rgba(0,0,0,0.1)] hover:bg-white/50 hover:-translate-y-1;
+    @apply rounded-2xl border border-slate-200 bg-white shadow-card transition-shadow duration-300 hover:shadow-lift;
   }
 
   .luxury-gradient {
-    background: linear-gradient(135deg, #4f46e5, #7c3aed, #4f46e5);
-    background-size: 200% auto;
+    background: linear-gradient(135deg, var(--color-evergreen-700), var(--color-evergreen-900) 60%, var(--color-evergreen-950));
+    background-size: 100% auto;
+  }
+
+  /* Editorial serif for page titles. Opt-in, so generated resumes and
+     documents keep their own typography. */
+  .font-display {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .brand-surface {
+    background-color: var(--color-evergreen-950);
+    background-image:
+      radial-gradient(circle at 85% 0%, rgb(208 159 72 / 0.18), transparent 42%),
+      radial-gradient(circle at 0% 100%, rgb(43 135 112 / 0.35), transparent 48%);
+  }
+
+  .brass-rule {
+    background: linear-gradient(90deg, var(--color-brass-400), var(--color-brass-200));
   }
 }
 
 :root {
   color-scheme: light;
-  --background: #f6f8fc;
-  --foreground: #172033;
+  --background: #f7f8f6;
+  --foreground: #1a201c;
   --card: #ffffff;
-  --card-foreground: #172033;
+  --card-foreground: #1a201c;
   --popover: #ffffff;
-  --popover-foreground: #172033;
-  --primary: #4f46e5;
+  --popover-foreground: #1a201c;
+  --primary: #1d6d5b;
   --primary-foreground: #ffffff;
-  --secondary: #eef2ff;
-  --secondary-foreground: #3730a3;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #eef2ff;
-  --accent-foreground: #4338ca;
-  --destructive: #dc2626;
+  --secondary: #eef7f4;
+  --secondary-foreground: #15473d;
+  --muted: #eef1ed;
+  --muted-foreground: #6c766d;
+  --accent: #eef7f4;
+  --accent-foreground: #18584a;
+  --destructive: #c53030;
   --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #6366f1;
-  --radius: 0.625rem;
-  --chart-1: #4f46e5;
-  --chart-2: #0d9488;
-  --chart-3: #0284c7;
-  --chart-4: #8b5cf6;
-  --chart-5: #64748b;
+  --border: #e0e5df;
+  --input: #d5dbd4;
+  --ring: #2b8770;
+  --radius: 0.5rem;
+  --chart-1: #1d6d5b;
+  --chart-2: #b9852f;
+  --chart-3: #2b8770;
+  --chart-4: #7a4672;
+  --chart-5: #6c766d;
   --sidebar: #ffffff;
-  --sidebar-foreground: #475569;
-  --sidebar-primary: #4f46e5;
+  --sidebar-foreground: #3e4640;
+  --sidebar-primary: #1d6d5b;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eef2ff;
-  --sidebar-accent-foreground: #4338ca;
-  --sidebar-border: #e2e8f0;
-  --sidebar-ring: #6366f1;
+  --sidebar-accent: #eef7f4;
+  --sidebar-accent-foreground: #18584a;
+  --sidebar-border: #e0e5df;
+  --sidebar-ring: #2b8770;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #0f172a;
-  --foreground: #e2e8f0;
-  --card: #172033;
-  --card-foreground: #e2e8f0;
-  --popover: #172033;
-  --popover-foreground: #e2e8f0;
-  --primary: #a5b4fc;
-  --primary-foreground: #1e1b4b;
-  --secondary: #252c47;
-  --secondary-foreground: #c7d2fe;
-  --muted: #1e293b;
-  --muted-foreground: #94a3b8;
-  --accent: #252c47;
-  --accent-foreground: #c7d2fe;
-  --border: #334155;
-  --input: #334155;
-  --ring: #818cf8;
+  --background: #0e1310;
+  --foreground: #e0e5df;
+  --card: #1a201c;
+  --card-foreground: #e0e5df;
+  --popover: #1a201c;
+  --popover-foreground: #e0e5df;
+  --primary: #7bbfac;
+  --primary-foreground: #08221d;
+  --secondary: #15473d;
+  --secondary-foreground: #d6ece5;
+  --muted: #29302b;
+  --muted-foreground: #99a399;
+  --accent: #15473d;
+  --accent-foreground: #d6ece5;
+  --border: #3e4640;
+  --input: #3e4640;
+  --ring: #4ca38d;
 }
 
 @layer base {
@@ -119,12 +228,20 @@
     }
   body {
     @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'ss01', 'cv11';
     }
   html {
     @apply font-sans;
     }
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading tracking-tight;
+  }
+  ::selection {
+    background: var(--color-brass-200);
+    color: var(--color-slate-900);
+  }
+  :focus-visible {
+    outline-color: var(--color-evergreen-500);
   }
 }
 

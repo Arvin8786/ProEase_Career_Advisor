@@ -166,7 +166,7 @@ export function PhotoUploadModal({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md p-6 bg-white rounded-3xl border border-slate-200 shadow-2xl">
         <DialogHeader className="space-y-1">
-          <DialogTitle className="text-2xl font-black tracking-tight text-slate-900 flex items-center gap-2">
+          <DialogTitle className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
             <Camera className="h-6 w-6 text-primary" />
             Update Profile Photo
           </DialogTitle>

@@ -324,7 +324,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
     return (
       <div className="flex flex-col items-center justify-center p-20 space-y-4">
         <AlertCircle className="h-12 w-12 text-red-500" />
-        <h2 className="text-2xl font-bold">Access Denied</h2>
+        <h2 className="font-display text-2xl font-bold">Access Denied</h2>
         <p className="text-slate-500">You do not have permission to view the Admin Control Center.</p>
       </div>
     );
@@ -334,7 +334,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
     <div className="space-y-8 pb-20">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-4xl font-semibold tracking-tighter">Admin Control Center</h1>
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">Admin Control Center</h1>
           <p className="text-slate-500 text-lg">Manage features, user plans, and global application settings.</p>
         </div>
         <div className="flex gap-3">
@@ -624,7 +624,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                         </td>
                         <td className="p-6">
                            <span className={cn(
-                             "px-2.5 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-tighter",
+                             "px-2.5 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-tight",
                              log.type === 'document' ? "bg-blue-100 text-blue-700" :
                              log.type === 'payment' ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-600"
                            )}>
@@ -712,7 +712,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                                   disabled={!isOwner || user.email === "arvin8786@gmail.com"}
                                   onClick={() => updateUserRole(user.uid, role)}
                                   className={cn(
-                                    "px-2 py-1 rounded-md text-[9px] font-semibold uppercase tracking-tighter border transition-all",
+                                    "px-2 py-1 rounded-md text-[9px] font-semibold uppercase tracking-tight border transition-all",
                                     user.role === role || (!user.role && role === 'user')
                                       ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
                                       : "bg-white text-slate-400 border-slate-200 hover:border-indigo-600 hover:text-indigo-600",
@@ -742,7 +742,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                                     updateUserPlan(user.uid, tier.id, expiryDate);
                                   }}
                                   className={cn(
-                                    "px-1.5 py-1 rounded-md text-[9px] font-semibold uppercase tracking-tighter border transition-all shrink-0",
+                                    "px-1.5 py-1 rounded-md text-[9px] font-semibold uppercase tracking-tight border transition-all shrink-0",
                                     user.plan === tier.id 
                                       ? "bg-primary text-white border-primary" 
                                       : "bg-white text-slate-400 border-slate-200 hover:border-primary hover:text-primary"
