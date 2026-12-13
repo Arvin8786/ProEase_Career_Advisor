@@ -22,7 +22,7 @@ export function AccessGuard({ profile, feature, children, fallback }: AccessGuar
     if (fallback) return <>{fallback}</>;
     
     return (
-      <div className="p-8 border-2 border-dashed border-slate-200 rounded-[2rem] bg-slate-50 flex flex-col items-center text-center space-y-4">
+      <div className="p-8 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50 flex flex-col items-center text-center space-y-4">
         <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
           <ShieldAlert className="h-8 w-8 text-amber-500" />
         </div>

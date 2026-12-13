@@ -294,7 +294,7 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
   return (
     <>
       <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-none w-screen h-screen p-0 m-0 overflow-hidden flex flex-col rounded-none border-none shadow-none z-[100] top-0 left-0 translate-x-0 translate-y-0 sm:max-w-none transition-none">
+      <DialogContent className="max-w-none max-h-none w-screen h-dvh p-0 m-0 overflow-hidden flex flex-col rounded-none border-none shadow-none z-[100] top-0 left-0 translate-x-0 translate-y-0 sm:max-w-none transition-none">
         <DialogHeader className="p-4 md:p-6 border-b bg-white/95 backdrop-blur-md sticky top-0 z-50 shrink-0 shadow-sm">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 w-full px-4">
             <div className="flex items-center gap-4">
@@ -302,7 +302,7 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
                 <X className="h-6 w-6" />
               </div>
               <div>
-                <DialogTitle className="text-2xl font-black tracking-tighter capitalize text-slate-900 flex items-center gap-3">
+                <DialogTitle className="text-2xl font-bold tracking-tight capitalize text-slate-900 flex items-center gap-3">
                   {(document.type || 'Document').replace('_', ' ').replace('resignation', 'Resignation Letter')}
                   <div className="flex items-center gap-2">
                     {hasUnsavedChanges && (
@@ -331,7 +331,7 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
                 >
                   <ZoomOut className="h-4 w-4" />
                 </Button>
-                <span className="text-[10px] font-black w-12 text-center uppercase tracking-widest text-slate-600">{zoom}%</span>
+                <span className="text-[10px] font-bold w-12 text-center uppercase tracking-widest text-slate-600">{zoom}%</span>
                 <Button 
                   variant="ghost" 
                   size="icon" 
@@ -419,7 +419,7 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
 
                 <div className="h-8 w-px bg-slate-200 hidden md:block" />
                 
-                <Button size="lg" className="rounded-xl font-black h-11 px-8 shadow-2xl shadow-primary/30 bg-primary text-white hover:scale-[1.02] active:scale-95 transition-all" onClick={handleDownloadPDF} disabled={isExporting}>
+                <Button size="lg" className="rounded-xl font-bold h-11 px-8 shadow-2xl shadow-primary/30 bg-primary text-white hover:scale-[1.02] active:scale-95 transition-all" onClick={handleDownloadPDF} disabled={isExporting}>
                    {isExporting ? <Loader2 className="h-5 w-5 mr-3 animate-spin" /> : <Download className="h-5 w-5 mr-3" />}
                    {isExporting ? "Exporting..." : "Download PDF"}
                 </Button>
@@ -456,7 +456,7 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
               <div className="markdown-body relative z-10 text-justify">
                 {isEditing ? (
                   <div className="relative">
-                    <div className="text-[10px] font-black uppercase tracking-widest text-primary/70 mb-2 flex items-center gap-1.5 no-print">
+                    <div className="text-[10px] font-bold uppercase tracking-widest text-primary/70 mb-2 flex items-center gap-1.5 no-print">
                       <PenTool className="h-3 w-3" />
                       Direct Edit Mode — Type directly below to modify document:
                     </div>
@@ -564,14 +564,14 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
     </Dialog>
 
     <Dialog open={showScheduleDialog} onOpenChange={setShowScheduleDialog}>
-      <DialogContent className="max-w-md rounded-[2.5rem]">
+      <DialogContent className="max-w-md rounded-2xl">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-black tracking-tighter">Schedule Distribution</DialogTitle>
+          <DialogTitle className="text-2xl font-bold tracking-tight">Schedule Distribution</DialogTitle>
         </DialogHeader>
         <div className="space-y-6 py-4">
           <div className="space-y-4 p-4 bg-slate-50 rounded-2xl border border-slate-100">
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Recipient Phone (WhatsApp)</Label>
+              <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Recipient Phone (WhatsApp)</Label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <Input 
@@ -585,7 +585,7 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
             
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Date</Label>
+                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Date</Label>
                 <Input 
                   type="date" 
                   value={scheduledDate}
@@ -594,7 +594,7 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Time</Label>
+                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Time</Label>
                 <Input 
                   type="time" 
                   value={scheduledTime}
@@ -607,11 +607,11 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Outreach Message</Label>
+              <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Outreach Message</Label>
               <Button 
                 variant="ghost" 
                 size="sm" 
-                className="h-6 text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/10"
+                className="h-6 text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/10"
                 onClick={handleGenerateAIMessage}
                 disabled={isGeneratingMessage}
               >
@@ -629,19 +629,19 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
           </div>
           
           <div className="flex flex-col gap-2 pt-4">
-            <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Share Directly</Label>
+            <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Share Directly</Label>
             <div className="grid grid-cols-3 gap-2">
               <Button variant="outline" className="rounded-xl flex-col gap-2 h-20 text-green-600 border-green-100 hover:bg-green-50" onClick={() => handleShare('whatsapp')}>
                 <MessageSquare className="h-5 w-5" />
-                <span className="text-[10px] font-black uppercase">WhatsApp</span>
+                <span className="text-[10px] font-bold uppercase">WhatsApp</span>
               </Button>
               <Button variant="outline" className="rounded-xl flex-col gap-2 h-20 text-blue-500 border-blue-100 hover:bg-blue-50" onClick={() => handleShare('telegram')}>
                 <TelegramIcon className="h-5 w-5" />
-                <span className="text-[10px] font-black uppercase">Telegram</span>
+                <span className="text-[10px] font-bold uppercase">Telegram</span>
               </Button>
               <Button variant="outline" className="rounded-xl flex-col gap-2 h-20 text-slate-600 border-slate-100 hover:bg-slate-50" onClick={() => handleShare('email')}>
                 <Mail className="h-5 w-5" />
-                <span className="text-[10px] font-black uppercase">Email</span>
+                <span className="text-[10px] font-bold uppercase">Email</span>
               </Button>
             </div>
           </div>

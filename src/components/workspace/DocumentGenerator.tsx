@@ -666,7 +666,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               </span>
             )}
           </div>
-          <h2 className="text-2xl font-heading font-semibold tracking-tight text-white">
+          <h2 className="font-display text-2xl font-heading font-semibold tracking-tight text-white">
             Inspect First • Pay Individually (RM 1) • Unlock Full Access on Approval
           </h2>
           <p className="text-slate-300 text-sm max-w-2xl leading-relaxed">
@@ -808,7 +808,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             const price = getDocumentPrice(template.id as DocType, adminConfig);
 
             return (
-              <Card key={template.id} className="border-none shadow-sm hover:shadow-sm transition-all rounded-[3.5rem] overflow-hidden group bg-white relative flex flex-col justify-between">
+              <Card key={template.id} className="border-none shadow-sm hover:shadow-sm transition-all rounded-3xl overflow-hidden group bg-white relative flex flex-col justify-between">
                 <div>
                   <div className="absolute top-6 right-6 z-10 flex items-center gap-2">
                     <span className="bg-slate-900 text-white text-[11px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full shadow-md">
@@ -1258,7 +1258,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
       <Dialog open={activeModal === 'resume'} onOpenChange={(open) => !open && setActiveModal(null)}>
         <DialogContent className="sm:max-w-[500px] rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-semibold tracking-tighter">Resume Customization</DialogTitle>
+            <DialogTitle className="text-2xl font-semibold tracking-tight">Resume Customization</DialogTitle>
             <DialogDescription>Choose how you want to generate your resume.</DialogDescription>
           </DialogHeader>
           <div className="space-y-6 py-4">
@@ -1312,7 +1312,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
       <Dialog open={activeModal === 'tailored_resume'} onOpenChange={(open) => !open && setActiveModal(null)}>
         <DialogContent className="sm:max-w-[550px] rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-semibold tracking-tighter flex items-center gap-2">
+            <DialogTitle className="text-2xl font-semibold tracking-tight flex items-center gap-2">
               <Wand2 className="h-6 w-6 text-emerald-600" />
               Tailored Resume Generator
             </DialogTitle>
@@ -1365,7 +1365,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
       <Dialog open={activeModal === 'cover_letter'} onOpenChange={(open) => !open && setActiveModal(null)}>
         <DialogContent className="sm:max-w-[500px] rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-semibold tracking-tighter">Cover Letter Details</DialogTitle>
+            <DialogTitle className="text-2xl font-semibold tracking-tight">Cover Letter Details</DialogTitle>
             <DialogDescription>Tell us about the job you're applying for.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -1420,7 +1420,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
       <Dialog open={activeModal === 'resignation'} onOpenChange={(open) => !open && setActiveModal(null)}>
         <DialogContent className="sm:max-w-[520px] rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-semibold tracking-tighter">Resignation Details</DialogTitle>
+            <DialogTitle className="text-2xl font-semibold tracking-tight">Resignation Details</DialogTitle>
             <DialogDescription>Professionalize your departure with exact dates.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -1593,7 +1593,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                 <History className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <h2 className="text-2xl font-heading font-bold tracking-tight text-slate-900">Recently Generated Documents</h2>
+                <h2 className="font-display text-2xl font-heading font-bold tracking-tight text-slate-900">Recently Generated Documents</h2>
                 <p className="text-xs text-slate-500 font-medium">Quick access to your latest career documents</p>
               </div>
             </div>

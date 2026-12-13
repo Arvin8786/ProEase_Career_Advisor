@@ -241,7 +241,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
     <div className="space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h2 className="text-4xl font-black tracking-tight text-slate-900 leading-tight flex items-center gap-4">
+          <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900 leading-tight flex items-center gap-4">
              <Bell className="h-10 w-10 text-primary animate-pulse" />
              Career Alerts
           </h2>
@@ -271,13 +271,13 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 p-2 bg-slate-100 rounded-[2.5rem] w-fit shadow-inner">
+      <div className="flex flex-wrap items-center gap-3 p-2 bg-slate-100 rounded-2xl w-fit shadow-inner">
         {statuses.map(status => (
           <button
             key={status}
             onClick={() => setFilterStatus(status)}
             className={cn(
-              "px-6 py-3 rounded-2xl text-sm font-black transition-all transform active:scale-95",
+              "px-6 py-3 rounded-2xl text-sm font-bold transition-all transform active:scale-95",
               filterStatus === status 
                 ? "bg-white text-slate-900 shadow-xl border border-white/50 scale-105"
                 : "text-slate-500 hover:text-slate-700 hover:bg-white/50"
@@ -293,28 +293,28 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         <div className="lg:col-span-1 space-y-6">
-          <Card className="border-none shadow-sm rounded-[2rem] bg-indigo-600 text-white overflow-hidden relative">
+          <Card className="border-none shadow-sm rounded-2xl bg-indigo-600 text-white overflow-hidden relative">
             <Bell className="absolute -top-4 -right-4 h-24 w-24 text-white/10" />
             <CardHeader className="relative pt-10">
               <div className="bg-white/20 p-3 rounded-2xl w-fit mb-4">
                  <Zap className="h-6 w-6 text-white" />
               </div>
-              <CardTitle className="text-2xl font-black">AI Smart Sync</CardTitle>
+              <CardTitle className="text-2xl font-bold">AI Smart Sync</CardTitle>
               <CardDescription className="text-indigo-100 font-bold text-sm">Automated Career Tracking</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6 relative pb-10">
               <div className="bg-white/10 p-5 rounded-3xl border border-white/20 shadow-inner">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-200 mb-2">Live Status</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-200 mb-2">Live Status</p>
                 <div className="flex items-center gap-3">
                    <div className="h-3 w-3 rounded-full bg-green-400 animate-pulse shadow-lg shadow-green-400/50" />
-                   <span className="font-black text-lg">Active & Linked</span>
+                   <span className="font-bold text-lg">Active & Linked</span>
                 </div>
               </div>
               <div className="bg-white/10 p-5 rounded-3xl border border-white/20 flex items-center gap-4">
                  <SparklesIcon className="h-6 w-6 text-indigo-200" />
                  <div>
-                    <p className="text-[11px] font-black uppercase tracking-widest text-indigo-200">Neural Filtering</p>
-                    <p className="text-[11px] font-black text-white/90">99.9% Relevance Guard</p>
+                    <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-200">Neural Filtering</p>
+                    <p className="text-[11px] font-bold text-white/90">99.9% Relevance Guard</p>
                  </div>
               </div>
               <div className="p-4 bg-indigo-700/30 rounded-2xl border border-indigo-400/20">
@@ -325,15 +325,15 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
             </CardContent>
           </Card>
           
-          <div className="p-8 bg-slate-900/5 rounded-[2.5rem] border border-slate-100 space-y-4">
+          <div className="p-8 bg-slate-900/5 rounded-2xl border border-slate-100 space-y-4">
              <div className="flex items-center gap-2 mb-2">
                 <ShieldCheck className="h-6 w-6 text-primary" />
-                <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-800">Security Guard</h4>
+                <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-800">Security Guard</h4>
              </div>
              <p className="text-sm text-slate-500 font-bold leading-relaxed">
                Zero-Knowledge Privacy: We only capture metadata. Your email body content is never stored.
              </p>
-             <div className="flex items-center gap-2 text-[10px] font-black text-slate-400">
+             <div className="flex items-center gap-2 text-[10px] font-bold text-slate-400">
                 <Database className="h-3 w-3" /> Encrypted Endpoint
              </div>
           </div>
@@ -341,7 +341,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
 
         <div className="lg:col-span-3 space-y-4">
           {needsAuth ? (
-            <div className="p-20 text-center bg-white rounded-[2rem] border border-slate-100 shadow-sm">
+            <div className="p-20 text-center bg-white rounded-2xl border border-slate-100 shadow-sm">
               <div className="bg-indigo-50 p-6 rounded-3xl inline-block mb-4">
                 <Mail className="h-10 w-10 text-indigo-400" />
               </div>
@@ -355,12 +355,12 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
               </Button>
             </div>
           ) : loading ? (
-            <div className="h-64 flex flex-col items-center justify-center bg-white rounded-[2rem] border border-slate-100 shadow-sm transition-all">
+            <div className="h-64 flex flex-col items-center justify-center bg-white rounded-2xl border border-slate-100 shadow-sm transition-all">
               <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
               <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">Connecting to Gmail...</p>
             </div>
           ) : error ? (
-            <div className="p-12 text-center bg-red-50 rounded-[2rem] border border-red-100 transition-all">
+            <div className="p-12 text-center bg-red-50 rounded-2xl border border-red-100 transition-all">
               <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
               <div className="space-y-4">
                 <p className="text-red-900 font-bold text-lg">
@@ -419,7 +419,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
               </div>
             </div>
           ) : filteredUpdates.length === 0 ? (
-            <div className="p-20 text-center bg-white rounded-[2rem] border border-slate-100 shadow-sm">
+            <div className="p-20 text-center bg-white rounded-2xl border border-slate-100 shadow-sm">
               <div className="bg-slate-50 p-6 rounded-3xl inline-block mb-4">
                 <Mail className="h-10 w-10 text-slate-300" />
               </div>
@@ -438,7 +438,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
                     exit={{ opacity: 0, scale: 0.95 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <Card className="group border-none shadow-sm hover:shadow-xl transition-all rounded-[2rem] overflow-hidden bg-white">
+                    <Card className="group border-none shadow-sm hover:shadow-xl transition-all rounded-2xl overflow-hidden bg-white">
                       <CardContent className="p-8 flex flex-col md:flex-row gap-6 items-start md:items-center">
                         <div className={cn(
                           "p-5 rounded-3xl border shadow-inner transition-transform group-hover:scale-105 duration-500 shrink-0",
@@ -455,9 +455,9 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
                         </div>
                         <div className="flex-1 space-y-3">
                           <div className="flex flex-wrap items-center gap-4">
-                            <h3 className="text-2xl font-black text-slate-900 tracking-tight">{update.position}</h3>
+                            <h3 className="text-2xl font-bold text-slate-900 tracking-tight">{update.position}</h3>
                             <Badge className={cn(
-                              "rounded-full font-black uppercase text-[9px] tracking-widest px-3 py-1 border-none",
+                              "rounded-full font-bold uppercase text-[9px] tracking-widest px-3 py-1 border-none",
                               update.status === 'Interview' ? 'bg-green-500 text-white' :
                               update.status === 'Offer' ? 'bg-amber-500 text-white' :
                               update.status === 'Rejection' ? 'bg-slate-900 text-white' :
@@ -469,7 +469,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
                               {update.status}
                             </Badge>
                           </div>
-                          <p className="text-lg text-primary font-black flex items-center gap-2">
+                          <p className="text-lg text-primary font-bold flex items-center gap-2">
                              <Briefcase className="h-4 w-4" />
                              {update.company}
                           </p>
@@ -478,14 +478,14 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
                           </p>
                         </div>
                         <div className="flex flex-col items-end gap-5 shrink-0">
-                          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-slate-400 bg-slate-50 px-3 py-1 rounded-full">
+                          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-slate-400 bg-slate-50 px-3 py-1 rounded-full">
                              <Clock className="h-3.5 w-3.5" />
                              {update.date}
                           </div>
                           <Button 
                             variant="default" 
                             size="lg" 
-                            className="rounded-2xl font-black h-12 px-8 bg-slate-900 text-white hover:bg-primary transition-all shadow-xl shadow-slate-200"
+                            className="rounded-2xl font-bold h-12 px-8 bg-slate-900 text-white hover:bg-primary transition-all shadow-xl shadow-slate-200"
                             onClick={() => window.open(`https://mail.google.com/mail/u/0/#inbox/${update.id}`, '_blank')}
                           >
                             OPEN EMAIL <ExternalLink className="ml-3 h-4 w-4" />

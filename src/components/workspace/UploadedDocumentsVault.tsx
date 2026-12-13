@@ -272,7 +272,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
   return (
     <div className="space-y-8" id="uploaded-documents-vault">
       {/* Top Banner & Action */}
-      <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 p-8 sm:p-10 rounded-[2.5rem] text-white shadow-xl relative overflow-hidden">
+      <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 p-8 sm:p-10 rounded-2xl text-white shadow-xl relative overflow-hidden">
         <div className="absolute right-0 top-0 translate-x-10 -translate-y-10 w-96 h-96 bg-primary/20 rounded-full blur-3xl pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
@@ -280,7 +280,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
               <FolderLock className="h-3.5 w-3.5 text-primary" />
               Secure Career Document Vault
             </div>
-            <h2 className="text-3xl sm:text-4xl font-heading font-black tracking-tight text-white">
+            <h2 className="font-display text-3xl sm:text-4xl font-heading font-bold tracking-tight text-white">
               Important Career Documents
             </h2>
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
@@ -304,23 +304,23 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-8 border-t border-white/10">
           <div>
             <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Total Vault Docs</p>
-            <p className="text-2xl font-black text-white mt-1">{docs.length}</p>
+            <p className="text-2xl font-bold text-white mt-1">{docs.length}</p>
           </div>
           <div>
             <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Offer Letters</p>
-            <p className="text-2xl font-black text-emerald-400 mt-1">
+            <p className="text-2xl font-bold text-emerald-400 mt-1">
               {docs.filter(d => d.category === 'offer_letter').length}
             </p>
           </div>
           <div>
             <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Payslips</p>
-            <p className="text-2xl font-black text-blue-400 mt-1">
+            <p className="text-2xl font-bold text-blue-400 mt-1">
               {docs.filter(d => d.category === 'payslip').length}
             </p>
           </div>
           <div>
             <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Contracts & Certs</p>
-            <p className="text-2xl font-black text-purple-400 mt-1">
+            <p className="text-2xl font-bold text-purple-400 mt-1">
               {docs.filter(d => ['employment_contract', 'education_cert'].includes(d.category)).length}
             </p>
           </div>
@@ -441,7 +441,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                     {/* Top Row: Category Badge & Format */}
                     <div className="flex items-center justify-between gap-2">
                       <span className={cn(
-                        "text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full border",
+                        "text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border",
                         colors.bg, colors.text, colors.border
                       )}>
                         {CATEGORY_LABELS[docItem.category]}
@@ -572,9 +572,9 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
 
       {/* Upload Document Modal */}
       <Dialog open={isUploadModalOpen} onOpenChange={(open) => !open && setIsUploadModalOpen(false)}>
-        <DialogContent className="sm:max-w-[550px] rounded-[2rem] p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[550px] rounded-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-black font-heading tracking-tight flex items-center gap-2.5">
+            <DialogTitle className="text-2xl font-bold font-heading tracking-tight flex items-center gap-2.5">
               <UploadCloud className="h-6 w-6 text-primary" />
               Upload Career Document
             </DialogTitle>
@@ -636,7 +636,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
 
             {/* Document Category */}
             <div className="space-y-2">
-              <Label className="text-xs font-black uppercase tracking-wider text-slate-500">Document Type / Category *</Label>
+              <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">Document Type / Category *</Label>
               <Select value={docCategory} onValueChange={(val: UploadedDocCategory) => setDocCategory(val)}>
                 <SelectTrigger className="h-12 rounded-xl">
                   <SelectValue placeholder="Select document type" />
@@ -653,7 +653,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
 
             {/* Title */}
             <div className="space-y-2">
-              <Label className="text-xs font-black uppercase tracking-wider text-slate-500">Document Title *</Label>
+              <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">Document Title *</Label>
               <Input
                 placeholder="e.g. Maybank Senior Engineer Offer Letter, Jan 2026 Payslip"
                 value={docTitle}
@@ -666,7 +666,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
             {/* Company & Date */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-xs font-black uppercase tracking-wider text-slate-500">Company / Organization</Label>
+                <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">Company / Organization</Label>
                 <Input
                   placeholder="e.g. Maybank, Grab, Intel"
                   value={companyName}
@@ -676,7 +676,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs font-black uppercase tracking-wider text-slate-500">Issue / Document Date</Label>
+                <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">Issue / Document Date</Label>
                 <Input
                   type="date"
                   value={issueDate}
@@ -688,7 +688,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
 
             {/* Optional Notes */}
             <div className="space-y-2">
-              <Label className="text-xs font-black uppercase tracking-wider text-slate-500">Notes / Remarks (Optional)</Label>
+              <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">Notes / Remarks (Optional)</Label>
               <Textarea
                 placeholder="Add any reminders, reference numbers, or context..."
                 value={docDescription}
@@ -732,7 +732,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
 
       {/* Preview In-App Document Modal */}
       <Dialog open={!!activePreviewDoc} onOpenChange={(open) => !open && setActivePreviewDoc(null)}>
-        <DialogContent className="sm:max-w-[850px] max-h-[92vh] rounded-[2rem] p-6 flex flex-col">
+        <DialogContent className="sm:max-w-[850px] max-h-[92vh] rounded-2xl p-6 flex flex-col">
           {activePreviewDoc && (
             <>
               <DialogHeader className="border-b border-slate-100 pb-4">
@@ -835,7 +835,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
 
       {/* Delete Confirmation Modal */}
       <Dialog open={!!docToDelete} onOpenChange={(open) => !open && setDocToDelete(null)}>
-        <DialogContent className="sm:max-w-[420px] rounded-[2rem] p-6">
+        <DialogContent className="sm:max-w-[420px] rounded-2xl p-6">
           <DialogHeader>
             <div className="bg-red-100 text-red-600 p-3 rounded-2xl w-fit mb-2">
               <Trash2 className="h-6 w-6" />

@@ -435,7 +435,7 @@ export function SignatureManager({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) { stopCamera(); onClose(); } }}>
-      <DialogContent className="sm:max-w-[640px] max-h-[92vh] overflow-y-auto rounded-[2.5rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl">
+      <DialogContent className="sm:max-w-[640px] max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl">
         <DialogHeader className="space-y-1">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -443,7 +443,7 @@ export function SignatureManager({
                 <PenTool className="h-5 w-5" />
               </div>
               <div>
-                <DialogTitle className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+                <DialogTitle className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
                   Signature Suite
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-500">
@@ -476,7 +476,7 @@ export function SignatureManager({
           {savedSignature && (
             <TabsContent value="saved" className="mt-4 space-y-4">
               <div className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center space-y-3">
-                <span className="text-[11px] font-black uppercase tracking-widest text-slate-400">
+                <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400">
                   Primary Profile Signature
                 </span>
                 <div className="h-28 w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 flex items-center justify-center shadow-inner">
@@ -552,7 +552,7 @@ export function SignatureManager({
             </div>
 
             {/* Drawing Canvas Area */}
-            <div className="relative rounded-[2rem] bg-slate-50 dark:bg-slate-950 border-2 border-dashed border-slate-200 dark:border-slate-800 overflow-hidden shadow-inner flex flex-col items-center">
+            <div className="relative rounded-2xl bg-slate-50 dark:bg-slate-950 border-2 border-dashed border-slate-200 dark:border-slate-800 overflow-hidden shadow-inner flex flex-col items-center">
               <canvas 
                 ref={canvasRef} 
                 className="w-full h-[220px] cursor-crosshair block touch-none" 
@@ -639,7 +639,7 @@ export function SignatureManager({
             {!rawImage ? (
               <div 
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full h-[240px] border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-[2rem] flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors p-6 text-center group"
+                className="w-full h-[240px] border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors p-6 text-center group"
               >
                 <div className="bg-primary/10 p-4 rounded-2xl mb-3 group-hover:scale-105 transition-transform">
                   <Upload className="h-8 w-8 text-primary" />
@@ -647,7 +647,7 @@ export function SignatureManager({
                 <p className="font-bold text-slate-800 dark:text-slate-200 text-sm">
                   Click to upload signature photo or scan
                 </p>
-                <p className="text-xs text-slate-400 mt-1 uppercase font-black tracking-widest">
+                <p className="text-xs text-slate-400 mt-1 uppercase font-bold tracking-widest">
                   PNG, JPG, HEIC or WEBP supported
                 </p>
                 <p className="text-[11px] text-slate-400 mt-2 max-w-xs">
@@ -818,7 +818,7 @@ export function SignatureManager({
           <TabsContent value="camera" className="mt-4 space-y-4">
             {!rawImage ? (
               <div className="space-y-4">
-                <div className="relative w-full h-[280px] bg-black rounded-[2rem] overflow-hidden flex items-center justify-center shadow-xl">
+                <div className="relative w-full h-[280px] bg-black rounded-2xl overflow-hidden flex items-center justify-center shadow-xl">
                   <video 
                     ref={videoRef} 
                     autoPlay 

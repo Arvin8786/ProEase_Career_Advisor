@@ -77,7 +77,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
 
   const handleShare = async () => {
     const formatProfile = (p: UserProfile) => {
-      let text = `PROEASE PROFESSIONAL PROFILE: ${p.displayName.toUpperCase()}\n`;
+      let text = `PROEASE PROFESSIONAL PROFILE: ${(p.displayName || "").toUpperCase()}\n`;
       text += `TITLE: ${p.professionalSummary?.split('.')[0] || 'Professional'}\n`;
       text += `------------------------------------------\n\n`;
       
@@ -185,30 +185,32 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
 
   const stats = [
     { label: 'Documents', value: 'Open your vault', icon: FileText, tab: 'documents', tone: 'bg-indigo-50 text-indigo-600' },
-    { label: 'Experience', value: `${profile.experience?.length || 0} roles`, icon: Briefcase, tab: 'career', tone: 'bg-sky-50 text-sky-600' },
+    { label: 'Experience', value: `${profile.experience?.length || 0} roles`, icon: Briefcase, tab: 'career', tone: 'bg-brass-50 text-brass-700' },
     { label: 'Profile completeness', value: `${readinessScore}%`, icon: Sparkles, tab: 'profile', tone: 'bg-violet-50 text-violet-600' },
     { label: 'Your plan', value: profile.plan === 'freeTrial' ? 'Free trial' : (profile.plan || 'Free'), icon: ShieldCheck, tab: 'career', tone: 'bg-emerald-50 text-emerald-600' },
   ];
 
   return (
     <div className="space-y-8 pb-12 overflow-x-clip">
-      <section className="relative overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-br from-white via-white to-indigo-50/80 p-6 sm:p-8">
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
+      <section className="brand-surface relative overflow-hidden rounded-2xl p-6 text-white shadow-lift sm:p-9">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full border border-brass-300/15" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-6 -top-10 h-44 w-44 rounded-full border border-brass-300/10" />
+        <div className="relative flex flex-col justify-between gap-7 md:flex-row md:items-end">
           <div>
-            <p className="mb-3 text-xs font-semibold tracking-wide text-indigo-600">YOUR WORKSPACE, IN FOCUS</p>
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">Welcome back, {profile.displayName.split(' ')[0]}.</h1>
-            <p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-500 sm:text-base">A fresh perspective on your next career move. Let's make it a good one.</p>
+            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-brass-200">Your career workspace</p>
+            <h1 className="font-display text-3xl leading-tight text-white sm:text-[2.6rem]">Welcome back, <span className="italic text-brass-200">{(profile.displayName || 'there').split(' ')[0]}</span>.</h1>
+            <p className="mt-3 max-w-lg text-sm leading-relaxed text-evergreen-100/75 sm:text-base">Pick up where you left off, or start the next document for your career move.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={handleShare} variant="outline" className="h-10 gap-2 rounded-xl border-slate-200 bg-white px-4 text-xs font-semibold"><Share2 className="h-4 w-4" />Share Profile</Button>
-            <Button onClick={() => setActiveTab('documents')} className="h-10 gap-2 rounded-xl px-4 text-xs font-semibold"><FileText className="h-4 w-4" />Create document<ArrowRight className="h-3.5 w-3.5" /></Button>
+            <Button onClick={handleShare} variant="outline" className="h-10 gap-2 rounded-lg border-white/20 bg-white/5 px-4 text-xs font-semibold text-white shadow-none hover:bg-white/10 hover:text-white"><Share2 className="h-4 w-4" />Share profile</Button>
+            <Button onClick={() => setActiveTab('documents')} className="h-10 gap-2 rounded-lg bg-brass-300 px-4 text-xs font-semibold text-evergreen-950 hover:bg-brass-200"><FileText className="h-4 w-4" />Create document<ArrowRight className="h-3.5 w-3.5" /></Button>
           </div>
         </div>
-        {isOwner && <span className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500 ring-1 ring-slate-200"><ShieldCheck className="h-3 w-3 text-indigo-500" />Administrator workspace</span>}
+        {isOwner && <span className="relative mt-6 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-evergreen-50 ring-1 ring-white/15"><ShieldCheck className="h-3 w-3 text-brass-300" />Administrator workspace</span>}
       </section>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
         {stats.map((stat, i) => (
-          <motion.button key={stat.label} type="button" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} onClick={() => setActiveTab(stat.tab)} className="group rounded-2xl border border-slate-200/80 bg-white p-4 text-left transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-indigo-500 sm:p-5">
+          <motion.button key={stat.label} type="button" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} onClick={() => setActiveTab(stat.tab)} className="group rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-card transition-all hover:-translate-y-0.5 hover:border-evergreen-200 hover:shadow-lift focus-visible:outline-2 focus-visible:outline-evergreen-500 sm:p-5">
             <div className="mb-4 flex items-center justify-between"><span className={cn('flex h-9 w-9 items-center justify-center rounded-xl', stat.tone)}><stat.icon className="h-4 w-4" /></span><ArrowRight className="h-3.5 w-3.5 text-slate-300 transition-transform group-hover:translate-x-1" /></div>
             <p className="text-xs font-medium text-slate-500">{stat.label}</p>
             <p className="mt-1.5 text-lg font-semibold capitalize tracking-tight text-slate-900 sm:text-xl">{stat.value}</p>
@@ -221,7 +223,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
           initial={{ opacity: 0, scale: 0.95 }}
           whileInView={{ opacity: 1, scale: 1 }}
           viewport={{ once: true }}
-          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-primary p-1 border-none shadow-sm shadow-indigo-200/50"
+          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-evergreen-700 via-evergreen-600 to-brass-400 p-1 border-none shadow-sm shadow-indigo-200/50"
         >
           <div className="bg-white/95 backdrop-blur-xl rounded-2xl p-8 md:p-14 relative overflow-hidden">
             {/* Decorative elements */}
@@ -236,7 +238,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                 </div>
                 
                 <div className="space-y-4">
-                  <h2 className="text-4xl md:text-6xl font-semibold tracking-tighter text-slate-900 leading-[1.1]">
+                  <h2 className="font-display text-4xl md:text-6xl font-semibold tracking-tight text-slate-900 leading-[1.1]">
                     Master Your <span className="text-primary italic">Professional Destiny</span>
                   </h2>
                   <p className="text-xl text-slate-500 font-medium max-w-2xl leading-relaxed">
@@ -274,12 +276,12 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                 <div className="relative">
                   <div className="w-40 h-40 rounded-full border-8 border-white flex flex-col items-center justify-center text-primary font-semibold shadow-sm bg-white relative overflow-hidden group">
                     <div className="absolute inset-0 bg-indigo-50/50 opacity-0 group-hover:opacity-100 transition-opacity" />
-                    <span className="text-5xl tracking-tighter relative z-10">
+                    <span className="text-5xl tracking-tight relative z-10">
                       {profile.subscriptionExpiry ? Math.max(0, Math.ceil((new Date(profile.subscriptionExpiry?.toDate ? profile.subscriptionExpiry.toDate() : profile.subscriptionExpiry).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : '∞'}
                     </span>
                     <span className="text-[10px] uppercase tracking-wide text-slate-400 font-semibold relative z-10">Days Left</span>
                   </div>
-                  <div className="absolute -bottom-4 -right-4 bg-primary text-white p-4 rounded-[1.5rem] shadow-sm shadow-primary/40 animate-bounce">
+                  <div className="absolute -bottom-4 -right-4 bg-primary text-white p-4 rounded-xl shadow-sm shadow-primary/40 animate-bounce">
                     <Rocket className="h-6 w-6" />
                   </div>
                 </div>
@@ -287,7 +289,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                 <div className="w-full space-y-4">
                   <Button 
                     onClick={() => setActiveTab('profile')}
-                    className="w-full h-16 rounded-[1.5rem] font-semibold uppercase tracking-wide text-xs shadow-sm shadow-primary/30 flex gap-3 group px-4"
+                    className="w-full h-16 rounded-xl font-semibold uppercase tracking-wide text-xs shadow-sm shadow-primary/30 flex gap-3 group px-4"
                   >
                     <span>Supercharge Profile</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -310,7 +312,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
             viewport={{ once: true }}
             className="group relative"
           >
-            <div className="absolute -inset-1 bg-gradient-to-tr from-primary/30 to-indigo-500/30 rounded-2xl blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
+            <div className="absolute -inset-1 bg-gradient-to-tr from-evergreen-500/20 to-brass-300/25 rounded-2xl blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
             <Card className="overflow-hidden h-full relative z-10 rounded-2xl shadow-none bg-white">
               <CardHeader className="border-b border-slate-100 p-5 sm:p-6">
                 <div className="flex items-center justify-between">
@@ -383,12 +385,12 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                 <div className="divide-y divide-slate-50">
                   {profile.activities.map((activity, i) => {
                     const date = activity.timestamp?.toDate ? activity.timestamp.toDate() : new Date(activity.timestamp);
-                    const formattedDate = `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`;
+                    const formattedDate = Number.isNaN(date.getTime()) ? 'Recently' : `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`;
                     
                     return (
-                      <div key={activity.id} className="p-8 hover:bg-slate-50/80 transition-all group relative">
-                        <div className="flex gap-6">
-                          <div className="mt-1 bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 group-hover:scale-110 transition-transform group-hover:rotate-6">
+                      <div key={activity.id || i} className="p-5 sm:p-6 hover:bg-slate-50/80 transition-colors group relative">
+                        <div className="flex gap-4">
+                          <div className="mt-0.5 h-fit bg-white p-2.5 rounded-xl shadow-sm border border-slate-100">
                             {activity.type === 'experience' && <Briefcase className="h-5 w-5 text-indigo-500" />}
                             {activity.type === 'education' && <GraduationCap className="h-5 w-5 text-blue-500" />}
                             {activity.type === 'reference' && <Users className="h-5 w-5 text-green-500" />}
@@ -401,8 +403,8 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                               <Clock className="h-5 w-5 text-slate-400" />
                             )}
                           </div>
-                          <div className="space-y-1.5 pr-8">
-                            <p className="text-[10px] font-semibold tracking-[0.2em] text-slate-300 uppercase">{formattedDate}</p>
+                          <div className="min-w-0 space-y-1.5 pr-10">
+                            <p className="text-[10px] font-semibold tracking-[0.16em] text-slate-400 uppercase">{formattedDate}</p>
                             <p className="font-semibold text-slate-800 tracking-tight leading-tight">{activity.detail}</p>
                             <p className="text-xs text-slate-400 font-bold uppercase tracking-wide">
                               {activity.action} {activity.type.replace('_', ' ')}
@@ -410,16 +412,14 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                           </div>
                         </div>
                         {activity.link && (
-                          <div className="absolute top-1/2 -translate-y-1/2 right-6 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <a href={activity.link} onClick={(e) => {
+                          <div className="absolute top-1/2 -translate-y-1/2 right-4 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                            <a href={activity.link} aria-label={`Open ${activity.detail}`} onClick={(e) => {
                                if (activity.link?.startsWith('/#')) {
                                  e.preventDefault();
                                  setActiveTab(activity.link.replace('/#', ''));
                                }
-                            }}>
-                              <Button size="icon" variant="ghost" className="rounded-2xl h-10 w-10 bg-white shadow-sm border border-slate-100">
-                                <ArrowRight className="h-4 w-4 text-primary" />
-                              </Button>
+                            }} className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white shadow-sm transition-colors hover:border-evergreen-200 hover:bg-evergreen-50 focus-visible:outline-2 focus-visible:outline-evergreen-500">
+                              <ArrowRight className="h-4 w-4 text-primary" />
                             </a>
                           </div>
                         )}
@@ -433,10 +433,6 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
         </motion.div>
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-6 text-xs text-slate-400">
-        <p className="font-medium text-slate-500">ProEase · Your career, moving forward.</p>
-        <p>© {new Date().getFullYear()} ProEase Workspace</p>
-      </footer>
     </div>
   );
 }

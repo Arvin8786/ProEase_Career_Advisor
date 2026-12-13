@@ -249,14 +249,14 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
             <div className="h-2 w-12 bg-primary rounded-full" />
             <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-400">Profile Orchestration</span>
           </div>
-          <h1 className="text-5xl font-semibold tracking-tighter text-slate-900 leading-none">
+          <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900 leading-none">
             Identity <span className="text-primary italic decoration-primary/20">Studio</span>
           </h1>
           <p className="text-slate-500 text-xl font-medium mt-6">Defining the DNA of your professional persona.</p>
         </div>
         <Button 
           size="lg" 
-          className="rounded-[1.5rem] px-10 h-16 font-semibold uppercase tracking-wide text-xs shadow-sm shadow-primary/20 hover:scale-105 transition-transform"
+          className="rounded-xl px-10 h-16 font-semibold uppercase tracking-wide text-xs shadow-sm shadow-primary/20 hover:scale-105 transition-transform"
           onClick={handleSave}
           disabled={isSaving}
         >

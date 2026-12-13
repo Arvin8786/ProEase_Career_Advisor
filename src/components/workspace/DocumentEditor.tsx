@@ -996,7 +996,7 @@ Return ONLY a valid JSON array:
     <div className="space-y-8" data-pwa-editor={view === 'editor' ? '' : undefined}>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h1 className="text-4xl font-semibold tracking-tighter">Document Vault</h1>
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">Document Vault</h1>
           <p className="text-slate-500 text-lg">Generate, store, and manage your professional credentials.</p>
         </div>
         <div className="flex flex-wrap gap-1 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 w-fit max-w-full">
@@ -1040,7 +1040,7 @@ Return ONLY a valid JSON array:
                  <Database className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <h2 className="text-3xl font-semibold tracking-tighter">Document Vault</h2>
+                <h2 className="font-display text-3xl font-semibold tracking-tight">Document Vault</h2>
                 <p className="text-slate-500 text-sm font-medium">Your historical records and generated professional assets.</p>
               </div>
             </div>
@@ -1054,11 +1054,11 @@ Return ONLY a valid JSON array:
 
           {vaultDocs.length === 0 && !isVaultLoading ? (
             <Card className="border-none shadow-[0_32px_64px_-16px_rgba(0,0,0,0.05)] flex flex-col items-center justify-center p-24 text-center bg-white rounded-2xl">
-              <div className="bg-slate-50 p-12 rounded-[3.5rem] mb-10 shadow-inner border border-slate-100 relative group overflow-hidden">
+              <div className="bg-slate-50 p-12 rounded-3xl mb-10 shadow-inner border border-slate-100 relative group overflow-hidden">
                 <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
                 <Database className="h-20 w-20 text-primary/30 relative z-10" />
               </div>
-              <CardTitle className="mb-4 text-4xl font-semibold tracking-tighter text-slate-900">Your Vault is Empty</CardTitle>
+              <CardTitle className="mb-4 text-4xl font-semibold tracking-tight text-slate-900">Your Vault is Empty</CardTitle>
               <CardDescription className="max-w-md mx-auto text-xl leading-relaxed text-slate-500 font-medium">
                 Generate your first professional assets using the AI Generator to begin building your career vault.
               </CardDescription>
@@ -1081,7 +1081,7 @@ Return ONLY a valid JSON array:
                 >
                   <div className="flex items-start justify-between mb-8">
                     <div className={cn(
-                      "p-5 rounded-[1.75rem] transition-all group-hover:rotate-6 shadow-sm",
+                      "p-5 rounded-xl transition-all group-hover:rotate-6 shadow-sm",
                       doc.type === 'resume' ? 'bg-blue-50 text-blue-600 border border-blue-100/50' :
                       doc.type === 'cover_letter' ? 'bg-purple-50 text-purple-600 border border-purple-100/50' :
                       'bg-orange-50 text-orange-600 border border-orange-100/50'
@@ -1240,7 +1240,7 @@ Return ONLY a valid JSON array:
             <Dialog open={showExtractionConfirm} onOpenChange={setShowExtractionConfirm}>
               <DialogContent className="max-w-2xl rounded-2xl">
                 <DialogHeader>
-                  <DialogTitle className="text-2xl font-semibold tracking-tighter">Review Extracted Data</DialogTitle>
+                  <DialogTitle className="text-2xl font-semibold tracking-tight">Review Extracted Data</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-6 py-4 max-h-[60vh] overflow-y-auto pr-2">
                   <p className="text-slate-500 font-medium">We've extracted the following details from your document. Would you like to update your profile with this information? <span className="text-red-500 font-bold">Existing experience and education will be replaced.</span></p>
@@ -1281,7 +1281,7 @@ Return ONLY a valid JSON array:
                 <div className="bg-slate-50 p-10 rounded-2xl mb-8 shadow-inner border border-slate-100">
                   <FileText className="h-16 w-16 text-primary/40" />
                 </div>
-                <CardTitle className="mb-4 text-3xl font-semibold tracking-tighter">No Document Ready</CardTitle>
+                <CardTitle className="mb-4 text-3xl font-semibold tracking-tight">No Document Ready</CardTitle>
                 <CardDescription className="max-w-sm mx-auto mb-10 text-lg leading-relaxed">
                   Import a PDF, Image, Word, or Text document to start your professional workflow. Use AI to detect fields and automate your paperwork.
                 </CardDescription>
