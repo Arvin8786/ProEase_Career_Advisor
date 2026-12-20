@@ -307,13 +307,13 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
                   <div className="flex items-center gap-2">
                     {hasUnsavedChanges && (
                       <Badge variant="outline" className="bg-orange-50 text-orange-600 border-orange-100 animate-pulse">
-                        Unsaved Changes
+                        Unsaved changes
                       </Badge>
                     )}
                     {isDraft && <Badge className="bg-amber-100 text-amber-700 border-amber-200">Draft</Badge>}
                   </div>
                 </DialogTitle>
-                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest flex items-center gap-2">
+                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wide flex items-center gap-2">
                   <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
                   Live Preview • {document.date}
                 </p>
@@ -331,7 +331,7 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
                 >
                   <ZoomOut className="h-4 w-4" />
                 </Button>
-                <span className="text-[10px] font-bold w-12 text-center uppercase tracking-widest text-slate-600">{zoom}%</span>
+                <span className="text-[10px] font-bold w-12 text-center uppercase tracking-wide text-slate-600">{zoom}%</span>
                 <Button 
                   variant="ghost" 
                   size="icon" 
@@ -456,7 +456,7 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
               <div className="markdown-body relative z-10 text-justify">
                 {isEditing ? (
                   <div className="relative">
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-primary/70 mb-2 flex items-center gap-1.5 no-print">
+                    <div className="text-[10px] font-bold uppercase tracking-wide text-primary/70 mb-2 flex items-center gap-1.5 no-print">
                       <PenTool className="h-3 w-3" />
                       Direct Edit Mode — Type directly below to modify document:
                     </div>
@@ -479,7 +479,7 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
               </div>
               
               {/* Footer Page Marking */}
-              <div className="mt-20 pt-8 border-t border-slate-100 flex justify-between items-center text-[9px] text-slate-400 font-bold uppercase tracking-[0.2em] relative z-10 no-print">
+              <div className="mt-20 pt-8 border-t border-slate-100 flex justify-between items-center text-[9px] text-slate-400 font-bold uppercase tracking-wide relative z-10 no-print">
                 <span>{profile?.displayName || 'Executive'} • {document.type.replace('_', ' ')}</span>
                 <span>{document.date}</span>
               </div>
@@ -566,12 +566,12 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
     <Dialog open={showScheduleDialog} onOpenChange={setShowScheduleDialog}>
       <DialogContent className="max-w-md rounded-2xl">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold tracking-tight">Schedule Distribution</DialogTitle>
+          <DialogTitle className="text-2xl font-bold tracking-tight">Schedule distribution</DialogTitle>
         </DialogHeader>
         <div className="space-y-6 py-4">
           <div className="space-y-4 p-4 bg-slate-50 rounded-2xl border border-slate-100">
             <div className="space-y-2">
-              <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Recipient Phone (WhatsApp)</Label>
+              <Label className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Recipient Phone (WhatsApp)</Label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <Input 
@@ -585,7 +585,7 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
             
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Date</Label>
+                <Label className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Date</Label>
                 <Input 
                   type="date" 
                   value={scheduledDate}
@@ -594,7 +594,7 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Time</Label>
+                <Label className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Time</Label>
                 <Input 
                   type="time" 
                   value={scheduledTime}
@@ -607,11 +607,11 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Outreach Message</Label>
+              <Label className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Outreach message</Label>
               <Button 
                 variant="ghost" 
                 size="sm" 
-                className="h-6 text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/10"
+                className="h-6 text-[10px] font-bold uppercase tracking-wide text-primary hover:bg-primary/10"
                 onClick={handleGenerateAIMessage}
                 disabled={isGeneratingMessage}
               >
@@ -629,7 +629,7 @@ export function DocumentPreviewer({ isOpen, onClose, onSave, isDraft, document, 
           </div>
           
           <div className="flex flex-col gap-2 pt-4">
-            <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Share Directly</Label>
+            <Label className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Share directly</Label>
             <div className="grid grid-cols-3 gap-2">
               <Button variant="outline" className="rounded-xl flex-col gap-2 h-20 text-green-600 border-green-100 hover:bg-green-50" onClick={() => handleShare('whatsapp')}>
                 <MessageSquare className="h-5 w-5" />

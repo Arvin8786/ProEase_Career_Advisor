@@ -133,7 +133,7 @@ export function ProtectedDocumentViewer({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-xs uppercase tracking-wider">Preview Locked</span>
+                <span className="font-bold text-xs uppercase tracking-wide">Preview Locked</span>
                 {reference && (
                   <Badge variant="outline" className="text-[10px] font-mono border-amber-500/30 text-amber-700 dark:text-amber-300">
                     {reference}
@@ -207,7 +207,7 @@ export function ProtectedDocumentViewer({
                 <Lock className="h-6 w-6" />
               </div>
               <h3 className="font-bold text-lg text-foreground tracking-tight">
-                Document Draft Generated
+                Document draft generated
               </h3>
               <p className="text-xs text-muted-foreground mt-1 mb-4 leading-relaxed">
                 {request?.status === 'rejected'

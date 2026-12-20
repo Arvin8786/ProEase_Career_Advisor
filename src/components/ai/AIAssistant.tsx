@@ -635,7 +635,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                     >
                       <div className="p-4 space-y-3">
                         <div>
-                          <label className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block mb-1.5">
+                          <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 block mb-1.5">
                             Task Tier (Model & Thinking Depth)
                           </label>
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -663,7 +663,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                         </div>
 
                         <div>
-                          <label className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
+                          <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 block mb-1">
                             Active System Instruction (Role Prompt)
                           </label>
                           <textarea
@@ -715,7 +715,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                           <div className={cn("max-w-[88%] relative group", m.role === 'user' ? 'text-right' : 'text-left')}>
                             {m.role === 'assistant' && !m.isAction && (
                               <div className="flex items-center gap-1.5 mb-1 pl-1">
-                                <span className="text-[10px] font-semibold text-indigo-600 uppercase tracking-wider">
+                                <span className="text-[10px] font-semibold text-indigo-600 uppercase tracking-wide">
                                   {m.roleLabel || activeRole.name}
                                 </span>
                                 {m.modelUsed && (
@@ -745,7 +745,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                                 </div>
                               )}
                             </div>
-                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mt-1 block px-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wide mt-1 block px-1 opacity-0 group-hover:opacity-100 transition-opacity">
                               {new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             </span>
                           </div>

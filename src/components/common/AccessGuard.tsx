@@ -23,11 +23,11 @@ export function AccessGuard({ profile, feature, children, fallback }: AccessGuar
     
     return (
       <div className="p-8 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50 flex flex-col items-center text-center space-y-4">
-        <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+        <div className="pe-card p-4">
           <ShieldAlert className="h-8 w-8 text-amber-500" />
         </div>
         <div>
-          <h3 className="text-xl font-bold text-slate-900">Access Restricted</h3>
+          <h3 className="text-xl font-bold text-slate-900">Access restricted</h3>
           <p className="text-slate-500 text-sm max-w-sm mx-auto mt-1">
             {access.message || "This feature is restricted by administrator policies (whitelist/blacklist)."}
           </p>

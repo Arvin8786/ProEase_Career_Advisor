@@ -444,7 +444,7 @@ export function SignatureManager({
               </div>
               <div>
                 <DialogTitle className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                  Signature Suite
+                  Signature suite
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-500">
                   Draw, scan, or extract your signature with background removal
@@ -476,10 +476,10 @@ export function SignatureManager({
           {savedSignature && (
             <TabsContent value="saved" className="mt-4 space-y-4">
               <div className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center space-y-3">
-                <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
                   Primary Profile Signature
                 </span>
-                <div className="h-28 w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 flex items-center justify-center shadow-inner">
+                <div className="pe-card h-28 w-full max-w-sm dark:bg-slate-900 dark:border-slate-700 p-4 flex items-center justify-center">
                   <img src={savedSignature} alt="Saved Signature" className="max-h-full max-w-full object-contain" />
                 </div>
                 <p className="text-xs text-slate-500 max-w-xs">

@@ -138,6 +138,20 @@
     @apply rounded-2xl border border-slate-200 bg-white shadow-card transition-shadow duration-300 hover:shadow-lift;
   }
 
+  /* One card style for the whole app: calm white surface, hairline border, soft shadow. */
+  .pe-card {
+    @apply rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-card;
+  }
+
+  .pe-card-interactive {
+    @apply rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-evergreen-200 hover:shadow-lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-evergreen-500;
+  }
+
+  /* Small label above a title or value. Sentence-style weight, never shouting. */
+  .pe-eyebrow {
+    @apply text-xs font-semibold uppercase tracking-wide text-slate-500;
+  }
+
   .luxury-gradient {
     background: linear-gradient(135deg, var(--color-evergreen-700), var(--color-evergreen-900) 60%, var(--color-evergreen-950));
     background-size: 100% auto;

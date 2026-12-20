@@ -931,7 +931,7 @@ Return ONLY a JSON array like:
     <div className="space-y-8" data-pwa-editor={view === 'editor' ? '' : undefined}>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">Document Vault</h1>
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">Documents</h1>
           <p className="text-slate-500 text-lg">Generate, store, and manage your professional credentials.</p>
         </div>
         <div className="flex flex-wrap gap-1 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 w-fit max-w-full">
@@ -975,7 +975,7 @@ Return ONLY a JSON array like:
                  <Database className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <h2 className="font-display text-3xl font-semibold tracking-tight">Document Vault</h2>
+                <h2 className="font-display text-3xl font-semibold tracking-tight">Documents</h2>
                 <p className="text-slate-500 text-sm font-medium">Your historical records and generated professional assets.</p>
               </div>
             </div>
@@ -988,7 +988,7 @@ Return ONLY a JSON array like:
           </div>
 
           {vaultDocs.length === 0 && !isVaultLoading ? (
-            <Card className="border-none shadow-[0_32px_64px_-16px_rgba(0,0,0,0.05)] flex flex-col items-center justify-center p-24 text-center bg-white rounded-2xl">
+            <Card className="pe-card flex flex-col items-center justify-center p-24 text-center">
               <div className="bg-slate-50 p-12 rounded-3xl mb-10 shadow-inner border border-slate-100 relative group overflow-hidden">
                 <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
                 <Database className="h-20 w-20 text-primary/30 relative z-10" />
@@ -1012,7 +1012,7 @@ Return ONLY a JSON array like:
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   whileHover={{ y: -8 }}
-                  className="bg-white p-8 rounded-2xl shadow-[0_20px_40px_-12px_rgba(0,0,0,0.05)] border border-slate-100 group relative flex flex-col h-full"
+                  className="pe-card p-8 group relative flex flex-col h-full"
                 >
                   <div className="flex items-start justify-between mb-8">
                     <div className={cn(
@@ -1024,11 +1024,11 @@ Return ONLY a JSON array like:
                       <FileText className="h-8 w-8" />
                     </div>
                     <div className="bg-slate-50 px-4 py-2 rounded-2xl border border-slate-100 flex flex-col items-end">
-                      <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+                      <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wide text-slate-400">
                         <Calendar className="h-3 w-3" />
                         {doc.createdAt instanceof Date ? doc.createdAt.toLocaleDateString() : 'Just now'}
                       </div>
-                      <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+                      <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wide text-slate-400">
                         <Clock className="h-3 w-3" />
                         {doc.createdAt instanceof Date ? doc.createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                       </div>
@@ -1236,11 +1236,11 @@ Return ONLY a JSON array like:
             </Dialog>
 
             {!file ? (
-              <Card className="border-none shadow-sm flex flex-col items-center justify-center p-24 text-center bg-white rounded-2xl">
+              <Card className="pe-card flex flex-col items-center justify-center p-24 text-center">
                 <div className="bg-slate-50 p-10 rounded-2xl mb-8 shadow-inner border border-slate-100">
                   <FileText className="h-16 w-16 text-primary/40" />
                 </div>
-                <CardTitle className="mb-4 text-3xl font-semibold tracking-tight">No Document Ready</CardTitle>
+                <CardTitle className="mb-4 text-3xl font-semibold tracking-tight">No document ready</CardTitle>
                 <CardDescription className="max-w-sm mx-auto mb-10 text-lg leading-relaxed">
                   Import a PDF, Image, Word, or Text document to start your professional workflow. Use AI to detect fields and automate your paperwork.
                 </CardDescription>
@@ -1575,9 +1575,9 @@ Return ONLY a JSON array like:
                   </Card>
                 )}
 
-                <Card className="border-none shadow-sm bg-white rounded-3xl overflow-hidden">
+                <Card className="pe-card overflow-hidden">
                   <CardHeader className="bg-slate-50/50 border-b border-slate-100">
-                    <CardTitle className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">AI Intelligence</CardTitle>
+                    <CardTitle className="text-xs font-semibold uppercase tracking-wide text-slate-400">Writing help</CardTitle>
                   </CardHeader>
                   <CardContent className="p-6 space-y-3">
                     {fileNotice && (
@@ -1704,9 +1704,9 @@ Return ONLY a JSON array of fields to place on the document canvas:
                   </DialogContent>
                 </Dialog>
 
-                <Card className="border-none shadow-sm bg-white rounded-3xl overflow-hidden">
+                <Card className="pe-card overflow-hidden">
                   <CardHeader className="bg-slate-50/50 border-b border-slate-100">
-                    <CardTitle className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Professional Tools</CardTitle>
+                    <CardTitle className="text-xs font-semibold uppercase tracking-wide text-slate-400">Professional tools</CardTitle>
                   </CardHeader>
                   <CardContent className="p-6 space-y-3">
                     <Button variant="outline" className="w-full h-14 justify-start rounded-2xl font-bold text-base border-slate-200" onClick={addText}>
@@ -1782,7 +1782,7 @@ Return ONLY a JSON array of fields to place on the document canvas:
 
                 <Card className="border-none shadow-sm bg-slate-900 text-white rounded-3xl overflow-hidden">
                   <CardHeader className="border-b border-white/10">
-                    <CardTitle className="text-xs font-semibold uppercase tracking-[0.2em] text-white/40">Document Info</CardTitle>
+                    <CardTitle className="text-xs font-semibold uppercase tracking-wide text-white/40">Document info</CardTitle>
                   </CardHeader>
                   <CardContent className="p-6 text-sm space-y-3 font-medium">
                     <div className="flex justify-between">

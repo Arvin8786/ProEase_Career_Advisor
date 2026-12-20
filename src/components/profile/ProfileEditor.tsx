@@ -247,7 +247,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
         <div>
           <div className="flex items-center gap-3 mb-4">
             <div className="h-2 w-12 bg-primary rounded-full" />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-400">Profile Orchestration</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Profile Orchestration</span>
           </div>
           <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900 leading-none">
             Identity <span className="text-primary italic decoration-primary/20">Studio</span>

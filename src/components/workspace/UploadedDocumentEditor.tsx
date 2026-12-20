@@ -1358,7 +1358,7 @@ Return ONLY a JSON array like:
               <div className="p-4 rounded-3xl bg-gradient-to-br from-indigo-950/80 via-slate-900 to-indigo-900/40 border border-indigo-500/30 shadow-xl space-y-3">
                 <div className="flex items-center gap-2 text-indigo-400">
                   <Sparkles className="h-4 w-4" />
-                  <span className="text-xs font-bold uppercase tracking-wider">Advanced AI Scanner & Matcher</span>
+                  <span className="text-xs font-bold uppercase tracking-wide">Advanced AI Scanner & Matcher</span>
                 </div>
                 <p className="text-xs text-white/70 leading-relaxed">
                   Finds the blanks on every page that ask for details in your profile and fills them in. Nothing is made up: blanks your profile can't answer stay empty.
@@ -1390,7 +1390,7 @@ Return ONLY a JSON array like:
               {/* QUICK INSERT PROFILE DETAILS PALETTE */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-white/50">
+                  <h4 className="text-xs font-bold uppercase tracking-wide text-white/50">
                     Push Details from Profile
                   </h4>
                   <span className="text-[10px] text-white/40 font-mono">1-Click Drop</span>
@@ -1469,8 +1469,8 @@ Return ONLY a JSON array like:
 
               {/* MANUAL TOOLS: TEXT & CHECKBOXES */}
               <div className="space-y-3 pt-2 border-t border-white/10">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-white/50">
-                  Standard Editing Tools
+                <h4 className="text-xs font-bold uppercase tracking-wide text-white/50">
+                  Standard editing tools
                 </h4>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -1517,7 +1517,7 @@ Return ONLY a JSON array like:
               {selectedElement && (
                 <div className="p-4 rounded-3xl bg-white/5 border border-white/10 space-y-4 animate-fade-in">
                   <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                    <span className="text-xs font-bold uppercase tracking-wide text-primary flex items-center gap-1.5">
                       {selectedElement.type === 'text' ? <TypeIcon className="h-3.5 w-3.5" /> : selectedElement.type === 'checkbox' ? <Check className="h-3.5 w-3.5" /> : <PenTool className="h-3.5 w-3.5" />}
                       Editing {selectedElement.label || selectedElement.type} (Page {selectedElement.page || 1})
                     </span>
@@ -1674,7 +1674,7 @@ Return ONLY a JSON array like:
               className="rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/30"
               onClick={handleApplyAiMatches}
             >
-              Fill & Place All Mapped Details
+              Fill & place all mapped details
             </Button>
           </DialogFooter>
         </DialogContent>

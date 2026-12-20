@@ -209,7 +209,7 @@ export function PhotoUploadModal({
               </Button>
             )}
           </div>
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mt-2">
+          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide mt-2">
             Photo Preview
           </p>
         </div>
@@ -267,7 +267,7 @@ export function PhotoUploadModal({
         ) : (
           <div className="space-y-3">
             <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700">Image Web Link</Label>
+              <Label className="text-xs font-bold text-slate-700">Image web link</Label>
               <div className="flex gap-2">
                 <Input
                   type="url"

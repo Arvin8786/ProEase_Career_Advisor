@@ -180,7 +180,7 @@ function AIPhotoEnhancer({ profile }: AIPhotoEnhancerProps) {
           </DialogHeader>
           <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-4">
-              <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Original Photo</Label>
+              <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Original photo</Label>
               <div className="aspect-square rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-100 shadow-inner">
                 <img src={profile.photoURL} alt="Original" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
               </div>
@@ -197,7 +197,7 @@ function AIPhotoEnhancer({ profile }: AIPhotoEnhancerProps) {
           </div>
           <DialogFooter className="p-8 bg-slate-50 border-t flex gap-3">
             <Button variant="ghost" className="rounded-xl font-bold h-12 px-8" onClick={keepOriginal}>
-              Keep Original
+              Keep original
             </Button>
             <Button className="rounded-xl font-bold h-12 px-10 shadow-xl shadow-primary/20" onClick={useEnhanced}>
               <Check className="h-4 w-4 mr-2" />
@@ -735,7 +735,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-slate-100">
         <div className="space-y-1">
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900 leading-[1.1]">Career Vault</h1>
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900 leading-[1.1]">Career vault</h1>
           <p className="text-lg text-muted-foreground font-medium">Manage your professional identity and let AI craft your story.</p>
         </div>
         <Button onClick={handleGenerateSummary} disabled={isGeneratingSummary} size="lg" className="h-14 px-8 rounded-2xl shadow-xl shadow-primary/20 shrink-0 bg-primary hover:bg-primary/90 text-white font-bold">
@@ -772,7 +772,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2 space-y-8">
               {/* AI/Professional Executive Summary Card */}
-              <Card className="border-none shadow-sm rounded-2xl overflow-hidden bg-white">
+              <Card className="pe-card overflow-hidden">
                 <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8">
                   <div className="flex items-center justify-between">
                     <CardTitle className="flex items-center gap-3 text-2xl font-semibold tracking-tight text-slate-800">
@@ -827,7 +827,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
                           className="rounded-xl font-bold bg-slate-900 text-white h-10 px-6"
                           onClick={handleSaveSummaryManual}
                         >
-                          Save Summary
+                          Save summary
                         </Button>
                       </div>
                     </div>
@@ -926,13 +926,13 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
                     <div className="flex-1 space-y-8 w-full">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
                         <div className="space-y-2">
-                          <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 ml-1">Full Legal Name</Label>
+                          <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 ml-1">Full legal name</Label>
                           <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 font-bold text-slate-700 shadow-sm">
                             {profile.displayName}
                           </div>
                         </div>
                         <div className="space-y-2">
-                          <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 ml-1">Email Address</Label>
+                          <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 ml-1">Email address</Label>
                           <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 font-bold text-slate-700 shadow-sm">
                             {profile.email}
                           </div>
@@ -1095,7 +1095,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
                         </div>
                         <div className="grid grid-cols-2 gap-6">
                           <div className="space-y-2">
-                            <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Start Date</Label>
+                            <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Start date</Label>
                             <Input 
                               value={newExpData.startDate}
                               onChange={e => setNewExpData({...newExpData, startDate: e.target.value})}
@@ -1105,7 +1105,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
                             />
                           </div>
                           <div className="space-y-2">
-                            <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">End Date</Label>
+                            <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">End date</Label>
                             <Input 
                               value={newExpData.endDate}
                               onChange={e => setNewExpData({...newExpData, endDate: e.target.value})}
@@ -1136,7 +1136,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
                         </div>
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
-                            <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Job Description</Label>
+                            <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Job description</Label>
                             <Button 
                               type="button"
                               variant="ghost" 
@@ -1181,14 +1181,14 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
                   </Card>
                 )}
 
-                {/* AI Smart Import Section */}
+                {/* Import from a document Section */}
                 <div className="flex flex-col gap-6 p-8 bg-indigo-50/30 rounded-2xl border-2 border-dashed border-indigo-200/50 mb-10 transition-all hover:bg-white hover:border-indigo-400 group/import">
                   <div className="flex items-center gap-4">
                      <div className="bg-indigo-600 text-white p-3 rounded-2xl shadow-lg shadow-indigo-200 group-hover/import:rotate-12 transition-transform">
                         <Zap className="h-6 w-6" />
                      </div>
                      <div>
-                        <h3 className="text-2xl font-semibold tracking-tight text-slate-900 leading-none">AI Smart Import</h3>
+                        <h3 className="text-2xl font-semibold tracking-tight text-slate-900 leading-none">Import from a document</h3>
                         <p className="text-sm font-bold text-indigo-600 uppercase tracking-wide mt-2 flex items-center gap-2">
                            <Sparkles className="h-4 w-4" /> 
                            Auto-populate from raw text
@@ -1238,12 +1238,12 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
                                 <div className="flex items-center gap-2">
                                   <h3 className="font-bold text-xl tracking-tight text-slate-900">{exp.position}</h3>
                                   {exp.isCurrent && (
-                                    <Badge variant="secondary" className="bg-green-100 text-green-700 hover:bg-green-100 border-none text-[10px] font-bold uppercase tracking-wider">
+                                    <Badge variant="secondary" className="bg-green-100 text-green-700 hover:bg-green-100 border-none text-[10px] font-bold uppercase tracking-wide">
                                       Current
                                     </Badge>
                                   )}
                                   {exp.industry && (
-                                    <Badge variant="outline" className="text-[10px] font-bold uppercase tracking-wider border-slate-200 text-slate-500">
+                                    <Badge variant="outline" className="text-[10px] font-bold uppercase tracking-wide border-slate-200 text-slate-500">
                                       {exp.industry}
                                     </Badge>
                                   )}
@@ -1358,7 +1358,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
                         </div>
                         <div className="grid grid-cols-2 gap-6">
                           <div className="space-y-2">
-                            <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Start Date</Label>
+                            <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Start date</Label>
                             <Input 
                               value={newEduData.startDate}
                               onChange={e => setNewEduData({...newEduData, startDate: e.target.value})}
@@ -1368,7 +1368,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
                             />
                           </div>
                           <div className="space-y-2">
-                            <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">End Date</Label>
+                            <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">End date</Label>
                             <Input 
                               value={newEduData.endDate}
                               onChange={e => setNewEduData({...newEduData, endDate: e.target.value})}
@@ -1489,7 +1489,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
                       <form onSubmit={handleSaveReference} className="space-y-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="space-y-2">
-                            <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Full Name</Label>
+                            <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Full name</Label>
                             <Input 
                               value={newRefData.name}
                               onChange={e => setNewRefData({...newRefData, name: e.target.value})}
@@ -1600,7 +1600,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
                              <div className="space-y-3">
                               <div>
                                 <h3 className="font-bold text-slate-900">{ref.name}</h3>
-                                <p className="text-xs font-bold text-primary uppercase tracking-wider">{ref.position}</p>
+                                <p className="text-xs font-bold text-primary uppercase tracking-wide">{ref.position}</p>
                                 <p className="text-sm text-slate-500 font-medium">@{ref.company}</p>
                               </div>
                               <div className="pt-2 flex flex-col gap-1">
@@ -1687,14 +1687,14 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
                 {isAddingLang && (
                   <Card className="border-primary/20 bg-primary/5 rounded-2xl overflow-hidden shadow-lg border-2">
                     <CardHeader className="p-8 pb-0">
-                      <CardTitle className="text-xl">Add New Language</CardTitle>
+                      <CardTitle className="text-xl">Add new language</CardTitle>
                       <CardDescription>Select a major language and your proficiency level.</CardDescription>
                     </CardHeader>
                     <CardContent className="p-8">
                       <form onSubmit={handleSaveLanguage} className="space-y-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="space-y-2 relative">
-                            <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Language Name</Label>
+                            <Label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Language name</Label>
                             <Input 
                               value={langInput}
                               onChange={e => {
@@ -1751,7 +1751,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
                             disabled={!newLangData.name}
                             className="rounded-xl font-bold px-8 bg-slate-900 text-white"
                           >
-                            Save Language
+                            Save language
                           </Button>
                         </div>
                       </form>
@@ -1766,7 +1766,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
                     </div>
                   ) : (
                     profile.languages.map((lang) => (
-                      <div key={lang.id} className="p-4 bg-white border border-slate-100 rounded-2xl flex items-center justify-between group hover:border-primary/50 transition-all shadow-sm">
+                      <div key={lang.id} className="pe-card p-4 flex items-center justify-between group hover:border-primary/50 transition-all">
                         <div className="flex items-center gap-3">
                           <div className="bg-indigo-50 p-2 rounded-xl">
                             <Globe className="h-4 w-4 text-indigo-600" />
@@ -1794,7 +1794,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
             <div className="space-y-8">
               <Card>
                 <CardHeader>
-                  <CardTitle>Skills & Expertise</CardTitle>
+                  <CardTitle>Skills & expertise</CardTitle>
                   <CardDescription>Add your technical and soft skills</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -1870,7 +1870,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
         </TabsContent>
 
         <TabsContent value="stream">
-          <Card className="border-none shadow-sm rounded-2xl bg-white overflow-hidden">
+          <Card className="pe-card overflow-hidden">
             <CardHeader className="bg-slate-50/50 p-8 border-b border-slate-100">
               <div className="flex items-center justify-between">
                 <div>
@@ -1927,7 +1927,7 @@ export function CareerVault({ profile, setActiveTab }: CareerVaultProps) {
                         className="flex-1 bg-slate-50 p-6 rounded-3xl border border-slate-100 hover:border-primary/40 group-hover:bg-white group-hover:shadow-xl group-hover:shadow-slate-200/50 transition-all cursor-pointer select-none"
                       >
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2">
-                           <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+                           <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
                               {new Date(activity.timestamp?.toDate ? activity.timestamp.toDate() : activity.timestamp).toLocaleString(undefined, {
                                 month: 'short',
                                 day: 'numeric',

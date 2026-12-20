@@ -19,10 +19,10 @@ export function Navbar({ user, profile, activeTab, setActiveTab, onLogout }: Nav
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navItems = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'documents', label: 'Document Vault', icon: FileText },
-    { id: 'career', label: 'Career Vault', icon: Briefcase },
+    { id: 'documents', label: 'Documents', icon: FileText },
+    { id: 'career', label: 'Career vault', icon: Briefcase },
     { id: 'profile', label: 'Profile', icon: UserCircle },
-    { id: 'interview', label: 'Interview Prep', icon: Mic2 },
+    { id: 'interview', label: 'Interview practice', icon: Mic2 },
     ...(profile?.isAdmin ? [{ id: 'admin', label: 'Admin', icon: ShieldCheck }] : []),
   ];
   const navigate = (id: string) => {
@@ -39,7 +39,7 @@ export function Navbar({ user, profile, activeTab, setActiveTab, onLogout }: Nav
           <CareerAdvisorLogo className="h-9 w-9 sm:h-10 sm:w-10" />
           <span className="min-w-0 leading-none">
             <span className="block font-display text-lg font-semibold tracking-tight sm:text-xl">ProEase</span>
-            <span className="mt-1 block text-[10px] font-medium uppercase tracking-[0.18em] text-brass-200/90">Career Advisor</span>
+            <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-brass-200/90">Career Advisor</span>
           </span>
         </button>
         <nav aria-label="Main navigation" className="hidden items-center gap-0.5 xl:flex">

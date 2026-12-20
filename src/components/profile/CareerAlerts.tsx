@@ -295,12 +295,12 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
               <div className="bg-white/20 p-3 rounded-2xl w-fit mb-4">
                  <Zap className="h-6 w-6 text-white" />
               </div>
-              <CardTitle className="text-2xl font-bold">AI Smart Sync</CardTitle>
-              <CardDescription className="text-indigo-100 font-bold text-sm">Automated Career Tracking</CardDescription>
+              <CardTitle className="text-2xl font-bold">Email sync</CardTitle>
+              <CardDescription className="text-indigo-100 font-bold text-sm">Automated career tracking</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6 relative pb-10">
               <div className="bg-white/10 p-5 rounded-3xl border border-white/20 shadow-inner">
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-200 mb-2">Live Status</p>
+                <p className="text-[10px] font-bold uppercase tracking-wide text-indigo-200 mb-2">Live Status</p>
                 <div className="flex items-center gap-3">
                    <div className="h-3 w-3 rounded-full bg-green-400 animate-pulse shadow-lg shadow-green-400/50" />
                    <span className="font-bold text-lg">Active & Linked</span>
@@ -309,7 +309,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
               <div className="bg-white/10 p-5 rounded-3xl border border-white/20 flex items-center gap-4">
                  <SparklesIcon className="h-6 w-6 text-indigo-200" />
                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-200">Neural Filtering</p>
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-indigo-200">Neural Filtering</p>
                     <p className="text-[11px] font-bold text-white/90">99.9% Relevance Guard</p>
                  </div>
               </div>
@@ -324,7 +324,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
           <div className="p-8 bg-slate-900/5 rounded-2xl border border-slate-100 space-y-4">
              <div className="flex items-center gap-2 mb-2">
                 <ShieldCheck className="h-6 w-6 text-primary" />
-                <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-800">Security Guard</h4>
+                <h4 className="text-[11px] font-bold uppercase tracking-wide text-slate-800">Security guard</h4>
              </div>
              <p className="text-sm text-slate-500 font-bold leading-relaxed">
                Zero-Knowledge Privacy: We only capture metadata. Your email body content is never stored.
@@ -337,7 +337,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
 
         <div className="lg:col-span-3 space-y-4">
           {needsAuth ? (
-            <div className="p-20 text-center bg-white rounded-2xl border border-slate-100 shadow-sm">
+            <div className="pe-card p-20 text-center">
               <div className="bg-indigo-50 p-6 rounded-3xl inline-block mb-4">
                 <Mail className="h-10 w-10 text-indigo-400" />
               </div>
@@ -347,13 +347,13 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
                 onClick={handleConnect}
                 className="rounded-2xl h-12 px-8 font-bold shadow-xl shadow-indigo-100 bg-indigo-600 hover:bg-indigo-700 text-white"
               >
-                Connect Gmail Account
+                Connect Gmail account
               </Button>
             </div>
           ) : loading ? (
             <div className="h-64 flex flex-col items-center justify-center bg-white rounded-2xl border border-slate-100 shadow-sm transition-all">
               <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
-              <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">Connecting to Gmail...</p>
+              <p className="text-slate-400 font-bold uppercase tracking-wide text-xs">Connecting to Gmail...</p>
             </div>
           ) : error ? (
             <div className="p-12 text-center bg-red-50 rounded-2xl border border-red-100 transition-all">
@@ -378,7 +378,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
                     >
                       Enable Gmail API Now <ExternalLink className="ml-2 h-4 w-4" />
                     </Button>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-4">
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wide mt-4">
                       Note: It may take 1-2 minutes for changes to propagate after enabling.
                     </p>
                   </div>
@@ -415,7 +415,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
               </div>
             </div>
           ) : filteredUpdates.length === 0 ? (
-            <div className="p-20 text-center bg-white rounded-2xl border border-slate-100 shadow-sm">
+            <div className="pe-card p-20 text-center">
               <div className="bg-slate-50 p-6 rounded-3xl inline-block mb-4">
                 <Mail className="h-10 w-10 text-slate-300" />
               </div>
@@ -434,7 +434,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
                     exit={{ opacity: 0, scale: 0.95 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <Card className="group border-none shadow-sm hover:shadow-xl transition-all rounded-2xl overflow-hidden bg-white">
+                    <Card className="pe-card group transition-all overflow-hidden">
                       <CardContent className="p-8 flex flex-col md:flex-row gap-6 items-start md:items-center">
                         <div className={cn(
                           "p-5 rounded-3xl border shadow-inner transition-transform group-hover:scale-105 duration-500 shrink-0",
@@ -474,7 +474,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
                           </p>
                         </div>
                         <div className="flex flex-col items-end gap-5 shrink-0">
-                          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-slate-400 bg-slate-50 px-3 py-1 rounded-full">
+                          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-400 bg-slate-50 px-3 py-1 rounded-full">
                              <Clock className="h-3.5 w-3.5" />
                              {update.date}
                           </div>
@@ -484,7 +484,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
                             className="rounded-2xl font-bold h-12 px-8 bg-slate-900 text-white hover:bg-primary transition-all shadow-xl shadow-slate-200"
                             onClick={() => window.open(`https://mail.google.com/mail/u/0/#inbox/${update.id}`, '_blank')}
                           >
-                            OPEN EMAIL <ExternalLink className="ml-3 h-4 w-4" />
+                            Open email <ExternalLink className="ml-3 h-4 w-4" />
                           </Button>
                         </div>
                       </CardContent>

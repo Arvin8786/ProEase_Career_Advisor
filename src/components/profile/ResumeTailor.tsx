@@ -117,7 +117,7 @@ export function ResumeTailor({ profile }: ResumeTailorProps) {
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Job Description</CardTitle>
+              <CardTitle className="text-sm font-bold uppercase tracking-wide text-muted-foreground">Job description</CardTitle>
               <CardDescription>Paste the full text of the job you're applying for</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -144,7 +144,7 @@ export function ResumeTailor({ profile }: ResumeTailorProps) {
             {!analysis && !isAnalyzing ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-12 bg-slate-50 rounded-3xl border border-dashed border-slate-200">
                 <FileText className="h-16 w-12 text-slate-300 mb-4" />
-                <h3 className="text-lg font-bold text-slate-400">Analysis Results</h3>
+                <h3 className="text-lg font-bold text-slate-400">Analysis results</h3>
                 <p className="text-sm text-slate-400 max-w-xs">
                   Your gap analysis and tailoring suggestions will appear here after processing.
                 </p>
@@ -167,7 +167,7 @@ export function ResumeTailor({ profile }: ResumeTailorProps) {
                 <Card className="bg-slate-900 text-white overflow-hidden relative">
                   <div className="absolute top-0 right-0 p-6">
                     <div className="text-4xl font-bold text-primary">{analysis.matchScore}%</div>
-                    <div className="text-[10px] text-slate-400 uppercase tracking-widest text-right">Match Score</div>
+                    <div className="text-[10px] text-slate-400 uppercase tracking-wide text-right">Match Score</div>
                   </div>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">

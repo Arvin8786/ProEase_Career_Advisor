@@ -110,7 +110,7 @@ export function SignatureVault({ profile }: SignatureVaultProps) {
       </div>
 
       {profile.signatureURL ? (
-        <Card className="group relative overflow-hidden rounded-3xl border-slate-200 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-900">
+        <Card className="pe-card group relative overflow-hidden dark:border-slate-800 dark:bg-slate-900">
           <CardContent className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="flex items-center gap-6">
               {/* Checkered preview box */}
@@ -131,8 +131,8 @@ export function SignatureVault({ profile }: SignatureVaultProps) {
 
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-slate-900 dark:text-white">Active Primary Signature</h3>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-700 flex items-center gap-1">
+                  <h3 className="font-bold text-slate-900 dark:text-white">Active primary signature</h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-700 flex items-center gap-1">
                     <CheckCircle2 className="h-3 w-3" /> Ready
                   </span>
                 </div>

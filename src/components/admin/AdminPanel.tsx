@@ -316,7 +316,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
     return (
       <div className="flex flex-col items-center justify-center p-20 space-y-4">
         <AlertCircle className="h-12 w-12 text-red-500" />
-        <h2 className="font-display text-2xl font-bold">Access Denied</h2>
+        <h2 className="font-display text-2xl font-bold">Access denied</h2>
         <p className="text-slate-500">You do not have permission to view the Admin Control Center.</p>
       </div>
     );
@@ -326,7 +326,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
     <div className="space-y-8 pb-20">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">Admin Control Center</h1>
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">Admin control center</h1>
           <p className="text-slate-500 text-lg">Manage features, user plans, and global application settings.</p>
         </div>
         <div className="flex gap-3">
@@ -343,7 +343,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
       <div className="flex p-1 bg-slate-100 rounded-2xl w-fit mb-8 overflow-x-auto max-w-full">
         {[
           { id: 'users', label: 'Users', icon: Users, ownerOnly: false },
-          { id: 'doc_requests', label: "Doc's Requests", icon: FileText, ownerOnly: false },
+          { id: 'doc_requests', label: "Document requests", icon: FileText, ownerOnly: false },
           { id: 'requests', label: 'Access Requests', icon: MessageSquare, ownerOnly: false },
           { id: 'payments', label: 'Settings', icon: ShieldCheck, ownerOnly: true },
           { id: 'tiers', label: 'Tiers & Features', icon: ShieldCheck, ownerOnly: true },
@@ -580,7 +580,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                         </td>
                         <td className="p-6">
                            <span className={cn(
-                             "px-2.5 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-tight",
+                             "px-2.5 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-wide",
                              log.type === 'document' ? "bg-blue-100 text-blue-700" :
                              log.type === 'payment' ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-600"
                            )}>
@@ -668,7 +668,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                                   disabled={!isOwner || user.email === "arvin8786@gmail.com"}
                                   onClick={() => updateUserRole(user.uid, role)}
                                   className={cn(
-                                    "px-2 py-1 rounded-md text-[9px] font-semibold uppercase tracking-tight border transition-all",
+                                    "px-2 py-1 rounded-md text-[9px] font-semibold uppercase tracking-wide border transition-all",
                                     user.role === role || (!user.role && role === 'user')
                                       ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
                                       : "bg-white text-slate-400 border-slate-200 hover:border-indigo-600 hover:text-indigo-600",
@@ -698,7 +698,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                                     updateUserPlan(user.uid, tier.id, expiryDate);
                                   }}
                                   className={cn(
-                                    "px-1.5 py-1 rounded-md text-[9px] font-semibold uppercase tracking-tight border transition-all shrink-0",
+                                    "px-1.5 py-1 rounded-md text-[9px] font-semibold uppercase tracking-wide border transition-all shrink-0",
                                     user.plan === tier.id 
                                       ? "bg-primary text-white border-primary" 
                                       : "bg-white text-slate-400 border-slate-200 hover:border-primary hover:text-primary"
@@ -860,7 +860,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                   </p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     {(config as any)?.enforceLimitsOnAdmin !== false ? 'Active' : 'Bypassed'}
                   </span>
                   <Switch 
@@ -934,7 +934,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
 
             <Card className="border-none shadow-sm rounded-2xl overflow-hidden">
               <CardHeader className="p-8">
-                <CardTitle>Plan Usage Limits</CardTitle>
+                <CardTitle>Plan usage limits</CardTitle>
                 <CardDescription>Set document generation caps for each plan type. Once reached, document generation stops.</CardDescription>
               </CardHeader>
               <CardContent className="p-8 pt-0 grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -976,7 +976,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
               </CardHeader>
               <CardContent className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-6">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">Base Plan Expiry</h3>
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">Base plan expiry</h3>
                   <div className="space-y-4">
                     <div className="space-y-1">
                       <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Free Trial Duration (Days)</label>
@@ -1033,7 +1033,7 @@ export function AdminPanel({ profile }: AdminPanelProps) {
                 </div>
                 
                 <div className="space-y-6">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">Feature Specific Timeouts</h3>
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">Feature specific timeouts</h3>
                   <div className="max-h-[400px] overflow-y-auto pr-4 space-y-4">
                     {APP_FEATURES.map(feature => (
                       <div key={feature.id} className="flex items-center justify-between gap-4">

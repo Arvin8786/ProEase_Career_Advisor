@@ -403,7 +403,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
               Secure Career Document Vault
             </div>
             <h2 className="font-display text-3xl sm:text-4xl font-heading font-bold tracking-tight text-white">
-              Important Career Documents
+              Important career documents
             </h2>
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
               Upload your Offer Letters, Payslips, Employment Contracts, and Certifications. All documents are safely preserved in your private cloud, accessible anytime for instant download or 1-tap WhatsApp sharing without using AI quotas.
@@ -425,23 +425,23 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
         {/* Quick Vault Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-8 border-t border-white/10">
           <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Total Vault Docs</p>
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wide">Total Vault Docs</p>
             <p className="text-2xl font-bold text-white mt-1">{docs.length}</p>
           </div>
           <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Offer Letters</p>
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wide">Offer Letters</p>
             <p className="text-2xl font-bold text-emerald-400 mt-1">
               {docs.filter(d => d.category === 'offer_letter').length}
             </p>
           </div>
           <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Payslips</p>
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wide">Payslips</p>
             <p className="text-2xl font-bold text-blue-400 mt-1">
               {docs.filter(d => d.category === 'payslip').length}
             </p>
           </div>
           <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Contracts & Certs</p>
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wide">Contracts & Certs</p>
             <p className="text-2xl font-bold text-purple-400 mt-1">
               {docs.filter(d => ['employment_contract', 'education_cert'].includes(d.category)).length}
             </p>
@@ -518,7 +518,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
 
       {/* Document Grid / Empty States */}
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center p-16 bg-white rounded-3xl border border-slate-100">
+        <div className="pe-card flex flex-col items-center justify-center p-16">
           <Loader2 className="h-8 w-8 text-primary animate-spin mb-3" />
           <p className="text-slate-600 font-semibold text-sm">Loading your private document vault...</p>
         </div>
@@ -545,7 +545,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
       ) : (
         <>
         {(selectedDocs.length > 0 || shareNote) && (
-          <div role="region" aria-label="Share selected documents" className="sticky top-20 z-30 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg">
+          <div role="region" aria-label="Share selected documents" className="pe-card sticky top-20 z-30 flex flex-wrap items-center gap-3 p-4">
             {selectedDocs.length > 0 && <span className="text-sm font-bold text-slate-900">{selectedDocs.length} selected</span>}
             <Button size="sm" variant="outline" className="rounded-xl text-xs font-bold" onClick={() => setSelectedIds(filteredDocs.map(d => d.id))}>Select all</Button>
             <Button size="sm" variant="outline" className="rounded-xl text-xs font-bold" disabled={!selectedDocs.length} onClick={() => setSelectedIds([])}>Clear</Button>
@@ -570,7 +570,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.9 }}
                   whileHover={{ y: -3 }}
-                  className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80 hover:shadow-md hover:border-primary/40 transition-all flex flex-col justify-between group relative overflow-hidden"
+                  className="pe-card p-6 hover:border-primary/40 transition-all flex flex-col justify-between group relative overflow-hidden"
                 >
                   <div className="space-y-4">
                     {/* Top Row: Category Badge & Format */}
@@ -585,7 +585,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                         />
                       </label>
                       <span className={cn(
-                        "text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border",
+                        "text-[11px] font-bold uppercase tracking-wide px-3 py-1 rounded-full border",
                         colors.bg, colors.text, colors.border
                       )}>
                         {CATEGORY_LABELS[docItem.category]}
@@ -623,14 +623,14 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                   {/* Bottom Action Section */}
                   <div className="pt-4 mt-4 border-t border-slate-100 space-y-2">
                     <div className="grid grid-cols-2 gap-2">
-                      {/* Edit & Sign Button */}
+                      {/* Edit and sign Button */}
                       <Button
                         size="sm"
                         className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-white text-xs h-9 gap-1.5 shadow-sm"
                         onClick={() => setDocToEdit(docItem)}
                         title="Edit document, add signature, text, or push profile details"
                       >
-                        <PenTool className="h-3.5 w-3.5" /> Edit & Sign
+                        <PenTool className="h-3.5 w-3.5" /> Edit and sign
                       </Button>
 
                       {/* View Button */}
@@ -677,7 +677,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                           className="hover:text-primary transition-colors flex items-center gap-1 font-semibold"
                           title="Share to social apps"
                         >
-                          <Share2 className="h-3 w-3" /> More Share
+                          <Share2 className="h-3 w-3" /> More ways to share
                         </button>
                         <span>•</span>
                         <button
@@ -788,7 +788,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
 
             {/* Document Category */}
             <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">Document Type / Category *</Label>
+              <Label className="text-xs font-bold uppercase tracking-wide text-slate-500">Document Type / Category *</Label>
               <Select value={docCategory} onValueChange={(val: UploadedDocCategory) => { touchedFields.current.add('category'); setDocCategory(val); }}>
                 <SelectTrigger className="h-12 rounded-xl">
                   <SelectValue placeholder="Select document type" />
@@ -805,7 +805,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
 
             {/* Title */}
             <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">Document Title *</Label>
+              <Label className="text-xs font-bold uppercase tracking-wide text-slate-500">Document Title *</Label>
               <Input
                 placeholder="e.g. Maybank Senior Engineer Offer Letter, Jan 2026 Payslip"
                 value={docTitle}
@@ -818,7 +818,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
             {/* Company & Date */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">Company / Organization</Label>
+                <Label className="text-xs font-bold uppercase tracking-wide text-slate-500">Company / Organization</Label>
                 <Input
                   placeholder="e.g. Maybank, Grab, Intel"
                   value={companyName}
@@ -828,7 +828,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">Issue / Document Date</Label>
+                <Label className="text-xs font-bold uppercase tracking-wide text-slate-500">Issue / Document Date</Label>
                 <Input
                   type="date"
                   value={issueDate}
@@ -840,7 +840,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
 
             {/* Optional Notes */}
             <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">Notes / Remarks (Optional)</Label>
+              <Label className="text-xs font-bold uppercase tracking-wide text-slate-500">Notes / Remarks (Optional)</Label>
               <Textarea
                 placeholder="Add any reminders, reference numbers, or context..."
                 value={docDescription}
@@ -917,7 +917,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                       }}
                       title="Edit this document, sign, add text, or push profile details"
                     >
-                      <PenTool className="h-3.5 w-3.5" /> Edit & Sign
+                      <PenTool className="h-3.5 w-3.5" /> Edit and sign
                     </Button>
                     <Button
                       size="sm"
@@ -1015,7 +1015,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
               disabled={isDeleting}
             >
               {isDeleting ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : null}
-              Permanently Delete
+              Delete permanently
             </Button>
           </DialogFooter>
         </DialogContent>
