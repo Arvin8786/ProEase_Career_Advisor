@@ -434,7 +434,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
         workbook.SheetNames.forEach(sheetName => {
           const worksheet = workbook.Sheets[sheetName];
           extractedText += `Sheet: ${sheetName}\n`;
-          extractedText += XLSX.utils.sheet_to_txt(worksheet) + '\n\n';
+          extractedText += XLSX.utils.sheet_to_csv(worksheet, { FS: '\t', blankrows: false }) + '\n\n';
         });
         addTextElement(extractedText);
       } else {
@@ -1130,7 +1130,7 @@ Return ONLY a JSON array like:
                   onChange={onFileChange}
                   className="hidden"
                   id="document-upload"
-                  accept=".pdf,image/*,.txt,.docx,.xls,.xlsx,.csv"
+                  accept=".pdf,image/*,.txt,.md,.rtf,.docx,.xls,.xlsx,.csv"
                 />
                 <label 
                   htmlFor="document-upload" 

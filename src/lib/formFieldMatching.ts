@@ -318,3 +318,23 @@ export function planLabelFills(candidates: LabelCandidate[], values: ProfileFiel
   }
   return fills;
 }
+
+/** A line that asks for something and leaves room to answer: "Name: ____", "Phone:" or "Address ........". */
+const BLANK_AFTER_LABEL = /^(.{2,60}?)\s*(?::\s*(?:_{2,}|\.{3,}|-{3,}|\[\s*\]|\s*)|_{3,}|\.{4,})\s*$/;
+
+/**
+ * True when the text looks like a form to fill in: at least two lines ask for
+ * details in the profile and leave a blank to write in. A resume that merely
+ * lists "Email: a@b.com" is not a form.
+ */
+export function looksLikeForm(text: string): boolean {
+  const keys = new Set<ProfileFieldKey>();
+  for (const raw of (text || '').split(/\r?\n/)) {
+    const line = raw.replace(/\t+/g, ' ').trim();
+    const m = line.match(BLANK_AFTER_LABEL);
+    if (!m) continue;
+    const key = matchProfileField(m[1]);
+    if (key) keys.add(key);
+  }
+  return keys.size >= 2;
+}

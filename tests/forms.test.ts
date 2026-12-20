@@ -457,7 +457,8 @@ test('contact details and skills are read without AI', () => {
   assert.equal(c.linkedin, 'https://linkedin.com/in/aisyah-rahman');
   assert.deepEqual(extractSkillsSection(RESUME), ['SAP MM', 'Warehouse Management', 'Power BI', 'Forklift licence']);
   const basic = heuristicExtractProfile(RESUME);
-  assert.equal(basic.experience.length, 0, 'work history needs the AI reader; nothing is guessed');
+  assert.equal(basic.experience.length, 1);
+  assert.deepEqual([basic.experience[0].position, basic.experience[0].company, basic.experience[0].startDate, basic.experience[0].isCurrent], ['Logistics Executive', 'Kargo Pantas Sdn Bhd', '2021-03', true]);
 });
 
 test('AI results are cleaned and merged without overwriting or duplicating', () => {

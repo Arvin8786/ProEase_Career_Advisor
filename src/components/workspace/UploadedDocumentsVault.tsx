@@ -60,10 +60,15 @@ import {
   CATEGORY_LABELS,
   CATEGORY_COLORS
 } from '@/lib/uploadedDocsStorage';
+import { shareDocuments, describeOutcome, type SharePlatform } from '@/lib/shareDocuments';
 import { cn } from '@/lib/utils';
 import { UploadedDocumentEditor } from './UploadedDocumentEditor';
-import { extractFileText } from '@/lib/documentText';
-import { recognizeUploadedDocument } from '@/lib/documentRecognition';
+import { extractFileText, detectFileKind, unreadableReason } from '@/lib/documentText';
+import { recognizeUploadedDocument, looksLikeResume, mergeExtractedIntoProfile, describeProfileUpdates, type ExtractedProfile } from '@/lib/documentRecognition';
+import { looksLikeForm } from '@/lib/formFieldMatching';
+import { readPdfFormFields } from '@/lib/pdfExport';
+import { extractProfileDetails } from '@/services/gemini';
+import { updateLocalProfileField } from '@/lib/profileStorage';
 
 interface UploadedDocumentsVaultProps {
   profile: UserProfile | null;
@@ -76,6 +81,14 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | UploadedDocCategory>('all');
   const [docToEdit, setDocToEdit] = useState<UploadedDocument | null>(null);
+  // What a new upload turned out to be, so it can fill the profile or be filled from it.
+  const uploadKind = useRef<{ kind: 'form' | 'resume' | 'other'; text: string }>({ kind: 'other', text: '' });
+  const [autoFillDocId, setAutoFillDocId] = useState<string | null>(null);
+  const [resumeExtract, setResumeExtract] = useState<ExtractedProfile | null>(null);
+  const [resumeBusy, setResumeBusy] = useState(false);
+  const [profileNote, setProfileNote] = useState<string | null>(null);
+  const resumeUpdates = profile && resumeExtract ? mergeExtractedIntoProfile(profile, resumeExtract) : {};
+  const resumeChanges = profile ? describeProfileUpdates(resumeUpdates, profile) : [];
   
   // Upload modal state
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -169,6 +182,16 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
       const text = await extractFileText(file, file.name);
       if (run !== recognitionRun.current) return;
       const found = recognizeUploadedDocument(text, file.name);
+      let kind: 'form' | 'resume' | 'other' = 'other';
+      if (looksLikeForm(text)) kind = 'form';
+      else if (looksLikeResume(text)) kind = 'resume';
+      else if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name)) {
+        // A PDF with real fill-in boxes is a form even when its text says little.
+        const boxes = await readPdfFormFields(new Uint8Array(await file.arrayBuffer())).catch(() => []);
+        if (boxes.length) kind = 'form';
+      }
+      if (run !== recognitionRun.current) return;
+      uploadKind.current = { kind, text };
       const filled: string[] = [];
       if (found.category !== 'other' && !touchedFields.current.has('category')) {
         setDocCategory(found.category);
@@ -189,9 +212,8 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
       if (filled.length) {
         setRecognitionNote(`Filled in the ${filled.join(', ')} from the document. Please check ${filled.length === 1 ? 'it' : 'them'} before saving.`);
       } else if (!text.trim()) {
-        setRecognitionNote(file.type.startsWith('image/')
-          ? "Pictures can't be read here, so please fill in the details below."
-          : "This file has no readable text (it may be a scan), so please fill in the details below.");
+        const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+        setRecognitionNote(unreadableReason(detectFileKind(head, file.name, file.type)));
       } else {
         setRecognitionNote("I couldn't tell what kind of document this is, so please fill in the details below.");
       }
@@ -267,6 +289,16 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
       const updated = await getUploadedDocs(profile.uid);
       setDocs(updated);
       onDocCountChange?.(updated.length);
+      const saved = updated.find(d => d.id === newDocId);
+      const { kind, text: uploadedText } = uploadKind.current;
+      uploadKind.current = { kind: 'other', text: '' };
+      if (saved && kind === 'form') {
+        // A new form: open it and fill it from the profile straight away.
+        setAutoFillDocId(saved.id);
+        setDocToEdit(saved);
+      } else if (kind === 'resume') {
+        void readResumeForProfile(uploadedText);
+      }
 
       // Reset modal
       setIsUploadModalOpen(false);
@@ -301,6 +333,45 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
     } finally {
       setIsDeleting(false);
     }
+  };
+
+  /** Reads an uploaded resume and offers to add what it finds to the profile. */
+  const readResumeForProfile = async (text: string) => {
+    setResumeBusy(true);
+    setProfileNote(null);
+    try {
+      const result = await extractProfileDetails(text);
+      if (result) setResumeExtract(result);
+      else setProfileNote("I couldn't find profile details in that resume.");
+    } catch (err) {
+      console.warn('Resume reading failed:', err);
+      setProfileNote("I couldn't read that resume just now. Try again later.");
+    } finally {
+      setResumeBusy(false);
+    }
+  };
+
+  const applyResumeToProfile = async () => {
+    if (!profile?.uid) return;
+    if (resumeChanges.length) {
+      await updateLocalProfileField(profile.uid, { ...resumeUpdates, updatedAt: new Date() } as any);
+      setProfileNote(`Your profile is updated: ${resumeChanges.join(', ').toLowerCase()}.`);
+    }
+    setResumeExtract(null);
+  };
+
+  // Multi-select sharing
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  const [isSharing, setIsSharing] = useState(false);
+  const toggleSelected = (id: string) => setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  const selectedDocs = filteredDocs.filter(d => selectedIds.includes(d.id));
+  const shareSelected = async (platform: SharePlatform) => {
+    setIsSharing(true);
+    setShareNote(null);
+    const outcome = await shareDocuments(selectedDocs, platform, CATEGORY_LABELS);
+    setShareNote(describeOutcome(outcome, platform) || null);
+    setIsSharing(false);
   };
 
   // Direct share handler
@@ -472,6 +543,19 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
           </Button>
         </div>
       ) : (
+        <>
+        {(selectedDocs.length > 0 || shareNote) && (
+          <div role="region" aria-label="Share selected documents" className="sticky top-20 z-30 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg">
+            {selectedDocs.length > 0 && <span className="text-sm font-bold text-slate-900">{selectedDocs.length} selected</span>}
+            <Button size="sm" variant="outline" className="rounded-xl text-xs font-bold" onClick={() => setSelectedIds(filteredDocs.map(d => d.id))}>Select all</Button>
+            <Button size="sm" variant="outline" className="rounded-xl text-xs font-bold" disabled={!selectedDocs.length} onClick={() => setSelectedIds([])}>Clear</Button>
+            <div className="ml-auto flex gap-2">
+              <Button size="sm" disabled={!selectedDocs.length || isSharing} onClick={() => shareSelected('whatsapp')} className="rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700"><MessageSquare className="mr-1.5 h-3.5 w-3.5" />Share to WhatsApp</Button>
+              <Button size="sm" disabled={!selectedDocs.length || isSharing} onClick={() => shareSelected('email')} className="rounded-xl text-xs font-bold"><Share2 className="mr-1.5 h-3.5 w-3.5" />Share by email</Button>
+            </div>
+            {shareNote && <p role="status" className="w-full text-sm font-medium text-slate-600">{shareNote}</p>}
+          </div>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <AnimatePresence>
             {filteredDocs.map((docItem) => {
@@ -491,6 +575,15 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                   <div className="space-y-4">
                     {/* Top Row: Category Badge & Format */}
                     <div className="flex items-center justify-between gap-2">
+                      <label className="flex items-center gap-2 cursor-pointer" title="Select to share several documents at once">
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 rounded border-slate-300 accent-[#1d6d5b]"
+                          checked={selectedIds.includes(docItem.id)}
+                          onChange={() => toggleSelected(docItem.id)}
+                          aria-label={`Select ${docItem.title}`}
+                        />
+                      </label>
                       <span className={cn(
                         "text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border",
                         colors.bg, colors.text, colors.border
@@ -619,6 +712,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
             })}
           </AnimatePresence>
         </div>
+        </>
       )}
 
       {/* Upload Document Modal */}
@@ -658,7 +752,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                 type="file" 
                 ref={fileInputRef} 
                 onChange={(e) => e.target.files?.[0] && handleFileChange(e.target.files[0])} 
-                accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.txt"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.xls,.csv,.rtf,.txt,.md"
                 className="hidden" 
               />
               {fileToUpload ? (
@@ -927,11 +1021,33 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
         </DialogContent>
       </Dialog>
 
+      {(resumeBusy || profileNote) && (
+        <p role="status" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-medium text-white shadow-xl" onClick={() => setProfileNote(null)}>
+          {resumeBusy ? 'Reading your resume...' : profileNote}
+        </p>
+      )}
+      <Dialog open={!!resumeExtract} onOpenChange={(open) => !open && setResumeExtract(null)}>
+        <DialogContent className="max-w-lg rounded-2xl">
+          <DialogHeader><DialogTitle>Add your resume details to your profile?</DialogTitle></DialogHeader>
+          {resumeChanges.length ? (
+            <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">{resumeChanges.map(l => <li key={l}>{l}</li>)}</ul>
+          ) : (
+            <p className="text-sm text-slate-600">Everything in this resume is already in your profile.</p>
+          )}
+          <p className="text-xs text-slate-500">Nothing you already entered will be changed.</p>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setResumeExtract(null)}>Not now</Button>
+            <Button onClick={applyResumeToProfile}>{resumeChanges.length ? 'Add to my profile' : 'Close'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Interactive Document Editor & Sign Studio */}
       <UploadedDocumentEditor
         isOpen={!!docToEdit}
-        onClose={() => setDocToEdit(null)}
+        onClose={() => { setDocToEdit(null); setAutoFillDocId(null); }}
         document={docToEdit}
+        autoFill={!!docToEdit && docToEdit.id === autoFillDocId}
         profile={profile}
         onSaveSuccess={(updatedDoc) => {
           setDocs(prev => prev.map(d => d.id === updatedDoc.id ? updatedDoc : d));

@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { signInWithGoogle } from '@/lib/firebase';
 import { classifyJobEmail } from '@/services/gemini';
+import { buildGmailQuery, isBlockedSender } from '@/lib/jobEmailFilter';
 import { Sparkles as SparklesIcon } from 'lucide-react';
 
 interface JobUpdate {
@@ -97,14 +98,10 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
       const afterDate = scanPeriod.toISOString().split('T')[0].replace(/-/g, '/');
       
       // Combined query with search filter if provided
-      let query = `(interview OR "application received" OR "application rejected" OR "application withdrawn" OR "application closed" OR "job offer" OR "offer letter" OR "onboarding" OR "welcome to the team" OR "assessment" OR "technical test" OR "coding challenge" OR "first round" OR "second round" OR "final round" OR "hiring manager" OR resume OR curriculum OR LinkedIn OR JobStreet OR Fastjobs OR Glassdoor OR Indeed OR Workday OR "application confirmation" OR hiring OR recruitment OR talent OR "talent acquisition" OR "career update" OR "update on your application" OR "next steps") after:${afterDate}`;
-      
-      if (searchQuery.trim()) {
-        query = `(${searchQuery.trim()}) ${query}`;
-      }
+      const query = buildGmailQuery(afterDate, searchQuery);
       
       const searchResponse = await fetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(query)}&maxResults=100`,
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(query)}&maxResults=200`,
         {
           headers: { Authorization: `Bearer ${token}` }
         }
@@ -184,7 +181,6 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
 
       const messagesDetails = (await Promise.all(detailsPromises)).filter(m => m !== null);
       
-      const blacklist = ['coursera', 'tng ewallet', 'ctos', 'linkedin learning', 'grab', 'foodpanda', 'tng digital', 'shopee', 'lazada', 'agoda', 'gamma', 'harvard', 'airasia', 'expedia', 'booking.com'];
       
       // Batch processing to avoid rate limits
       const BATCH_SIZE = 5;
@@ -196,7 +192,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
           const headers = msg.payload.headers;
           const from = headers.find((h: any) => h.name === 'From')?.value || 'Unknown';
           
-          if (blacklist.some(term => from.toLowerCase().includes(term))) return null;
+          if (isBlockedSender(from)) return null;
 
           const subject = headers.find((h: any) => h.name === 'Subject')?.value || 'No Subject';
           const timestamp = parseInt(msg.internalDate);
