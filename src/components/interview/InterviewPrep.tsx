@@ -29,6 +29,7 @@ import { ai } from '@/lib/gemini';
 import { auth } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
 import { parseSafeJson } from '@/lib/aiUtils';
+import { MAX_QUESTIONS, cleanForSpeech, countAnswers, isInterviewComplete, pickVoice, shouldNudge } from '@/lib/mockInterview';
 import { PlanGuard } from '@/components/common/AccessGuard';
 
 interface InterviewPrepProps {
@@ -123,6 +124,9 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
   const [lastInteractionTime, setLastInteractionTime] = useState(Date.now());
   const nudgeTimerRef = useRef<NodeJS.Timeout | null>(null);
   const nudgedCount = useRef(0);
+  const recognitionRef = useRef<any>(null);
+  const [interviewFinished, setInterviewFinished] = useState(false);
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
   
   // AI States
   const [targetRole, setTargetRole] = useState("");
@@ -131,6 +135,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
   const [lastAIQuestion, setLastAIQuestion] = useState("");
   const [userAnswer, setUserAnswer] = useState("");
   const [interviewHistory, setInterviewHistory] = useState<{ role: 'interviewer' | 'candidate', text: string }[]>([]);
+  const answersGiven = countAnswers(interviewHistory);
   const [aiFeedback, setAiFeedback] = useState<{ quote: string, sentiment: string }[]>([]);
   
   // Analysis States
@@ -143,6 +148,58 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
   const hasCompleteProfile = useMemo(() => {
     return profile && (profile.experience?.length > 0 || profile.education?.length > 0 || profile.skills?.length > 0);
   }, [profile]);
+
+  const speak = (text: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(cleanForSpeech(text));
+    const voice = pickVoice(window.speechSynthesis.getVoices(), navigator.language || 'en-US');
+    if (voice) { utterance.voice = voice; utterance.lang = voice.lang; } else { utterance.lang = 'en-US'; }
+    utterance.rate = 0.96;
+    utterance.onstart = () => setIsTalking(true);
+    utterance.onend = () => { setIsTalking(false); setLastInteractionTime(Date.now()); };
+    utterance.onerror = () => { setIsTalking(false); setLastInteractionTime(Date.now()); };
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const stopListening = () => {
+    try { recognitionRef.current?.stop(); } catch { /* already stopped */ }
+    recognitionRef.current = null;
+    setIsRecording(false);
+  };
+
+  const toggleListening = () => {
+    if (isRecording) { stopListening(); return; }
+    const Rec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!Rec) {
+      setVoiceNote("Voice answers aren't supported in this browser. Type your answer, or try Chrome or Edge.");
+      return;
+    }
+    setVoiceNote(null);
+    window.speechSynthesis?.cancel();
+    const rec = new Rec();
+    rec.lang = navigator.language || 'en-US';
+    rec.continuous = true;
+    rec.interimResults = false;
+    rec.onresult = (e: any) => {
+      let heard = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) heard += e.results[i][0].transcript + ' ';
+      if (heard.trim()) setUserAnswer(prev => `${prev}${prev && !prev.endsWith(' ') ? ' ' : ''}${heard.trim()}`);
+    };
+    rec.onerror = (e: any) => {
+      setVoiceNote(e?.error === 'not-allowed' ? 'Microphone access was blocked, so I cannot hear you. Allow it in your browser settings or type your answer.' : "I couldn't hear that. Try again or type your answer.");
+      setIsRecording(false);
+    };
+    rec.onend = () => setIsRecording(false);
+    recognitionRef.current = rec;
+    setIsRecording(true);
+    try { rec.start(); } catch { setIsRecording(false); }
+  };
+
+  useEffect(() => () => {
+    window.speechSynthesis?.cancel();
+    try { recognitionRef.current?.stop(); } catch { /* ignore */ }
+  }, []);
 
   const generateAIResponse = async (history: typeof interviewHistory, isNudge = false) => {
     setIsThinking(true);
@@ -180,7 +237,9 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
       const text = result.text || (isNudge ? "I'm still here, take your time." : "Could you tell me more about that?");
       
       setLastAIQuestion(text);
-      setInterviewHistory(prev => [...prev, { role: 'interviewer', text }]);
+      // A check-in on silence is shown and spoken, but it is not a question and stays out of the record.
+      if (!isNudge) setInterviewHistory(prev => [...prev, { role: 'interviewer', text }]);
+      if (!isNudge && isInterviewComplete(history)) setInterviewFinished(true);
       
       // Update interaction time after AI finishes speaking to start the next nudge timer
       setLastInteractionTime(Date.now());
@@ -188,15 +247,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
       if (result.audioData) {
         playAudio(result.audioData);
       } else {
-        // Browser Speech Synthesis Fallback
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.onstart = () => setIsTalking(true);
-        utterance.onend = () => {
-          setIsTalking(false);
-          // Only start nudge timer after interviewer finishes speaking
-          setLastInteractionTime(Date.now());
-        };
-        window.speechSynthesis.speak(utterance);
+        speak(text);
       }
 
       // Generate brief feedback in background (not for nudges)
@@ -214,25 +265,23 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
     }
   };
 
-  // Nudge Monitor Effect
+  // Nudge Monitor Effect: check in after a long silence, never while the candidate is typing or speaking.
   useEffect(() => {
-    if (mode !== 'mock' || isThinking || isTalking) {
-      if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
-      return;
-    }
-
-  // A real candidate takes 10-30 seconds to formulate an answer. 
-    // We nudge after 10 seconds of silence if they haven't nudged too much.
+    if (mode !== 'mock' || isThinking || isTalking) return;
     const intervalId = setInterval(() => {
-      const elapsed = Date.now() - lastInteractionTime;
-      if (elapsed > 10000 && nudgedCount.current < 4 && !isThinking && !isTalking) {
+      if (shouldNudge({
+        elapsedMs: Date.now() - lastInteractionTime,
+        nudgesSoFar: nudgedCount.current,
+        busy: isThinking || isTalking,
+        typing: isRecording || userAnswer.trim().length > 0,
+        complete: interviewFinished,
+      })) {
         nudgedCount.current += 1;
         generateAIResponse(interviewHistory, true);
       }
     }, 1000);
-
     return () => clearInterval(intervalId);
-  }, [mode, lastInteractionTime, isThinking, isTalking, interviewHistory]);
+  }, [mode, lastInteractionTime, isThinking, isTalking, interviewHistory, isRecording, userAnswer, interviewFinished]);
 
   const generateFeedback = async (aiQuestion: string, history: typeof interviewHistory) => {
     if (history.length < 2) return;
@@ -296,6 +345,9 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
       setMode('mock');
       setInterviewHistory([]);
       setAiFeedback([]);
+      setInterviewFinished(false);
+      setVoiceNote(null);
+      nudgedCount.current = 0;
       
       // Wait for next tick to ensure videoRef is available in the new mode
       setTimeout(() => {
@@ -318,12 +370,14 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
   };
 
   const stopInterview = () => {
+    window.speechSynthesis?.cancel();
+    stopListening();
     if (videoRef.current?.srcObject) {
       const stream = videoRef.current.srcObject as MediaStream;
       stream.getTracks().forEach(track => track.stop());
     }
     
-    if (interviewHistory.length > 2) {
+    if (countAnswers(interviewHistory) >= 2) {
       setMode('analysis');
       generateInterviewAnalysis();
     } else {
@@ -414,11 +468,14 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
   };
 
   const handleSendAnswer = () => {
-    if (!userAnswer.trim() || isThinking) return;
+    if (!userAnswer.trim() || isThinking || interviewFinished) return;
+    stopListening();
+    window.speechSynthesis?.cancel();
     
     // Reset nudge state on user input
     setLastInteractionTime(Date.now());
     nudgedCount.current = 0;
+    setIsTalking(false);
 
     const newAnswer = { role: 'candidate' as const, text: userAnswer };
     const newHistory = [...interviewHistory, newAnswer];
@@ -624,17 +681,25 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                 <div className="absolute bottom-0 inset-x-0 p-10 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
                   <div className="flex items-end justify-between">
                     <div className="flex flex-col gap-2">
-                       <span className="text-[10px] font-semibold text-primary uppercase tracking-[0.3em]">Audio Feed Active</span>
-                       <div className="flex items-center gap-3 bg-white/10 backdrop-blur-xl p-4 rounded-2xl border border-white/20 max-w-md">
-                         <Volume2 className={cn("h-5 w-5 text-primary", isTalking && "animate-bounce")} />
-                         <p className="text-white text-xs font-bold leading-tight opacity-40">
-                           Interviewer is speaking... (Audio Only)
+                       <span className="text-[10px] font-semibold text-primary uppercase tracking-[0.3em]">Question {Math.min(answersGiven + 1, MAX_QUESTIONS)} of {MAX_QUESTIONS}</span>
+                       <div className="flex items-center gap-3 bg-white/10 backdrop-blur-xl p-4 rounded-2xl border border-white/20 max-w-xl">
+                         <Volume2 className={cn("h-5 w-5 text-primary shrink-0", isTalking && "animate-bounce")} />
+                         <p className="text-white text-sm font-medium leading-snug">
+                           {isThinking ? 'Marcus is thinking...' : (lastAIQuestion || 'Starting the interview...')}
                          </p>
                        </div>
                     </div>
                   </div>
                 </div>
               </div>
+
+              {voiceNote && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-800">{voiceNote}</p>}
+              {interviewFinished && (
+                <div className="flex items-center justify-between gap-4 rounded-2xl bg-primary/10 p-4">
+                  <p className="text-sm font-semibold text-slate-900">The interview is complete. See your score and feedback.</p>
+                  <Button onClick={stopInterview} className="rounded-xl font-bold">View results</Button>
+                </div>
+              )}
 
               {/* Interaction Bar */}
               <div className="glass-card p-6 flex items-center gap-4">
@@ -643,9 +708,9 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                     value={userAnswer}
                     onChange={(e) => setUserAnswer(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleSendAnswer()}
-                    placeholder="Type your response here..."
+                    placeholder={isRecording ? "Listening... speak your answer" : "Type your response, or press the microphone to speak"}
                     className="h-16 rounded-2xl border-none bg-slate-100/50 pr-16 focus-visible:ring-primary font-medium"
-                    disabled={isThinking}
+                    disabled={isThinking || interviewFinished}
                   />
                   <Button 
                     size="icon" 
@@ -660,7 +725,9 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                   size="icon" 
                   variant={isRecording ? 'destructive' : 'secondary'} 
                   className="h-16 w-16 rounded-2xl shadow-xl transition-all border border-slate-200"
-                  onClick={() => setIsRecording(!isRecording)}
+                  onClick={toggleListening}
+                  disabled={isThinking || isTalking || interviewFinished}
+                  aria-label={isRecording ? 'Stop listening' : 'Answer by voice'}
                 >
                   {isRecording ? <Square className="h-6 w-6" /> : <Mic2 className="h-6 w-6" />}
                 </Button>
