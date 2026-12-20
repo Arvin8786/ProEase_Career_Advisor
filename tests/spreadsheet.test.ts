@@ -122,7 +122,12 @@ test('a recruitment form: own details filled, referees from the profile, emergen
     { name: 'Krisna Kumaari', position: 'Technician', phone: '010-375 5741' },
     { name: 'Munis', position: 'Technician', phone: '+60 16-425 6513' },
   ];
-  const fills = planSheetFills(wb, values, referees);
+  const withAnswers = buildProfileFieldValues({
+    displayName: 'Aisyah Rahman', email: 'aisyah@example.com', phone: '+60 12-345 6789', address: 'Johor Bahru',
+    formAnswers: { noticePeriod: '2 weeks', expectedSalary: 'RM 2,900', willingShift: 'Yes', bonded: 'No', dismissed: 'No', emergencyName: 'Krisna Kumaari', emergencyPhone: '010-375 5741' },
+  } as any, { today: new Date('2026-03-01') });
+  const gaps: any[] = [];
+  const fills = planSheetFills(wb, withAnswers, referees, gaps);
   const at = Object.fromEntries(fills.map(f => [f.address, f.value]));
   assert.equal(at['B2'], 'Aisyah Rahman');
   assert.equal(at['B3'], 'Johor Bahru');
@@ -134,9 +139,23 @@ test('a recruitment form: own details filled, referees from the profile, emergen
   assert.equal(at['E15'], 'Munis');
   assert.equal(at['E17'], '+60 16-425 6513');
   assert.equal(at['E12'], undefined, 'relation is not in the profile');
-  assert.equal(at['B21'], undefined, 'emergency contact is someone else');
-  assert.equal(at['B22'], undefined);
-  assert.equal(at['B7'], undefined);
+  assert.equal(at['B21'], 'Krisna Kumaari', 'emergency contact comes from its own saved answers');
+  assert.equal(at['B22'], '010-375 5741');
+  assert.equal(at['B7'], '2 weeks');
+  assert.equal(at['D7'], 'RM 2,900');
+  assert.equal(at['B10'], 'Yes');
+  assert.equal(at['B11'], 'No');
+  assert.equal(at['B13'], 'No');
+  assert.notEqual(at['B2'], 'Krisna Kumaari', 'the applicant is never filled with the emergency contact');
+});
+
+test('unanswered questions are listed once so they can be answered and saved', async () => {
+  const wb = await loadWorkbook(await workbookToBytes(await recruitmentForm()), 'form.xlsx');
+  const gaps: any[] = [];
+  planSheetFills(wb, values, [], gaps);
+  const keys = gaps.map(g => g.key);
+  for (const k of ['noticePeriod', 'expectedSalary', 'willingShift', 'bonded', 'dismissed', 'emergencyName', 'emergencyPhone']) assert.ok(keys.includes(k), k);
+  assert.equal(new Set(keys).size, keys.filter((k, i) => keys.indexOf(k) === i).length);
 });
 
 test('cells can be made editable and carry their address', async () => {

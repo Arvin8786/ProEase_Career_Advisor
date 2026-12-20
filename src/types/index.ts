@@ -20,6 +20,8 @@ export interface UserProfile {
   projects?: Project[];
   certifications?: Certification[];
   signatureURL?: string;
+  /** Answers forms keep asking for (notice period, expected salary, emergency contact...). Saved once, reused on every form. */
+  formAnswers?: Record<string, string>;
   plan?: 'freeTrial' | 'free' | 'pro' | string;
   subscriptionExpiry?: any;
   isAdmin?: boolean;

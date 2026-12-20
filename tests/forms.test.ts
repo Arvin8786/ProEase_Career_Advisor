@@ -203,7 +203,9 @@ test('label matcher understands common Malaysian and Singapore form labels', () 
     ['Company Address', null],
     ['Position Applied For', null],
     ['Bank Account No.', null],
-    ['Expected Salary', null],
+    ['Expected Salary', 'expectedSalary'],
+    ['Resignation Notice Period', 'noticePeriod'],
+    ['Annual Leave Balance', 'annualLeave'],
     ['Date Joined', null],
   ];
   for (const [label, key] of expectations) {
