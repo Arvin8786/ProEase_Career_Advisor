@@ -374,3 +374,10 @@ export function describeProfileUpdates(updates: Partial<UserProfile>, profile: P
   if (updates.professionalSummary) lines.push('Add a professional summary');
   return lines;
 }
+
+/** True when the text reads like a resume: it has at least two of the usual headed sections. */
+export function looksLikeResume(text: string): boolean {
+  const sections = splitResumeSections(text || '');
+  const count = ['summary', 'experience', 'education', 'skills'].filter(k => (sections[k] || []).some(Boolean)).length;
+  return count >= 2;
+}

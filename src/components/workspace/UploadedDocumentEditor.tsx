@@ -103,6 +103,8 @@ interface UploadedDocumentEditorProps {
   document: UploadedDocument | null;
   profile: UserProfile | null;
   onSaveSuccess?: (updatedDoc: UploadedDocument) => void;
+  /** Fill the form from the profile as soon as it has loaded (set for a freshly uploaded form). */
+  autoFill?: boolean;
 }
 
 // Sub-component to render individual PDF pages for multi-page document viewing & editing
@@ -389,7 +391,8 @@ export function UploadedDocumentEditor({
   onClose,
   document: docItem,
   profile,
-  onSaveSuccess
+  onSaveSuccess,
+  autoFill
 }: UploadedDocumentEditorProps) {
   // View & PDF States
   const [numPages, setNumPages] = useState(1);
@@ -1159,6 +1162,20 @@ Return ONLY a JSON array like:
   };
 
   const selectedElement = elements.find(el => el.id === selectedElementId);
+
+  // A freshly uploaded form fills itself once, after its pages are on screen.
+  const autoFilledFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!autoFill || !isOpen || !docItem || loading || loadError || !profile) return;
+    if (autoFilledFor.current === docItem.id) return;
+    const id = docItem.id;
+    const t = setTimeout(() => {
+      if (autoFilledFor.current === id) return;
+      autoFilledFor.current = id;
+      void handleAiAutoMatchRequirements();
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [autoFill, isOpen, docItem?.id, loading, loadError, profile?.uid]);
 
   if (!isOpen || !docItem) return null;
 
