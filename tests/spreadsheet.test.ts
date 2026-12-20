@@ -138,3 +138,11 @@ test('a recruitment form: own details filled, referees from the profile, emergen
   assert.equal(at['B22'], undefined);
   assert.equal(at['B7'], undefined);
 });
+
+test('cells can be made editable and carry their address', async () => {
+  const wb = await loadWorkbook(await workbookToBytes(await recruitmentForm()), 'f.xlsx');
+  const view = sheetToView(wb.getWorksheet('Form'));
+  assert.doesNotMatch(sheetViewToHtml(view), /contenteditable/);
+  const html = sheetViewToHtml(view, new Set(), true);
+  assert.match(html, /contenteditable="plaintext-only"[^>]*data-cell="B2"/);
+});

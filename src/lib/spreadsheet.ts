@@ -114,19 +114,29 @@ export function sheetToView(ws: any): SheetView {
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** HTML for one sheet. Every piece of text is escaped. `filled` addresses get a highlight. */
-export function sheetViewToHtml(view: SheetView, filled: Set<string> = new Set()): string {
-  const cols = view.colWidths.map(w => `<col style="width:${w}px">`).join('');
-  const body = view.rows.map(row => {
+export function sheetViewToHtml(view: SheetView, filled: Set<string> = new Set(), editable = false): string {
+  const GUTTER = 34;
+  const cols = (editable ? `<col style="width:${GUTTER}px">` : '') + view.colWidths.map(w => `<col style="width:${w}px">`).join('');
+  const letter = (i: number) => { let n = i + 1, out = ''; while (n > 0) { out = String.fromCharCode(65 + ((n - 1) % 26)) + out; n = Math.floor((n - 1) / 26); } return out; };
+  const gripStyle = 'position:absolute;background:transparent';
+  const head = editable
+    ? `<thead><tr style="height:22px"><th style="background:#f1f5f4;border:1px solid #cbd5d1"></th>${view.colWidths.map((_, i) =>
+        `<th data-col="${i + 1}" style="position:relative;background:#f1f5f4;border:1px solid #cbd5d1;font-weight:600;color:#475569;user-select:none">${letter(i)}<span data-grip="col" data-index="${i + 1}" title="Drag to change width" style="${gripStyle};top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:2"></span></th>`).join('')}</tr></thead>`
+    : '';
+  const body = view.rows.map((row, ri) => {
     const tds = row.cells.map(cell => {
       if (!cell) return '';
       const attrs = `${cell.rowSpan > 1 ? ` rowspan="${cell.rowSpan}"` : ''}${cell.colSpan > 1 ? ` colspan="${cell.colSpan}"` : ''}`;
       const hi = filled.has(cell.address) ? ';background:#d9f2e6;outline:2px solid #2b8770;outline-offset:-2px' : '';
-      return `<td${attrs} data-cell="${cell.address}" style="${esc(cell.css)}${hi};padding:2px 4px">${esc(cell.text)}</td>`;
+      return `<td${attrs}${editable ? ' contenteditable="plaintext-only" spellcheck="false"' : ''} data-cell="${cell.address}" style="${esc(cell.css)}${hi};padding:2px 4px">${esc(cell.text)}</td>`;
     }).join('');
-    return `<tr style="height:${row.height}px">${tds}</tr>`;
+    const gutter = editable
+      ? `<th data-row="${ri + 1}" style="position:relative;background:#f1f5f4;border:1px solid #cbd5d1;font-weight:500;color:#64748b;user-select:none">${ri + 1}<span data-grip="row" data-index="${ri + 1}" title="Drag to change height" style="${gripStyle};left:0;bottom:-3px;width:100%;height:7px;cursor:row-resize;z-index:2"></span></th>`
+      : '';
+    return `<tr data-r="${ri + 1}" style="height:${row.height}px">${gutter}${tds}</tr>`;
   }).join('');
-  const width = view.colWidths.reduce((a, b) => a + b, 0);
-  return `<table style="border-collapse:collapse;table-layout:fixed;width:${width}px;font:13px Arial,sans-serif;background:#fff"><colgroup>${cols}</colgroup><tbody>${body}</tbody></table>`;
+  const width = view.colWidths.reduce((a, b) => a + b, 0) + (editable ? GUTTER : 0);
+  return `<table style="border-collapse:collapse;table-layout:fixed;width:${width}px;font:13px Arial,sans-serif;background:#fff"><colgroup>${cols}</colgroup>${head}<tbody>${body}</tbody></table>`;
 }
 
 export async function loadWorkbook(bytes: Uint8Array | ArrayBuffer, fileName = ''): Promise<any> {
