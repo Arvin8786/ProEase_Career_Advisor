@@ -8,7 +8,7 @@
  * fitted inside its cell by shrinking and wrapping.
  */
 import type { Education, Experience, UserProfile } from '@/types';
-import { matchProfileField, normaliseLabel, type LabelCandidate, type ProfileFieldKey, type ProfileFieldValues } from './formFieldMatching';
+import { matchProfileField, normaliseLabel, valueForLabel, type LabelCandidate, type ProfileFieldKey, type ProfileFieldValues } from './formFieldMatching';
 
 export interface HRule { y: number; x0: number; x1: number }
 export interface VRule { x: number; y0: number; y1: number }
@@ -142,6 +142,7 @@ export function formatMonthYear(raw: string | undefined, hint: string): string {
 }
 
 type EduColumn = 'degree' | 'school' | 'country' | 'from' | 'to' | 'field' | 'result';
+type RefColumn = 'name' | 'relationship' | 'company' | 'position' | 'phone' | 'email';
 type JobColumn = 'company' | 'position' | 'period' | 'from' | 'to' | 'reason' | 'salary' | 'duties';
 
 const EDU_COLUMNS: Array<[EduColumn, RegExp]> = [
@@ -151,6 +152,14 @@ const EDU_COLUMNS: Array<[EduColumn, RegExp]> = [
   [ 'field', /\b(field|major|course|subject)\b/ ],
   [ 'from', /^(date )?(from|start|commenced)\b/ ],
   [ 'to', /^(date )?(to|end|completed|until)\b/ ],
+];
+const REF_COLUMNS: Array<[RefColumn, RegExp]> = [
+  [ 'relationship', /\b(relation|relationship)\b/ ],
+  [ 'phone', /\b(contact|phone|tel|telephone|mobile)\b/ ],
+  [ 'email', /\b(e mail|email)\b/ ],
+  [ 'company', /\b(company|employer|organi[sz]ation)\b/ ],
+  [ 'position', /\b(position|designation|occupation|job title)\b/ ],
+  [ 'name', /\bname\b/ ],
 ];
 const JOB_COLUMNS: Array<[JobColumn, RegExp]> = [
   [ 'company', /\b(company|employer|organi[sz]ation)\b/ ],
@@ -169,7 +178,7 @@ function columnKind<T extends string>(text: string, table: Array<[T, RegExp]>): 
   return null;
 }
 
-export interface TableData { education: Array<Partial<Record<EduColumn, string>>>; jobs: Array<Partial<Record<JobColumn, string>>>; skills: string; certificates: string }
+export interface TableData { education: Array<Partial<Record<EduColumn, string>>>; jobs: Array<Partial<Record<JobColumn, string>>>; referees: Array<Partial<Record<RefColumn, string>>>; skills: string; certificates: string }
 
 /** Rows for education and work tables, plus the skills and certificate lists, taken from the profile. */
 export function buildTableData(profile: Partial<UserProfile> | null | undefined, hint = ''): TableData {
@@ -183,6 +192,9 @@ export function buildTableData(profile: Partial<UserProfile> | null | undefined,
     jobs: exp.map(e => ({
       company: e.company, position: e.position, from: e.startDate, to: e.isCurrent ? 'Present' : e.endDate,
       period: [e.startDate, e.isCurrent ? 'Present' : e.endDate].filter(Boolean).join(' - '), duties: e.description,
+    })),
+    referees: (profile?.references || []).filter(r => r?.isVisible !== false).map(r => ({
+      name: r.name, relationship: r.relationship, company: r.company, position: r.position, phone: r.phone, email: r.email,
     })),
     skills: (profile?.skills || []).join(', '),
     certificates: (profile?.certifications || []).map(c => [c.name, c.issuer].filter(Boolean).join(', ')).filter(Boolean).join('; '),
@@ -323,11 +335,14 @@ export function planCellFills(
       // Column titles fill their cell; a label with room left under it holds its own answer instead.
       const snug = band.filter(c => c.box.bottom - c.lastBaseline < c.lineH * 1.4).length >= band.length * 0.6;
       if (!snug) continue;
+      const ref = band.map(c => ({ c, k: columnKind(c.text, REF_COLUMNS) }));
+      const refHits = ref.filter(e => e.k).length;
       const isEdu = eduHits >= 3 && eduHits >= jobHits;
       const isJob = !isEdu && jobHits >= 3;
-      if (!isEdu && !isJob) continue;
-      const cols = (isEdu ? edu : job).filter(e => e.k) as Array<{ c: Cell; k: string }>;
-      const rows = isEdu ? data.education : data.jobs;
+      const isRef = !isEdu && !isJob && refHits >= 2 && ref.some(e => e.k === 'name');
+      if (!isEdu && !isJob && !isRef) continue;
+      const cols = (isEdu ? edu : isJob ? job : ref).filter(e => e.k) as Array<{ c: Cell; k: string }>;
+      const rows = isEdu ? data.education : isJob ? data.jobs : data.referees;
       for (const col of cols) { tableHeaders.add(col.c); fills.headerBoxes.push({ page, box: col.c.box }); }
       // Walk down the empty cells under the header.
       let y = cols[0].c.box.bottom + 0.5;
@@ -341,7 +356,7 @@ export function planCellFills(
           if (!value) continue;
           // Value sits in the middle of its row, inside its own column.
           const box: CellBox = { left: colBox.left, right: colBox.right, top: colBox.top, bottom: colBox.bottom };
-          placeBelow(col.c, isEdu ? 'Education' : 'Work history', 'table', value, 12, box);
+          placeBelow(col.c, isEdu ? 'Education' : isJob ? 'Work history' : 'Referees', 'table', value, 12, box);
         }
         y = probe.bottom + 0.5;
       }
@@ -373,7 +388,7 @@ export function planCellFills(
       if (/[:：]\s*$/.test(caption)) continue; // "Address :" style labels take their answer beside them
       const key = singleKey(caption);
       if (!key) continue;
-      const value = values[key];
+      const value = valueForLabel(key, caption, values);
       if (!value || key === 'signature') continue;
       const first = cell.runs[0];
       if (occupied.some(o => o.page === page && o.key === key && o.x >= cell.box.left - 0.5 && o.x <= cell.box.right && o.y >= cell.box.top && o.y <= cell.box.bottom + 0.5)) continue;

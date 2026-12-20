@@ -4,7 +4,7 @@
  * from the profile. Filling only changes cell values, so the original
  * formatting survives when the file is saved or downloaded.
  */
-import { ANSWER_KEYS, matchProfileField, matchQuestion, normaliseLabel, OTHER_PERSON, PROFILE_FIELD_LABELS, type ProfileFieldKey, type ProfileFieldValues } from './formFieldMatching';
+import { ANSWER_KEYS, matchProfileField, matchQuestion, valueForLabel, normaliseLabel, OTHER_PERSON, PROFILE_FIELD_LABELS, type ProfileFieldKey, type ProfileFieldValues } from './formFieldMatching';
 
 const ANSWER_SET = new Set<ProfileFieldKey>(ANSWER_KEYS);
 export const MAX_RENDER_ROWS = 400;
@@ -194,7 +194,7 @@ function hasMergeStartingBelow(ws: any, r: number, c: number): number {
  * several labels are filled underneath. Nothing is invented: only profile
  * values are used, and filled cells are never overwritten.
  */
-export interface RefereeDetails { name?: string; position?: string; company?: string; email?: string; phone?: string }
+export interface RefereeDetails { name?: string; position?: string; company?: string; email?: string; phone?: string; relationship?: string }
 
 const REFEREE_HEADING = /^(referees?|references?|character referees?)$/;
 
@@ -207,7 +207,7 @@ function isHeadingCell(t: string): boolean {
 
 function refereeSlot(label: string): { slot: keyof RefereeDetails; key: ProfileFieldKey } | null {
   const l = normaliseLabel(label);
-  if (/\b(relation|relationship)\b/.test(l)) return null;
+  if (/\b(relation|relationship)\b/.test(l)) return { slot: 'relationship', key: 'refereeRelationship' };
   if (/\b(e mail|email)\b/.test(l)) return { slot: 'email', key: 'email' };
   if (/\b(contact|phone|tel|telephone|mobile|hp)\b/.test(l)) return { slot: 'phone', key: 'phone' };
   if (/\b(occupation|position|designation|job)\b/.test(l)) return { slot: 'position', key: 'jobTitle' };
@@ -307,7 +307,7 @@ export function planSheetFills(wb: any, values: ProfileFieldValues, referees: Re
           if (free && ANSWER_SET.has(key) && !gaps.some(g => g.key === key)) gaps.push({ key, label: labelText, sheet: ws.name, address: target.address });
           continue;
         }
-        const value = values[key]!;
+        const value = valueForLabel(key, labelText, values)!;
         const cell = ws.getRow(r).getCell(c);
         if (inline && /[_.…]{3,}/.test(t)) {
           fills.push({ sheet: ws.name, address: cell.address, value: `${labelText}: ${value}`, label: labelText, key });

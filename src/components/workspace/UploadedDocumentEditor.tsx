@@ -51,6 +51,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { SignatureManager } from './SignatureManager';
 import { ai, MODELS } from '@/lib/gemini';
+import { buildKnownDetails, buildFormReaderPrompt, parseAiPlacements, choiceWordsFor, dropOverlaps } from '@/lib/aiFormReader';
 import { planCellFills, fitLabelFills, buildTableData, rulesFromCanvas, type PageRules } from '@/lib/cellFill';
 import { updateUploadedDoc, shareUploadedDoc } from '@/lib/uploadedDocsStorage';
 import { updateLocalProfileField } from '@/lib/profileStorage';
@@ -951,59 +952,47 @@ export function UploadedDocumentEditor({
         });
       }
 
-      // 2. Scans, photos or unusual layouts: ask the AI where the blanks are.
+      // 2. The AI reader runs alongside the rules on every page, for labels, boxes and options the rules miss.
       let usedAi = false;
-      if (newElementsToAdd.length < 3 && pageImages.length) {
-        const known = (Object.entries(values) as Array<[ProfileFieldKey, string]>)
-          .filter(([k]) => k !== 'signature')
-          .map(([k, v]) => `- ${PROFILE_FIELD_LABELS[k]}: "${v}"`)
-          .join('\n');
-        const prompt = `You fill in forms. Look at the document page image(s)${extractedTextLines.length ? ' and the printed text positions' : ''} and find each blank space, underline, box or checkbox that asks for one of the details below.
-
-Only use these details, exactly as written. Leave a blank alone if none of them fits, and skip blanks about another person (employer, referee, emergency contact, witness).
-${known}
-${values.signature ? '- Signature: available (use type "signature" and mappedValue "[Signature]")' : ''}
-
-Give the position where the answer should START: x is percent from the left edge, y is percent from the top edge, inside the blank and never on top of printed words.
-
-${extractedTextLines.join('\n\n')}
-
-Return ONLY a JSON array like:
-[{ "fieldName": "Full Name", "mappedValue": "the value", "type": "text", "page": 1, "x": 28, "y": 34.5 }]`;
+      let aiFailed = false;
+      if (pageImages.length) {
+        const data = buildTableData(profile);
+        const known = buildKnownDetails(values, data, profile);
+        const prompt = buildFormReaderPrompt({
+          known, hasSignature: Boolean(values.signature), textLines: extractedTextLines,
+          alreadyFilled: newElementsToAdd.filter(e => e.type === 'text').map(e => `${(e.content || '').replace(/\n/g, ' ')} at page ${e.page || 1} x${Math.round(e.x)} y${Math.round(e.y)}`),
+        });
         const parts: any[] = [{ text: prompt }];
         for (const img of pageImages) {
           parts.push({ text: `Document Page ${img.page}:` });
           parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
         }
         try {
-          const result = await ai.models.generateContent({
-            model: MODELS.hydrogen,
-            contents: [{ role: 'user', parts }],
-            generationConfig: { responseMimeType: 'application/json' },
-          });
-          usedAi = true;
-          const allowed = new Set(Object.values(values));
-          const parsed = parseSafeJson(result?.text || '[]', []);
-          for (const m of Array.isArray(parsed) ? parsed : []) {
-            if (!m) continue;
-            const page = Math.max(1, Math.min(numPages, Number(m.page) || 1));
-            const x = Math.max(0, Math.min(92, Number(m.x) || 0));
-            const y = Math.max(0, Math.min(96, Number(m.y) || 0));
-            if (m.type === 'signature') {
-              if (!values.signature) continue;
-              newElementsToAdd.push({ id: `sig_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`, type: 'signature', page, x, y, content: values.signature, label: 'Signature', width: 112, height: 45 });
+          const result: any = await Promise.race([
+            ai.models.generateContent({ model: MODELS.hydrogen, contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json' } }),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('The AI reader took too long')), 40000)),
+          ]);
+          const found = dropOverlaps(
+            parseAiPlacements(parseSafeJson(result?.text || '[]', []), known, choiceWordsFor(values), numPages),
+            newElementsToAdd.map(e => ({ page: e.page || 1, x: e.x, y: e.y, content: e.content })),
+          );
+          if (found.length) usedAi = true;
+          for (const f of found) {
+            if (f.type === 'checkbox') {
+              newElementsToAdd.push({ id: `ai_chk_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`, type: 'checkbox', page: f.page, x: Math.max(0, f.x - 0.8), y: Math.max(0, f.y - 0.9), content: 'tick', checkboxState: 'tick', label: f.label, width: 22, height: 22 });
             } else {
-              const value = String(m.mappedValue || '').trim();
-              if (!allowed.has(value)) continue; // only real profile details
-              newElementsToAdd.push({ id: `txt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`, type: 'text', page, x, y, content: value, label: m.fieldName || 'Detail', fontSize: 13, fontWeight: 'normal', color: '#0f172a' });
+              newElementsToAdd.push({ id: `txt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`, type: 'text', page: f.page, x: f.x, y: f.y, content: f.content, label: f.label, fontSize: 13, fontWeight: 'normal', color: '#0f172a' });
             }
           }
         } catch (aiErr) {
+          aiFailed = true;
           console.warn('AI form reader unavailable:', aiErr);
-          setSaveSuccessMsg("I couldn't find labelled blanks in this document's text, and the AI reader for scans couldn't be reached. Try again in a moment, or use the profile buttons to add details.");
-          setTimeout(() => setSaveSuccessMsg(null), 9000);
-          return;
         }
+      }
+      if (aiFailed && !newElementsToAdd.length) {
+        setSaveSuccessMsg("I couldn't find labelled blanks in this document's text, and the AI reader couldn't be reached. Try again in a moment, or use the profile buttons to add details.");
+        setTimeout(() => setSaveSuccessMsg(null), 9000);
+        return;
       }
 
       if (!newElementsToAdd.length) {

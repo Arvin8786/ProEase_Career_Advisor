@@ -39,12 +39,19 @@ export type ProfileFieldKey =
   | 'emergencyName'
   | 'emergencyRelationship'
   | 'emergencyPhone'
-  | 'emergencyAddress';
+  | 'emergencyAddress'
+  | 'idNumber'
+  | 'race'
+  | 'religion'
+  | 'maritalStatus'
+  | 'drivingLicence'
+  | 'refereeRelationship';
 
 /** Keys a person answers once and saves (they are not part of a resume). */
 export const ANSWER_KEYS: ProfileFieldKey[] = [
   'noticePeriod', 'expectedSalary', 'annualLeave', 'passportExpiry', 'willingShift', 'bonded', 'dismissed',
   'passportValid', 'willingOvertime', 'emergencyName', 'emergencyRelationship', 'emergencyPhone', 'emergencyAddress',
+  'idNumber', 'race', 'religion', 'maritalStatus', 'drivingLicence',
 ];
 
 /** Keys whose answer is Yes or No. */
@@ -84,6 +91,18 @@ export const PROFILE_FIELD_LABELS: Record<ProfileFieldKey, string> = {
   emergencyRelationship: 'Emergency contact relationship',
   emergencyPhone: 'Emergency contact phone',
   emergencyAddress: 'Emergency contact address',
+  idNumber: 'ID / NRIC number',
+  race: 'Race',
+  religion: 'Religion',
+  maritalStatus: 'Marital status',
+  drivingLicence: 'Driving licence class',
+  refereeRelationship: 'Referee relationship',
+};
+
+/** Fields with a fixed set of choices (used for ticking boxes and picking options). */
+export const CHOICE_OPTIONS: Partial<Record<ProfileFieldKey, string[]>> = {
+  gender: ['Male', 'Female'],
+  maritalStatus: ['Single', 'Married', 'Divorced', 'Widowed'],
 };
 
 export type ProfileFieldValues = Partial<Record<ProfileFieldKey, string>>;
@@ -170,6 +189,11 @@ export const OTHER_PERSON = /\b(emergency|next of kin|kin|referee|reference|spou
 
 const RULES: Array<{ key: ProfileFieldKey | null; test: RegExp }> = [
   // Answers a person saves once; these come before the generic "salary / passport" block below.
+  { key: 'idNumber', test: /\b(nric|ic no|ic number|identity card|identification (no|number)|mykad|national id|id no|id number|fin no|nric fin)\b/ },
+  { key: 'race', test: /\b(race|ethnic|ethnicity|bangsa)\b/ },
+  { key: 'religion', test: /\b(religion|agama)\b/ },
+  { key: 'maritalStatus', test: /\b(marital|marriage status|status perkahwinan|civil status)\b/ },
+  { key: 'drivingLicence', test: /\b(driving licen[cs]e|driver s licen[cs]e|licen[cs]e class|class of licen[cs]e)\b/ },
   { key: 'noticePeriod', test: /\b(resignation )?notice( period)?\b/ },
   { key: 'expectedSalary', test: /\b(expected|desired|salary expectation|expectation)\b.*\b(salary|pay|remuneration)\b|\bsalary (expectation|expected)\b/ },
   { key: 'annualLeave', test: /\b(annual leave|leave balance|leave entitlement)\b/ },
@@ -209,6 +233,14 @@ const QUESTION_RULES: Array<{ key: ProfileFieldKey; test: RegExp }> = [
   { key: 'dismissed', test: /\b(dismissed|terminated|sacked|fired)\b/ },
   { key: 'willingOvertime', test: /\b(ot|overtime)\b/ },
 ];
+
+/** The value for a label. "Last 4 characters of your NRIC" gets just the last four. */
+export function valueForLabel(key: ProfileFieldKey, label: string, values: ProfileFieldValues): string | undefined {
+  const v = values[key];
+  if (!v) return v;
+  if (key === 'idNumber' && /\blast\s*(4|four)\b/i.test(label)) return v.replace(/\s+/g, '').slice(-4);
+  return v;
+}
 
 /**
  * Matches a yes/no question such as "Are you willing to work on shift?" to the
