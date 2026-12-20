@@ -63,7 +63,8 @@ export function SpreadsheetViewer({ isOpen, onClose, document: docItem, profile,
     const wb = wbRef.current;
     if (!wb) return;
     const values = buildProfileFieldValues(profile, { today: new Date(), companyOverride: docItem?.companyName });
-    const fills = planSheetFills(wb, values);
+    const referees = (profile?.references || []).filter((r: any) => r?.isVisible !== false);
+    const fills = planSheetFills(wb, values, referees);
     applySheetFills(wb, fills);
     setFilled(prev => new Set([...prev, ...fills.map(f => f.address)]));
     setVersion(v => v + 1);
@@ -81,8 +82,51 @@ export function SpreadsheetViewer({ isOpen, onClose, document: docItem, profile,
   const html = useMemo(() => {
     const ws = wbRef.current?.getWorksheet(active);
     if (!ws) return '';
-    return sheetViewToHtml(sheetToView(ws), filled);
+    return sheetViewToHtml(sheetToView(ws), filled, true);
   }, [active, ready, version, filled]);
+
+  /** Drag a column or row edge to change its size; the new size is written into the workbook. */
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    const grip = e.target as HTMLElement;
+    const kind = grip.dataset?.grip;
+    const ws = wbRef.current?.getWorksheet(active);
+    const table = (e.currentTarget.querySelector('table') as HTMLTableElement | null);
+    if (!kind || !ws || !table) return;
+    e.preventDefault();
+    const index = Number(grip.dataset.index);
+    const isCol = kind === 'col';
+    const colEl = isCol ? (table.querySelectorAll('col')[index] as HTMLElement) : null;
+    const rowEl = !isCol ? (table.querySelector(`tr[data-r="${index}"]`) as HTMLElement) : null;
+    const start = isCol ? e.clientX : e.clientY;
+    const startSize = isCol ? colEl!.getBoundingClientRect().width : rowEl!.getBoundingClientRect().height;
+    const startTable = table.getBoundingClientRect().width;
+    let size = startSize;
+    const move = (ev: PointerEvent) => {
+      size = Math.max(isCol ? 24 : 14, Math.round(startSize + (isCol ? ev.clientX : ev.clientY) - start));
+      if (isCol) { colEl!.style.width = `${size}px`; table.style.width = `${startTable + size - startSize}px`; }
+      else rowEl!.style.height = `${size}px`;
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      if (isCol) ws.getColumn(index).width = Math.max(1, (size - 5) / 7);
+      else ws.getRow(index).height = size / 1.333;
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
+  /** Typing in a cell writes straight into the workbook, so Download and Save include it. */
+  const commitEdit = (e: React.FocusEvent<HTMLDivElement>) => {
+    const td = (e.target as HTMLElement).closest?.('td[data-cell]') as HTMLElement | null;
+    const ws = wbRef.current?.getWorksheet(active);
+    if (!td || !ws) return;
+    const cell = ws.getCell(td.dataset.cell!);
+    const text = (td.textContent || '').replace(/\u00a0/g, ' ').trim();
+    const before = typeof cell.value === 'object' && cell.value !== null ? '' : String(cell.value ?? '');
+    if (text === before.trim()) return;
+    cell.value = text === '' ? null : (typeof cell.value === 'number' && /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : text);
+  };
 
   const outName = () => (docItem?.fileName || 'spreadsheet').replace(/\.[^/.]+$/, '') + '.xlsx';
 
@@ -116,7 +160,7 @@ export function SpreadsheetViewer({ isOpen, onClose, document: docItem, profile,
       <DialogContent className="flex max-h-[92vh] w-[96vw] max-w-6xl flex-col gap-3 sm:max-w-6xl">
         <DialogHeader>
           <DialogTitle>{docItem?.title || docItem?.fileName}</DialogTitle>
-          <DialogDescription>Filled cells are highlighted. Nothing is overwritten, and the original layout is kept.</DialogDescription>
+          <DialogDescription>Filled cells are highlighted. Click any cell to type in it, and drag a column or row edge to resize it. Auto-fill never overwrites a cell that already has text.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={fill} disabled={!ready}><Wand2 className="mr-2 h-4 w-4" />Fill from my profile</Button>
@@ -133,6 +177,9 @@ export function SpreadsheetViewer({ isOpen, onClose, document: docItem, profile,
         {ready && (
           <>
             <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-slate-300 bg-white" data-testid="sheet-surface"
+              onBlur={commitEdit}
+              onPointerDown={startResize}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && (e.target as HTMLElement).dataset?.cell) { e.preventDefault(); (e.target as HTMLElement).blur(); } }}
               dangerouslySetInnerHTML={{ __html: html }} />
             {sheetNames.length > 1 && (
               <Segmented label="Sheets" items={sheetNames.map(n => ({ id: n, label: n }))} value={active} onChange={setActive} />

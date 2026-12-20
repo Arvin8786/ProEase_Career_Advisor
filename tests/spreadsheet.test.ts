@@ -91,3 +91,58 @@ test('a sheet with no matching labels gets no fills', async () => {
   const loaded = await loadWorkbook(await workbookToBytes(wb), 'd.xlsx');
   assert.deepEqual(planSheetFills(loaded, values), []);
 });
+
+async function recruitmentForm() {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Form');
+  ws.columns = [{ width: 44 }, { width: 10 }, { width: 6 }, { width: 14 }, { width: 28 }];
+  const put = (addr: string, v: string) => { ws.getCell(addr).value = v; };
+  put('A1', 'PERSONAL PARTICULARS');
+  put('A2', 'NAME'); put('A3', 'ADDRESS'); put('A4', 'TELEPHONE NO'); put('A5', 'EMAIL');
+  put('A7', 'RESIGNATION NOTICE PERIOD'); put('C7', 'EXPECTED SALARY');
+  put('A9', 'ADDITIONAL INFORMATION (All questions must be answered)');
+  put('A10', '1. Are you willing to work on shift?'); put('D10', 'REFEREES');
+  put('A11', '2. Are you bonded by your current company?'); put('C11', '1'); put('D11', 'Name:');
+  put('D12', 'Relation:');
+  put('A13', '3. Have you ever been dismissed?'); put('D13', 'Contact No:');
+  put('D14', 'Occupation:');
+  put('C15', '2'); put('D15', 'Name:');
+  put('D16', 'Relation:');
+  put('D17', 'Contact No:');
+  put('D18', 'Occupation:');
+  put('A20', 'EMERGENCY CONTACT');
+  put('A21', 'NAME'); put('A22', 'TELEPHONE NO');
+  put('A24', 'DECLARATION');
+  return wb;
+}
+
+test('a recruitment form: own details filled, referees from the profile, emergency contact left alone', async () => {
+  const wb = await loadWorkbook(await workbookToBytes(await recruitmentForm()), 'form.xlsx');
+  const referees = [
+    { name: 'Krisna Kumaari', position: 'Technician', phone: '010-375 5741' },
+    { name: 'Munis', position: 'Technician', phone: '+60 16-425 6513' },
+  ];
+  const fills = planSheetFills(wb, values, referees);
+  const at = Object.fromEntries(fills.map(f => [f.address, f.value]));
+  assert.equal(at['B2'], 'Aisyah Rahman');
+  assert.equal(at['B3'], 'Johor Bahru');
+  assert.equal(at['B4'], '+60 12-345 6789');
+  assert.equal(at['B5'], 'aisyah@example.com');
+  assert.equal(at['E11'], 'Krisna Kumaari');
+  assert.equal(at['E13'], '010-375 5741');
+  assert.equal(at['E14'], 'Technician');
+  assert.equal(at['E15'], 'Munis');
+  assert.equal(at['E17'], '+60 16-425 6513');
+  assert.equal(at['E12'], undefined, 'relation is not in the profile');
+  assert.equal(at['B21'], undefined, 'emergency contact is someone else');
+  assert.equal(at['B22'], undefined);
+  assert.equal(at['B7'], undefined);
+});
+
+test('cells can be made editable and carry their address', async () => {
+  const wb = await loadWorkbook(await workbookToBytes(await recruitmentForm()), 'f.xlsx');
+  const view = sheetToView(wb.getWorksheet('Form'));
+  assert.doesNotMatch(sheetViewToHtml(view), /contenteditable/);
+  const html = sheetViewToHtml(view, new Set(), true);
+  assert.match(html, /contenteditable="plaintext-only"[^>]*data-cell="B2"/);
+});
