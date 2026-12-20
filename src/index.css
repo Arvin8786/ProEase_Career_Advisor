@@ -157,13 +157,11 @@
     background-size: 100% auto;
   }
 
-  /* Editorial serif for page titles. Opt-in, so generated resumes and
-     documents keep their own typography. */
+  /* Display type: the same clean sans as the rest of the app, only heavier and tighter. */
   .font-display {
-    font-family: var(--font-display);
-    font-optical-sizing: auto;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-family: var(--font-heading);
+    font-weight: 650;
+    letter-spacing: -0.022em;
   }
 
   .brand-surface {

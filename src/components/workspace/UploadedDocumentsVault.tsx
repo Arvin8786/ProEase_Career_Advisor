@@ -393,61 +393,26 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
 
   return (
     <div className="space-y-8" id="uploaded-documents-vault">
-      {/* Top Banner & Action */}
-      <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 p-8 sm:p-10 rounded-2xl text-white shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 translate-x-10 -translate-y-10 w-96 h-96 bg-primary/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 text-white border border-white/15 text-xs font-bold tracking-wider uppercase backdrop-blur-md">
-              <FolderLock className="h-3.5 w-3.5 text-primary" />
-              Secure Career Document Vault
-            </div>
-            <h2 className="font-display text-3xl sm:text-4xl font-heading font-bold tracking-tight text-white">
-              Important career documents
-            </h2>
-            <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-              Upload your Offer Letters, Payslips, Employment Contracts, and Certifications. All documents are safely preserved in your private cloud, accessible anytime for instant download or 1-tap WhatsApp sharing without using AI quotas.
-            </p>
+      {/* Header and counts */}
+      <section className="pe-card p-5 sm:p-6">
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+          <div className="max-w-2xl">
+            <h2 className="text-lg font-semibold text-slate-900">Important career documents</h2>
+            <p className="mt-1 text-sm leading-relaxed text-slate-600">Upload offer letters, payslips, contracts and certificates. They stay in your private cloud, and you can download them or share them to WhatsApp or email at any time. Tick several documents to share them together.</p>
           </div>
-
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-            <Button 
-              size="lg"
-              className="rounded-2xl font-bold bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/25 h-13 px-6 gap-2"
-              onClick={() => setIsUploadModalOpen(true)}
-            >
-              <Plus className="h-5 w-5" />
-              Upload Document
-            </Button>
-          </div>
+          <Button className="shrink-0 gap-2" onClick={() => setIsUploadModalOpen(true)}><Plus className="h-4 w-4" />Upload document</Button>
         </div>
-
-        {/* Quick Vault Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-8 border-t border-white/10">
-          <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wide">Total Vault Docs</p>
-            <p className="text-2xl font-bold text-white mt-1">{docs.length}</p>
-          </div>
-          <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wide">Offer Letters</p>
-            <p className="text-2xl font-bold text-emerald-400 mt-1">
-              {docs.filter(d => d.category === 'offer_letter').length}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wide">Payslips</p>
-            <p className="text-2xl font-bold text-blue-400 mt-1">
-              {docs.filter(d => d.category === 'payslip').length}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wide">Contracts & Certs</p>
-            <p className="text-2xl font-bold text-purple-400 mt-1">
-              {docs.filter(d => ['employment_contract', 'education_cert'].includes(d.category)).length}
-            </p>
-          </div>
-        </div>
-      </div>
+        <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-100 pt-5 sm:grid-cols-4">
+          {[
+            ['All documents', docs.length],
+            ['Offer letters', docs.filter(d => d.category === 'offer_letter').length],
+            ['Payslips', docs.filter(d => d.category === 'payslip').length],
+            ['Contracts and certificates', docs.filter(d => d.category === 'employment_contract' || d.category === 'education_cert').length],
+          ].map(([label, value]) => (
+            <div key={label as string}><dt className="text-sm text-slate-500">{label}</dt><dd className="mt-1 text-2xl font-semibold text-slate-900">{value}</dd></div>
+          ))}
+        </dl>
+      </section>
 
       {/* Search & Category Filter Pills */}
       <div className="space-y-4">
@@ -536,7 +501,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
               : 'Safely store your Offer Letters, Salary Payslips, and Certificates here. They can be downloaded or shared to WhatsApp anytime.'}
           </p>
           <Button 
-            className="rounded-2xl font-bold bg-primary text-white"
+            className="bg-primary text-white"
             onClick={() => setIsUploadModalOpen(true)}
           >
             <Plus className="h-4 w-4 mr-2" /> Upload First Document
@@ -547,8 +512,8 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
         {(selectedDocs.length > 0 || shareNote) && (
           <div role="region" aria-label="Share selected documents" className="pe-card sticky top-20 z-30 flex flex-wrap items-center gap-3 p-4">
             {selectedDocs.length > 0 && <span className="text-sm font-bold text-slate-900">{selectedDocs.length} selected</span>}
-            <Button size="sm" variant="outline" className="rounded-xl text-xs font-bold" onClick={() => setSelectedIds(filteredDocs.map(d => d.id))}>Select all</Button>
-            <Button size="sm" variant="outline" className="rounded-xl text-xs font-bold" disabled={!selectedDocs.length} onClick={() => setSelectedIds([])}>Clear</Button>
+            <Button size="sm" variant="outline" className="text-xs" onClick={() => setSelectedIds(filteredDocs.map(d => d.id))}>Select all</Button>
+            <Button size="sm" variant="outline" className="text-xs" disabled={!selectedDocs.length} onClick={() => setSelectedIds([])}>Clear</Button>
             <div className="ml-auto flex gap-2">
               <Button size="sm" disabled={!selectedDocs.length || isSharing} onClick={() => shareSelected('whatsapp')} className="rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700"><MessageSquare className="mr-1.5 h-3.5 w-3.5" />Share to WhatsApp</Button>
               <Button size="sm" disabled={!selectedDocs.length || isSharing} onClick={() => shareSelected('email')} className="rounded-xl text-xs font-bold"><Share2 className="mr-1.5 h-3.5 w-3.5" />Share by email</Button>
@@ -585,12 +550,12 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                         />
                       </label>
                       <span className={cn(
-                        "text-[11px] font-bold uppercase tracking-wide px-3 py-1 rounded-full border",
+                        "text-[11px] font-bold  px-3 py-1 rounded-full border",
                         colors.bg, colors.text, colors.border
                       )}>
                         {CATEGORY_LABELS[docItem.category]}
                       </span>
-                      <span className="text-[10px] font-mono font-bold uppercase text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
+                      <span className="text-[10px] font-mono font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
                         {isPdf ? 'PDF' : isImage ? 'IMAGE' : 'DOC'} • {formatFileSize(docItem.fileSize)}
                       </span>
                     </div>
@@ -626,7 +591,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                       {/* Edit and sign Button */}
                       <Button
                         size="sm"
-                        className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-white text-xs h-9 gap-1.5 shadow-sm"
+                        className="bg-primary hover:bg-primary/90 text-white text-xs h-9 gap-1.5"
                         onClick={() => setDocToEdit(docItem)}
                         title="Edit document, add signature, text, or push profile details"
                       >
@@ -637,7 +602,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                       <Button
                         size="sm"
                         variant="outline"
-                        className="rounded-xl font-bold border-slate-200 text-slate-800 hover:bg-slate-100 text-xs h-9 gap-1.5"
+                        className="border-slate-200 text-slate-800 hover:bg-slate-100 text-xs h-9 gap-1.5"
                         onClick={() => setActivePreviewDoc(docItem)}
                       >
                         <Eye className="h-3.5 w-3.5" /> View
@@ -649,7 +614,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                       <Button
                         size="sm"
                         variant="outline"
-                        className="rounded-xl font-bold border-slate-200 text-slate-700 hover:bg-slate-100 text-xs h-8 flex-1 gap-1.5"
+                        className="border-slate-200 text-slate-700 hover:bg-slate-100 text-xs h-8 flex-1 gap-1.5"
                         onClick={() => downloadUploadedDocFile(docItem)}
                         title="Download original file directly from cloud"
                       >
@@ -660,7 +625,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                       {/* WhatsApp Share Button */}
                       <Button
                         size="sm"
-                        className="rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8 flex-1 gap-1.5"
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8 flex-1 gap-1.5"
                         onClick={() => handleShare(docItem, 'whatsapp')}
                         title="Share directly to WhatsApp"
                       >
@@ -788,9 +753,9 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
 
             {/* Document Category */}
             <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase tracking-wide text-slate-500">Document Type / Category *</Label>
+              <Label className="text-xs font-bold text-slate-500">Document Type / Category *</Label>
               <Select value={docCategory} onValueChange={(val: UploadedDocCategory) => { touchedFields.current.add('category'); setDocCategory(val); }}>
-                <SelectTrigger className="h-12 rounded-xl">
+                <SelectTrigger className="">
                   <SelectValue placeholder="Select document type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -805,7 +770,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
 
             {/* Title */}
             <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase tracking-wide text-slate-500">Document Title *</Label>
+              <Label className="text-xs font-bold text-slate-500">Document Title *</Label>
               <Input
                 placeholder="e.g. Maybank Senior Engineer Offer Letter, Jan 2026 Payslip"
                 value={docTitle}
@@ -818,7 +783,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
             {/* Company & Date */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wide text-slate-500">Company / Organization</Label>
+                <Label className="text-xs font-bold text-slate-500">Company / Organization</Label>
                 <Input
                   placeholder="e.g. Maybank, Grab, Intel"
                   value={companyName}
@@ -828,7 +793,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wide text-slate-500">Issue / Document Date</Label>
+                <Label className="text-xs font-bold text-slate-500">Issue / Document Date</Label>
                 <Input
                   type="date"
                   value={issueDate}
@@ -840,7 +805,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
 
             {/* Optional Notes */}
             <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase tracking-wide text-slate-500">Notes / Remarks (Optional)</Label>
+              <Label className="text-xs font-bold text-slate-500">Notes / Remarks (Optional)</Label>
               <Textarea
                 placeholder="Add any reminders, reference numbers, or context..."
                 value={docDescription}
@@ -854,7 +819,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
               <Button
                 type="button"
                 variant="ghost"
-                className="rounded-xl font-bold"
+                className=""
                 onClick={() => setIsUploadModalOpen(false)}
                 disabled={isUploading}
               >
@@ -862,7 +827,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
               </Button>
               <Button
                 type="submit"
-                className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-white min-w-[140px] h-12"
+                className="bg-primary hover:bg-primary/90 text-white min-w-[140px]"
                 disabled={isUploading || !fileToUpload || !docTitle.trim()}
               >
                 {isUploading ? (
@@ -909,7 +874,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                   <div className="flex items-center gap-2 shrink-0">
                     <Button
                       size="sm"
-                      className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-white text-xs h-9 px-3 gap-1.5 shadow-sm"
+                      className="bg-primary hover:bg-primary/90 text-white text-xs h-9 px-3 gap-1.5"
                       onClick={() => {
                         const target = activePreviewDoc;
                         setActivePreviewDoc(null);
@@ -921,7 +886,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                     </Button>
                     <Button
                       size="sm"
-                      className="rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-9 px-3 gap-1.5"
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-9 px-3 gap-1.5"
                       onClick={() => handleShare(activePreviewDoc, 'whatsapp')}
                     >
                       <MessageSquare className="h-3.5 w-3.5" /> WhatsApp
@@ -929,7 +894,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                     <Button
                       size="sm"
                       variant="outline"
-                      className="rounded-xl font-bold border-slate-200 text-slate-700 text-xs h-9 px-3 gap-1.5"
+                      className="border-slate-200 text-slate-700 text-xs h-9 px-3 gap-1.5"
                       onClick={() => downloadUploadedDocFile(activePreviewDoc)}
                     >
                       <Download className="h-3.5 w-3.5" /> Download
@@ -958,7 +923,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                     <p className="font-bold text-slate-800 text-base">{activePreviewDoc.fileName}</p>
                     <p className="text-xs text-slate-500 mt-1 mb-4">Preview not directly embeddable for this file format.</p>
                     <Button 
-                      className="rounded-xl font-bold bg-primary text-white"
+                      className="bg-primary text-white"
                       onClick={() => downloadUploadedDocFile(activePreviewDoc)}
                     >
                       <Download className="h-4 w-4 mr-2" /> Download Document
@@ -974,7 +939,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                 <Button 
                   variant="ghost" 
                   size="sm"
-                  className="rounded-xl font-bold text-xs" 
+                  className="text-xs" 
                   onClick={() => setActivePreviewDoc(null)}
                 >
                   Close Viewer
@@ -1002,7 +967,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
           <DialogFooter className="pt-4 gap-2">
             <Button
               variant="outline"
-              className="rounded-xl font-bold"
+              className=""
               onClick={() => setDocToDelete(null)}
               disabled={isDeleting}
             >
@@ -1010,7 +975,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
             </Button>
             <Button
               variant="destructive"
-              className="rounded-xl font-bold bg-red-600 hover:bg-red-700 text-white"
+              className="bg-red-600 hover:bg-red-700 text-white"
               onClick={handleConfirmDelete}
               disabled={isDeleting}
             >

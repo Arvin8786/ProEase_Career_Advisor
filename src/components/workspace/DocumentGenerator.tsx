@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { UserProfile, AdminConfig } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { ProductCard } from '@/components/ui/product-card';
+import { Segmented } from '@/components/ui/segmented';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -646,230 +648,91 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
   return (
     <div className="space-y-10">
       {/* How official documents work */}
-      <div className="brand-surface relative overflow-hidden rounded-2xl p-6 md:p-8 text-white shadow-lift flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="space-y-3 max-w-2xl">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-brass-300">Document studio</p>
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-            Draft here, approve, then download
-          </h2>
-          <p className="text-sm leading-relaxed text-white/75">
-            Create a draft from your profile and preview it straight away. Once it is approved, you can view, edit and download the official PDF.
-            Quotes and payments for document work are handled by {LABS_NAME}.
-          </p>
+      <section className="pe-card flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="max-w-xl">
+          <h2 className="text-base font-semibold text-slate-900">How documents work</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">Create a draft from your profile and preview it straight away. Once it is approved you can view, edit and download the PDF. Quotes and payments are handled by {LABS_NAME}.</p>
         </div>
-        <ol className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2 shrink-0 text-sm lg:w-72">
-          {[
-            ['1', 'Generate a draft'],
-            ['2', 'Approval and any quote via ' + LABS_NAME],
-            ['3', 'View, edit and download']
-          ].map(([n, label]) => (
-            <li key={n} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brass-300 text-xs font-bold text-evergreen-950">{n}</span>
-              <span className="text-white/90">{label}</span>
-            </li>
+        <ol className="flex flex-wrap gap-3 text-sm text-slate-700">
+          {['Create a draft', 'Approval and any quote', 'View, edit and download'].map((label, i) => (
+            <li key={label} className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-evergreen-50 text-xs font-semibold text-evergreen-700">{i + 1}</span>{label}</li>
           ))}
-          {labsUrl && (
-            <li>
-              <a
-                href={labsUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brass-300 px-4 py-2.5 text-sm font-semibold text-evergreen-950 transition-colors hover:bg-brass-200"
-              >
-                Contact {LABS_NAME}
-              </a>
-            </li>
-          )}
+          {labsUrl && <li><a href={labsUrl} target="_blank" rel="noreferrer" className="font-medium text-primary underline-offset-4 hover:underline">Contact {LABS_NAME}</a></li>}
         </ol>
-      </div>
+      </section>
 
-      {/* Navigation Switcher: Document Studio vs Generated Documents vs Uploaded Vault vs Orders Queue */}
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200 w-fit flex-wrap gap-1">
-          <button
-            onClick={() => setActiveDocTab('templates')}
-            className={cn(
-              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wide transition-all",
-              activeDocTab === 'templates' ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-900"
-            )}
-          >
-            <Layout className="h-4 w-4" /> Create Documents
-          </button>
-          
-          <button
-            onClick={() => setActiveDocTab('generated')}
-            className={cn(
-              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wide transition-all",
-              activeDocTab === 'generated' ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-900"
-            )}
-          >
-            <FileText className="h-4 w-4" /> Generated Documents
-            {allGeneratedDocs.length > 0 && (
-              <span className="ml-1 bg-primary/10 text-primary text-[10px] font-semibold px-2 py-0.5 rounded-full">
-                {allGeneratedDocs.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveDocTab('uploads')}
-            className={cn(
-              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wide transition-all",
-              activeDocTab === 'uploads' ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-900"
-            )}
-          >
-            <UploadCloud className="h-4 w-4" /> Uploaded Vault
-            {uploadedDocsCount > 0 && (
-              <span className="ml-1 bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-semibold px-2 py-0.5 rounded-full">
-                {uploadedDocsCount}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveDocTab('orders')}
-            className={cn(
-              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wide transition-all",
-              activeDocTab === 'orders' ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-900"
-            )}
-          >
-            <Receipt className="h-4 w-4" /> Requests
-            {userRequests.length > 0 && (
-              <span className="ml-1 bg-slate-200 text-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
-                {userRequests.length}
-              </span>
-            )}
-          </button>
-        </div>
-
+      {/* Sections */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <Segmented label="Document sections" value={activeDocTab as string} onChange={(id) => setActiveDocTab(id as typeof activeDocTab)}
+          items={[
+            { id: 'templates', label: 'Templates', icon: Layout },
+            { id: 'generated', label: 'Generated', icon: FileText, count: allGeneratedDocs.length },
+            { id: 'uploads', label: 'Uploaded', icon: UploadCloud, count: uploadedDocsCount },
+            { id: 'orders', label: 'Requests', icon: Receipt, count: userRequests.length },
+          ]} />
         {pendingRequestCount > 0 && (
-          <div className="flex items-center gap-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl">
-            <Clock className="h-4 w-4 text-amber-600 shrink-0" />
-            <span>{pendingRequestCount === 1 ? '1 draft is' : `${pendingRequestCount} drafts are`} waiting for review.</span>
-          </div>
+          <p className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <Clock className="h-4 w-4 shrink-0" />
+            {pendingRequestCount === 1 ? '1 draft is' : `${pendingRequestCount} drafts are`} waiting for review.
+          </p>
         )}
       </div>
 
       {activeDocTab === 'templates' ? (
         <div className="space-y-8">
-          {/* Vault Quick Access Banner */}
-          <div className="bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 sm:p-7 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-5 relative overflow-hidden">
-            <div className="flex items-center gap-4 relative z-10">
-              <div className="bg-white/10 p-3.5 rounded-2xl text-primary border border-white/10 shrink-0">
-                <UploadCloud className="h-6 w-6" />
-              </div>
+          <section className="pe-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-evergreen-50 text-evergreen-700"><UploadCloud className="h-5 w-5" /></span>
               <div>
-                <h4 className="font-heading font-semibold text-lg text-white">
-                  Have an Offer Letter, Payslip, or Contract to Store?
-                </h4>
-                <p className="text-slate-300 text-xs sm:text-sm mt-0.5 max-w-xl">
-                  Safely upload your career documents to your private cloud vault. Download anytime and share directly to WhatsApp with 1 tap — zero AI quota used.
-                </p>
+                <h3 className="text-base font-semibold text-slate-900">Have an offer letter, payslip or contract to keep?</h3>
+                <p className="mt-0.5 text-sm text-slate-600">Upload it to your private vault, then download it or share it to WhatsApp or email.</p>
               </div>
             </div>
-            <Button
-              className="rounded-2xl font-bold bg-primary hover:bg-primary/90 text-white text-xs h-11 px-5 shrink-0 gap-2 shadow-md relative z-10 w-fit"
-              onClick={() => setActiveDocTab('uploads')}
-            >
-              <UploadCloud className="h-4 w-4" /> Open Document Vault
-            </Button>
-          </div>
+            <Button className="h-10 shrink-0 gap-2 px-4" onClick={() => setActiveDocTab('uploads')}><UploadCloud className="h-4 w-4" />Open uploaded documents</Button>
+          </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {docTemplates.map((template) => {
-            const perm = featurePermissions[template.id];
-            const isAllowed = perm ? perm.allowed : true;
-            const lockReason = perm?.message;
-
-            return (
-              <Card key={template.id} className="pe-card transition-all overflow-hidden group relative flex flex-col justify-between">
-                <div>
-                  <div className="absolute top-6 right-6 z-10 flex items-center gap-2">
-                    {!isAllowed && (
-                      <div className="bg-amber-500/10 border border-amber-500/30 text-amber-700 text-[10px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full flex items-center gap-1">
-                        <Lock className="h-3 w-3" />
-                        Locked
-                      </div>
-                    )}
-                  </div>
-
-                  <CardHeader className="p-10 pb-6">
-                    <div className={cn(
-                      "p-5 rounded-2xl w-fit mb-8 group-hover:scale-110 transition-transform shadow-xl",
-                      template.id === 'resume' ? "bg-slate-900 text-primary shadow-slate-200" : 
-                      template.id === 'cover_letter' ? "bg-primary text-white shadow-primary/20" : 
-                      "bg-slate-100 text-slate-900 shadow-slate-100"
-                    )}>
-                      <template.icon className="h-10 w-10" />
-                    </div>
-                    <CardTitle className="text-3xl font-heading font-bold tracking-tight mb-2">{template.title}</CardTitle>
-                    <CardDescription className="text-base leading-relaxed font-medium italic">{template.description}</CardDescription>
-                  </CardHeader>
-                </div>
-
-                <CardContent className="p-10 pt-2">
-                  <Button 
-                    className={cn(
-                      "w-full h-16 rounded-2xl font-bold text-lg shadow-sm transition-all active:scale-95",
-                      !isAllowed ? "bg-slate-200 text-slate-400 cursor-not-allowed shadow-none" :
-                      template.id === 'resume' ? "bg-slate-900 hover:bg-slate-800 text-white shadow-slate-200" :
-                      template.id === 'cover_letter' ? "bg-primary hover:bg-primary/90 text-white shadow-primary/20" :
-                      "bg-white text-slate-900 border border-slate-200 hover:bg-slate-50 shadow-slate-100"
-                    )}
-                    onClick={() => {
-                      if (!isAllowed) {
-                        alert(`Access Restriction:\n${lockReason || "Feature locked under current plan or limit"}`);
-                        return;
-                      }
-                      setActiveModal(template.id as DocType);
-                    }}
-                    disabled={generating !== null || !isAllowed}
-                  >
-                    {generating === template.id ? (
-                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    ) : !isAllowed ? (
-                      <Lock className="mr-2 h-5 w-5 text-slate-400" />
-                    ) : (
-                      <Sparkles className="mr-2 h-5 w-5" />
-                    )}
-                    {!isAllowed ? "Feature Locked" : "Generate Draft"}
-                  </Button>
-
-                  {!isAllowed && lockReason && (
-                    <p className="text-[11px] font-semibold text-red-500/90 mt-3 text-center leading-snug">
-                      {lockReason}
-                    </p>
+              const perm = featurePermissions[template.id];
+              const isAllowed = perm ? perm.allowed : true;
+              const lockReason = perm?.message;
+              const notes = template.id === 'resume' ? [
+                (profile.skills?.length || 0) === 0 && 'Skills will be left out because your profile has none.',
+                (profile.references?.length || 0) === 0 && 'References will be left out because your profile has none.',
+                (profile.languages?.length || 0) === 0 && 'Languages will be left out because your profile has none.',
+              ].filter(Boolean) as string[] : [];
+              return (
+                <ProductCard
+                  key={template.id}
+                  title={template.title}
+                  description={template.description}
+                  icon={template.icon}
+                  tone={isAllowed ? 'evergreen' : 'neutral'}
+                  badge={!isAllowed ? <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" />Locked</span> : undefined}
+                  meta={(!isAllowed && lockReason) ? <span className="text-red-600">{lockReason}</span> : notes.length ? <ul className="space-y-1">{notes.map(n => <li key={n} className="flex items-start gap-1.5 text-amber-700"><AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />{n}</li>)}</ul> : undefined}
+                  actions={(
+                    <Button
+                      className="h-10 w-full gap-2"
+                      disabled={generating !== null || !isAllowed}
+                      onClick={() => {
+                        if (!isAllowed) { alert(`This feature is locked.\n${lockReason || 'It is not available on your current plan or limit.'}`); return; }
+                        setActiveModal(template.id as DocType);
+                      }}
+                    >
+                      {generating === template.id ? <Loader2 className="h-4 w-4 animate-spin" /> : !isAllowed ? <Lock className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+                      {!isAllowed ? 'Locked' : 'Create draft'}
+                    </Button>
                   )}
-                  
-                  {/* Conditional Field Warnings */}
-                  <div className="mt-4 space-y-1">
-                    {template.id === 'resume' && (profile.skills?.length || 0) === 0 && (
-                      <p className="text-[10px] font-bold text-orange-500 flex items-center gap-1 uppercase tracking-wide">
-                        <AlertCircle className="h-3 w-3" /> Skills will be omitted (empty)
-                      </p>
-                    )}
-                    {template.id === 'resume' && (profile.references?.length || 0) === 0 && (
-                      <p className="text-[10px] font-bold text-orange-500 flex items-center gap-1 uppercase tracking-wide">
-                        <AlertCircle className="h-3 w-3" /> References will be omitted (empty)
-                      </p>
-                    )}
-                    {template.id === 'resume' && (profile.languages?.length || 0) === 0 && (
-                      <p className="text-[10px] font-bold text-orange-500 flex items-center gap-1 uppercase tracking-wide">
-                        <AlertCircle className="h-3 w-3" /> Languages will be omitted (empty)
-                      </p>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
+                />
+              );
+            })}
           </div>
         </div>
       ) : activeDocTab === 'generated' ? (
         /* Full Generated Documents Library View */
         <div className="space-y-6">
           <Card className="pe-card overflow-hidden">
-            <CardHeader className="p-8 border-b border-slate-100 bg-slate-50/50">
+            <CardHeader className="p-5 sm:p-6 border-b border-slate-100">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-3">
@@ -877,7 +740,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                       <FileText className="h-5 w-5" />
                     </div>
                     <div>
-                      <CardTitle className="text-2xl font-semibold tracking-tight text-slate-900">
+                      <CardTitle className="text-lg font-semibold tracking-tight text-slate-900">
                         Generated documents library
                       </CardTitle>
                       <CardDescription className="mt-0.5">
@@ -889,7 +752,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
 
                 <div className="flex items-center gap-3">
                   <Button 
-                    className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-white shadow-md shadow-primary/20"
+                    className="bg-primary hover:bg-primary/90 text-white"
                     onClick={() => setActiveDocTab('templates')}
                   >
                     + Create New Document
@@ -965,7 +828,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                       : `Try adjusting your search query "${docSearchQuery}" or category filter.`}
                   </p>
                   <Button 
-                    className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-white mt-2"
+                    className="bg-primary hover:bg-primary/90 text-white mt-2"
                     onClick={() => {
                       setDocSearchQuery('');
                       setDocTypeFilter('all');
@@ -1000,7 +863,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                       >
                         <div className="p-6 space-y-3">
                           <div className="flex items-center justify-between gap-2">
-                            <span className={cn("text-[10px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full", badgeBg)}>
+                            <span className={cn("text-[10px] font-semibold  px-2.5 py-1 rounded-full", badgeBg)}>
                               {typeLabel}
                             </span>
                             <span className="text-xs text-slate-400 font-medium">
@@ -1022,7 +885,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                           <div className="flex items-center gap-1.5 flex-1">
                             <Button 
                               size="sm"
-                              className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-white text-xs h-9 px-3 flex-1"
+                              className="bg-primary hover:bg-primary/90 text-white text-xs h-9 px-3 flex-1"
                               onClick={() => handleOpenPreview(doc)}
                             >
                               <Eye className="h-3.5 w-3.5 mr-1.5" /> View & Edit
@@ -1031,7 +894,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                             <Button
                               size="sm"
                               variant="outline"
-                              className="rounded-xl font-bold border-slate-200 text-slate-700 hover:bg-white text-xs h-9 px-2.5"
+                              className="border-slate-200 text-slate-700 hover:bg-white text-xs h-9 px-2.5"
                               onClick={() => handleOpenPreview(doc)}
                               title="Download PDF"
                             >
@@ -1078,10 +941,10 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
       ) : (
         /* Orders and Requests List View */
         <Card className="pe-card overflow-hidden">
-          <CardHeader className="p-8 border-b border-slate-100 bg-slate-50/50">
+          <CardHeader className="p-5 sm:p-6 border-b border-slate-100">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-2xl font-semibold tracking-tight text-slate-900">
+                <CardTitle className="text-lg font-semibold tracking-tight text-slate-900">
                   Your document requests
                 </CardTitle>
                 <CardDescription className="mt-1">
@@ -1091,7 +954,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="rounded-xl font-bold"
+                className=""
                 onClick={() => setActiveDocTab('templates')}
               >
                 + New Document
@@ -1106,7 +969,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                 <p className="text-sm text-slate-400 max-w-md mx-auto">
                   Click on any template above to generate your first draft document. It will appear here with its own reference.
                 </p>
-                <Button className="rounded-xl font-bold" onClick={() => setActiveDocTab('templates')}>
+                <Button className="" onClick={() => setActiveDocTab('templates')}>
                   Generate a Document
                 </Button>
               </div>
@@ -1152,7 +1015,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                     <div className="flex flex-wrap items-center gap-3 shrink-0">
                       {req.status === 'approved' ? (
                         <Button 
-                          className="rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/20 h-12 px-6"
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white px-6"
                           onClick={() => handleOpenApprovedDoc(req)}
                         >
                           <FileText className="h-4 w-4 mr-2" /> View, Edit & Download PDF
@@ -1161,7 +1024,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                         <>
                           <Button 
                             variant="outline" 
-                            className="rounded-xl font-bold border-slate-200 text-slate-700 hover:bg-slate-100 h-12 px-5"
+                            className="border-slate-200 text-slate-700 hover:bg-slate-100 px-5"
                             onClick={() => handleOpenLockedDraft(req)}
                           >
                             <Eye className="h-4 w-4 mr-2 text-slate-500" /> View draft
@@ -1169,7 +1032,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
 
                           {isAdmin && req.status === 'pending_approval' && (
                             <Button
-                              className="rounded-xl font-semibold bg-evergreen-700 hover:bg-evergreen-800 text-white shadow-md h-12 px-5"
+                              className="bg-evergreen-700 hover:bg-evergreen-800 text-white px-5"
                               onClick={() => handleAdminApproveRequest(req)}
                             >
                               <CheckCircle2 className="h-4 w-4 mr-2" /> Approve and release
@@ -1203,7 +1066,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             <div className="grid grid-cols-2 gap-4">
               <Button 
                 variant={resumeMode === 'current' ? 'default' : 'outline'}
-                className="h-24 rounded-2xl flex flex-col gap-2 font-bold"
+                className="h-24 flex flex-col gap-2"
                 onClick={() => setResumeMode('current')}
               >
                 <FileText className="h-6 w-6" />
@@ -1211,7 +1074,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               </Button>
               <Button 
                 variant={resumeMode === 'future' ? 'default' : 'outline'}
-                className="h-24 rounded-2xl flex flex-col gap-2 font-bold"
+                className="h-24 flex flex-col gap-2"
                 onClick={() => setResumeMode('future')}
               >
                 <Sparkles className="h-6 w-6" />
@@ -1225,7 +1088,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                 animate={{ opacity: 1, height: 'auto' }}
                 className="space-y-2"
               >
-                <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">New interview job title</Label>
+                <Label className="text-xs font-semibold text-slate-400">New interview job title</Label>
                 <Input 
                   placeholder="e.g. Senior Product Designer" 
                   value={futureJobTitle}
@@ -1239,7 +1102,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             )}
           </div>
           <DialogFooter>
-            <Button className="w-full h-12 rounded-xl font-bold" onClick={() => handleGenerate('resume')}>
+            <Button className="w-full" onClick={() => handleGenerate('resume')}>
               Generate Resume
             </Button>
           </DialogFooter>
@@ -1266,7 +1129,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               </div>
             )}
             <div className="space-y-2">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Target Job Title *</Label>
+              <Label className="text-xs font-semibold text-slate-400">Target Job Title *</Label>
               <Input 
                 placeholder="e.g. Senior Full Stack Engineer" 
                 value={tailoredJobTitle}
@@ -1275,7 +1138,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Target Company (Optional)</Label>
+              <Label className="text-xs font-semibold text-slate-400">Target Company (Optional)</Label>
               <Input 
                 placeholder="e.g. Maybank, Petronas, Grab" 
                 value={tailoredCompany}
@@ -1284,7 +1147,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Job Description / Requirements (Optional)</Label>
+              <Label className="text-xs font-semibold text-slate-400">Job Description / Requirements (Optional)</Label>
               <Textarea 
                 placeholder="Paste key responsibilities or requirements from the job posting..." 
                 value={tailoredJobDesc}
@@ -1295,7 +1158,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
           </div>
           <DialogFooter>
             <Button 
-              className="w-full h-12 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white" 
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white" 
               onClick={() => handleGenerate('tailored_resume')}
               disabled={!tailoredJobTitle.trim()}
             >
@@ -1314,7 +1177,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Company name</Label>
+              <Label className="text-xs font-semibold text-slate-400">Company name</Label>
               <Input 
                 placeholder="e.g. Google" 
                 value={clCompany}
@@ -1323,7 +1186,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Letter Date (Printed on Document)</Label>
+              <Label className="text-xs font-semibold text-slate-400">Letter Date (Printed on Document)</Label>
               <div className="flex items-center gap-2">
                 <Input 
                   type="date"
@@ -1335,7 +1198,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                   type="button" 
                   variant="outline" 
                   size="sm" 
-                  className="h-12 text-xs rounded-xl px-3 font-bold"
+                  className="text-xs px-3"
                   onClick={() => setDocDate(new Date().toISOString().split('T')[0])}
                 >
                   Today
@@ -1343,7 +1206,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Job title</Label>
+              <Label className="text-xs font-semibold text-slate-400">Job title</Label>
               <Input 
                 placeholder="e.g. Software Engineer" 
                 value={clJobTitle}
@@ -1353,7 +1216,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             </div>
           </div>
           <DialogFooter>
-            <Button className="w-full h-12 rounded-xl font-bold" onClick={() => handleGenerate('cover_letter')}>
+            <Button className="w-full" onClick={() => handleGenerate('cover_letter')}>
               Generate Tailored Letter
             </Button>
           </DialogFooter>
@@ -1371,7 +1234,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             {/* Document Date Selection */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Document Date (Letter Date)</Label>
+                <Label className="text-xs font-semibold text-slate-400">Document Date (Letter Date)</Label>
                 <div className="flex gap-1">
                   <button
                     type="button"
@@ -1409,14 +1272,14 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Company to Resign From</Label>
+              <Label className="text-xs font-semibold text-slate-400">Company to Resign From</Label>
               {profile.experience && profile.experience.length > 0 ? (
                 <div className="space-y-2">
                   <Select onValueChange={(val) => {
                     setResignCompany(val);
                     if (val !== '__custom__') setCustomResignCompany('');
                   }} value={resignCompany}>
-                    <SelectTrigger className="rounded-xl h-12">
+                    <SelectTrigger className="">
                       <SelectValue placeholder="Select company from your profile" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1450,9 +1313,9 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             </div>
             
             <div className="space-y-2">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Notice period</Label>
+              <Label className="text-xs font-semibold text-slate-400">Notice period</Label>
               <Select onValueChange={setNoticePeriod} value={noticePeriod}>
-                <SelectTrigger className="rounded-xl h-12">
+                <SelectTrigger className="">
                   <SelectValue placeholder="Select period" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1486,11 +1349,11 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Reason for Leaving</Label>
+                <Label className="text-xs font-semibold text-slate-400">Reason for Leaving</Label>
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className="h-6 text-[10px] font-semibold uppercase tracking-wide text-primary hover:bg-primary/10"
+                  className="h-6 text-[10px] text-primary hover:bg-primary/10"
                   onClick={handleGenerateReason}
                   disabled={isGeneratingReason}
                 >
@@ -1522,7 +1385,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             </div>
           </div>
           <DialogFooter>
-            <Button className="w-full h-12 rounded-xl font-bold" onClick={() => handleGenerate('resignation')}>
+            <Button className="w-full" onClick={() => handleGenerate('resignation')}>
               Generate Resignation Letter
             </Button>
           </DialogFooter>
@@ -1544,7 +1407,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
             <Button 
               variant="outline" 
               size="sm" 
-              className="rounded-xl font-bold text-xs border-slate-300 text-slate-700 hover:bg-slate-100 w-fit"
+              className="text-xs border-slate-300 text-slate-700 hover:bg-slate-100 w-fit"
               onClick={() => setActiveDocTab('generated')}
             >
               View All ({allGeneratedDocs.length}) <ArrowRight className="h-3.5 w-3.5 ml-1" />
@@ -1574,7 +1437,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                             {doc.position || typeLabel}
                           </p>
                           <div className="flex items-center gap-2 mt-1">
-                            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{typeLabel}</span>
+                            <span className="text-[10px] font-semibold text-slate-400">{typeLabel}</span>
                             <span className="text-slate-300">•</span>
                             <span className="text-[10px] text-slate-400 font-semibold">{doc.date}</span>
                           </div>
@@ -1586,7 +1449,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                       <div className="flex items-center gap-1.5 flex-1">
                         <Button 
                           size="sm" 
-                          className="rounded-xl font-bold bg-primary hover:bg-primary/90 text-white text-xs h-8 px-3 flex-1"
+                          className="bg-primary hover:bg-primary/90 text-white text-xs h-8 px-3 flex-1"
                           onClick={() => handleOpenPreview(doc)}
                         >
                           <Eye className="h-3.5 w-3.5 mr-1" /> View & Edit
@@ -1594,7 +1457,7 @@ export function DocumentGenerator({ profile }: DocumentGeneratorProps) {
                         <Button 
                           size="sm" 
                           variant="outline"
-                          className="rounded-xl font-bold border-slate-200 text-xs h-8 px-2"
+                          className="border-slate-200 text-xs h-8 px-2"
                           onClick={() => handleOpenPreview(doc)}
                           title="Download PDF"
                         >

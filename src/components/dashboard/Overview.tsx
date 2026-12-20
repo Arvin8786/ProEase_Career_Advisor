@@ -2,6 +2,7 @@ import React from 'react';
 import { UserProfile } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ProductCard } from '@/components/ui/product-card';
+import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { 
   FileText, 
@@ -193,23 +194,17 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
 
   return (
     <div className="space-y-8 pb-12 overflow-x-clip">
-      <section className="brand-surface relative overflow-hidden rounded-2xl p-6 text-white shadow-lift sm:p-9">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full border border-brass-300/15" />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-6 -top-10 h-44 w-44 rounded-full border border-brass-300/10" />
-        <div className="relative flex flex-col justify-between gap-7 md:flex-row md:items-end">
-          <div>
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-brass-200">Your career workspace</p>
-            <h1 className="font-display text-3xl leading-tight text-white sm:text-[2.6rem]">Welcome back, <span className="italic text-brass-200">{(profile.displayName || 'there').split(' ')[0]}</span>.</h1>
-            <p className="mt-3 max-w-lg text-sm leading-relaxed text-evergreen-100/75 sm:text-base">Pick up where you left off, or start the next document for your career move.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={handleShare} variant="outline" className="h-10 gap-2 rounded-lg border-white/20 bg-white/5 px-4 text-xs font-semibold text-white shadow-none hover:bg-white/10 hover:text-white"><Share2 className="h-4 w-4" />Share profile</Button>
-            <Button onClick={() => setActiveTab('documents')} className="h-10 gap-2 rounded-lg bg-brass-300 px-4 text-xs font-semibold text-evergreen-950 hover:bg-brass-200"><FileText className="h-4 w-4" />Create document<ArrowRight className="h-3.5 w-3.5" /></Button>
-          </div>
-        </div>
-        {isOwner && <span className="relative mt-6 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-evergreen-50 ring-1 ring-white/15"><ShieldCheck className="h-3 w-3 text-brass-300" />Administrator workspace</span>}
-      </section>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <PageHeader
+        title={`Welcome back, ${(profile.displayName || 'there').split(' ')[0]}`}
+        description={isOwner ? 'Pick up where you left off. You are signed in as an administrator.' : 'Pick up where you left off, or start the next document for your career move.'}
+        actions={(
+          <>
+            <Button onClick={handleShare} variant="outline" className="h-10 gap-2 px-4"><Share2 className="h-4 w-4" />Share profile</Button>
+            <Button onClick={() => setActiveTab('documents')} className="h-10 gap-2 px-4"><FileText className="h-4 w-4" />Create document</Button>
+          </>
+        )}
+      />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {stats.map((stat) => (
           <ProductCard key={stat.label} title={stat.value} description={stat.label} icon={stat.icon} tone={stat.cardTone} onClick={() => setActiveTab(stat.tab)} />
         ))}
@@ -231,7 +226,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
               <div className="flex-1 space-y-8 text-center lg:text-left">
                 <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-600 shadow-sm">
                   <Zap className="h-4 w-4 fill-indigo-600" />
-                  <span className="text-[10px] font-semibold uppercase tracking-wide">Free trial</span>
+                  <span className="text-[10px] font-semibold">Free trial</span>
                 </div>
                 
                 <div className="space-y-4">
@@ -262,7 +257,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                       </div>
                       <div>
                         <p className="font-semibold text-slate-900 text-sm">{item.text}</p>
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wide mt-0.5">{item.sub}</p>
+                        <p className="text-[10px] text-slate-400 font-bold mt-0.5">{item.sub}</p>
                       </div>
                     </motion.div>
                   ))}
@@ -276,7 +271,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                     <span className="text-5xl tracking-tight relative z-10">
                       {profile.subscriptionExpiry ? Math.max(0, Math.ceil((new Date(profile.subscriptionExpiry?.toDate ? profile.subscriptionExpiry.toDate() : profile.subscriptionExpiry).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : '∞'}
                     </span>
-                    <span className="text-[10px] uppercase tracking-wide text-slate-400 font-semibold relative z-10">Days left</span>
+                    <span className="text-[10px] text-slate-400 font-semibold relative z-10">Days left</span>
                   </div>
                   <div className="absolute -bottom-4 -right-4 bg-primary text-white p-4 rounded-xl shadow-sm shadow-primary/40 animate-bounce">
                     <Rocket className="h-6 w-6" />
@@ -286,12 +281,12 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                 <div className="w-full space-y-4">
                   <Button 
                     onClick={() => setActiveTab('profile')}
-                    className="w-full h-16 rounded-xl font-semibold uppercase tracking-wide text-xs shadow-sm shadow-primary/30 flex gap-3 group px-4"
+                    className="w-full h-16 rounded-xl font-semibold text-xs shadow-sm shadow-primary/30 flex gap-3 group px-4"
                   >
                     <span>Complete your profile</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </Button>
-                  <p className="text-[10px] text-center text-slate-400 font-bold uppercase tracking-wide px-4">
+                  <p className="text-[10px] text-center text-slate-400 font-bold px-4">
                     A complete profile gives you better documents
                   </p>
                 </div>
@@ -332,7 +327,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                   <PlanGuard profile={profile} feature="aiAssistant">
                     <Button 
                       variant="default" 
-                      className="rounded-xl h-10 px-4 font-semibold text-xs"
+                      className="h-10 px-4 text-xs"
                       onClick={handleRefineSummary}
                       disabled={isRefining}
                     >
@@ -342,7 +337,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                   </PlanGuard>
                   <Button 
                     variant="outline" 
-                    className="rounded-xl h-10 px-4 font-medium text-xs border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                    className="h-10 px-4 font-medium text-xs border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
                     onClick={async () => {
                       try {
                         await navigator.clipboard.writeText(profile.professionalSummary || "");
@@ -401,9 +396,9 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                             )}
                           </div>
                           <div className="min-w-0 space-y-1.5 pr-10">
-                            <p className="text-[10px] font-semibold tracking-[0.16em] text-slate-400 uppercase">{formattedDate}</p>
+                            <p className="text-[10px] font-semibold text-slate-400">{formattedDate}</p>
                             <p className="font-semibold text-slate-800 tracking-tight leading-tight">{activity.detail}</p>
-                            <p className="text-xs text-slate-400 font-bold uppercase tracking-wide">
+                            <p className="text-xs text-slate-400 font-bold">
                               {activity.action} {activity.type.replace('_', ' ')}
                             </p>
                           </div>

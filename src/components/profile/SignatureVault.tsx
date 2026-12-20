@@ -132,7 +132,7 @@ export function SignatureVault({ profile }: SignatureVaultProps) {
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="font-bold text-slate-900 dark:text-white">Active primary signature</h3>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-700 flex items-center gap-1">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 flex items-center gap-1">
                     <CheckCircle2 className="h-3 w-3" /> Ready
                   </span>
                 </div>
@@ -150,7 +150,7 @@ export function SignatureVault({ profile }: SignatureVaultProps) {
                 variant="outline" 
                 size="sm" 
                 onClick={handleDownload}
-                className="rounded-xl h-9 text-xs font-bold gap-1.5"
+                className="h-9 text-xs gap-1.5"
                 title="Download transparent PNG"
               >
                 <Download className="h-3.5 w-3.5" /> Download PNG
@@ -158,7 +158,7 @@ export function SignatureVault({ profile }: SignatureVaultProps) {
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="rounded-xl h-9 text-xs font-bold text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200 gap-1.5"
+                className="h-9 text-xs text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200 gap-1.5"
                 onClick={handleDeleteSignature}
                 title="Delete signature"
               >
@@ -184,7 +184,7 @@ export function SignatureVault({ profile }: SignatureVaultProps) {
               Draw with your mouse/touch, or upload a photo of your signature written on paper. We will automatically remove the background and let you preview it before saving.
             </p>
           </div>
-          <Button size="sm" className="rounded-xl font-bold text-xs h-9 px-4 gap-1.5">
+          <Button size="sm" className="text-xs h-9 px-4 gap-1.5">
             <PenTool className="h-3.5 w-3.5" /> Create Signature
           </Button>
         </div>

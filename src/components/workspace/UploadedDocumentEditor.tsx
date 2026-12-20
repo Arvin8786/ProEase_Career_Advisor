@@ -1195,7 +1195,7 @@ Return ONLY a JSON array like:
                 {docItem.title}
               </DialogTitle>
               <div className="flex items-center gap-2 text-xs text-white/50 font-medium">
-                <span className="uppercase font-mono text-[10px] bg-white/10 px-2 py-0.5 rounded text-white/80">
+                <span className="font-mono text-[10px] bg-white/10 px-2 py-0.5 rounded text-white/80">
                   {isPdf ? `PDF (${numPages} Pages)` : 'IMAGE'}
                 </span>
                 {docItem.companyName && (
@@ -1217,7 +1217,7 @@ Return ONLY a JSON array like:
             <Button
               size="sm"
               variant="outline"
-              className="rounded-xl border-white/10 text-white bg-white/5 hover:bg-white/10 font-bold text-xs h-9 px-3 gap-1.5"
+              className="border-white/10 text-white bg-white/5 hover:bg-white/10 text-xs h-9 px-3 gap-1.5"
               onClick={handleDownloadPdf}
               disabled={isExporting}
             >
@@ -1227,7 +1227,7 @@ Return ONLY a JSON array like:
 
             <Button
               size="sm"
-              className="rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-xs h-9 px-4 shadow-lg shadow-primary/20 gap-1.5"
+              className="bg-primary hover:bg-primary/90 text-white text-xs h-9 px-4 gap-1.5"
               onClick={handleSaveToVault}
               disabled={isSaving}
             >
@@ -1358,7 +1358,7 @@ Return ONLY a JSON array like:
               <div className="p-4 rounded-3xl bg-gradient-to-br from-indigo-950/80 via-slate-900 to-indigo-900/40 border border-indigo-500/30 shadow-xl space-y-3">
                 <div className="flex items-center gap-2 text-indigo-400">
                   <Sparkles className="h-4 w-4" />
-                  <span className="text-xs font-bold uppercase tracking-wide">Advanced AI Scanner & Matcher</span>
+                  <span className="text-xs font-bold">Advanced AI scanner & matcher</span>
                 </div>
                 <p className="text-xs text-white/70 leading-relaxed">
                   Finds the blanks on every page that ask for details in your profile and fills them in. Nothing is made up: blanks your profile can't answer stay empty.
@@ -1369,7 +1369,7 @@ Return ONLY a JSON array like:
                   </p>
                 )}
                 <Button
-                  className="w-full rounded-2xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white text-xs h-10 shadow-lg shadow-indigo-600/30 gap-2"
+                  className="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs h-10 gap-2"
                   onClick={handleAiAutoMatchRequirements}
                   disabled={isAiMatching || loading}
                 >
@@ -1390,7 +1390,7 @@ Return ONLY a JSON array like:
               {/* QUICK INSERT PROFILE DETAILS PALETTE */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold uppercase tracking-wide text-white/50">
+                  <h4 className="text-xs font-bold text-white/50">
                     Push Details from Profile
                   </h4>
                   <span className="text-[10px] text-white/40 font-mono">1-Click Drop</span>
@@ -1429,12 +1429,12 @@ Return ONLY a JSON array like:
                     <div className="space-y-1.5">
                       <Button
                         variant="outline"
-                        className="w-full rounded-2xl border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-bold text-xs h-11 justify-between px-3 group"
+                        className="w-full border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-xs justify-between px-3 group"
                         onClick={handleApplyProfileSignature}
                       >
                         <span className="flex items-center gap-2 truncate">
                           <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                          <span className="truncate">Insert Saved Signature</span>
+                          <span className="truncate">Insert saved signature</span>
                         </span>
                         <div className="h-7 w-12 bg-white/10 rounded-lg p-0.5 flex items-center justify-center shrink-0">
                           <img src={profile.signatureURL} alt="Saved" className="max-h-full max-w-full object-contain" />
@@ -1443,7 +1443,7 @@ Return ONLY a JSON array like:
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="w-full text-[11px] font-bold text-white/50 hover:text-white h-7 justify-center gap-1.5"
+                        className="w-full text-[11px] text-white/50 hover:text-white h-7 justify-center gap-1.5"
                         onClick={() => setIsSigModalOpen(true)}
                       >
                         <PenTool className="h-3 w-3" /> Draw or Upload New Signature
@@ -1452,7 +1452,7 @@ Return ONLY a JSON array like:
                   ) : (
                     <Button
                       variant="outline"
-                      className="w-full rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 text-white font-bold text-xs h-11 justify-between px-3.5 group"
+                      className="w-full border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs justify-between px-3.5 group"
                       onClick={() => setIsSigModalOpen(true)}
                     >
                       <span className="flex items-center gap-2">
@@ -1469,14 +1469,14 @@ Return ONLY a JSON array like:
 
               {/* MANUAL TOOLS: TEXT & CHECKBOXES */}
               <div className="space-y-3 pt-2 border-t border-white/10">
-                <h4 className="text-xs font-bold uppercase tracking-wide text-white/50">
+                <h4 className="text-xs font-bold text-white/50">
                   Standard editing tools
                 </h4>
 
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     variant="outline"
-                    className="rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 text-white font-bold text-xs h-11 gap-2"
+                    className="border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs gap-2"
                     onClick={() => addTextElement('Custom Text', 'Custom Text')}
                   >
                     <TypeIcon className="h-4 w-4 text-primary" />
@@ -1485,7 +1485,7 @@ Return ONLY a JSON array like:
 
                   <Button
                     variant="outline"
-                    className="rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 text-white font-bold text-xs h-11 gap-2"
+                    className="border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs gap-2"
                     onClick={() => setIsSigModalOpen(true)}
                   >
                     <PenTool className="h-4 w-4 text-emerald-400" />
@@ -1496,7 +1496,7 @@ Return ONLY a JSON array like:
                 <div className="grid grid-cols-2 gap-2 mt-2">
                   <Button
                     variant="outline"
-                    className="rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 text-white font-bold text-xs h-10 gap-2"
+                    className="border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs h-10 gap-2"
                     onClick={() => addCheckboxElement('tick', 'Checkbox (Tick)')}
                   >
                     <span className="text-emerald-400 font-bold text-base">✓</span>
@@ -1504,7 +1504,7 @@ Return ONLY a JSON array like:
                   </Button>
                   <Button
                     variant="outline"
-                    className="rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 text-white font-bold text-xs h-10 gap-2"
+                    className="border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs h-10 gap-2"
                     onClick={() => addCheckboxElement('cross', 'Checkbox (Cross)')}
                   >
                     <span className="text-red-400 font-bold text-base">✕</span>
@@ -1517,7 +1517,7 @@ Return ONLY a JSON array like:
               {selectedElement && (
                 <div className="p-4 rounded-3xl bg-white/5 border border-white/10 space-y-4 animate-fade-in">
                   <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                    <span className="text-xs font-bold uppercase tracking-wide text-primary flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-primary flex items-center gap-1.5">
                       {selectedElement.type === 'text' ? <TypeIcon className="h-3.5 w-3.5" /> : selectedElement.type === 'checkbox' ? <Check className="h-3.5 w-3.5" /> : <PenTool className="h-3.5 w-3.5" />}
                       Editing {selectedElement.label || selectedElement.type} (Page {selectedElement.page || 1})
                     </span>
@@ -1535,7 +1535,7 @@ Return ONLY a JSON array like:
                         <Button
                           size="sm"
                           variant={selectedElement.fontWeight === 'bold' ? 'secondary' : 'outline'}
-                          className="rounded-xl h-8 px-2.5 text-xs font-bold border-white/10 text-white"
+                          className="h-8 px-2.5 text-xs border-white/10 text-white"
                           onClick={() => updateElement(selectedElement.id, {
                             fontWeight: selectedElement.fontWeight === 'bold' ? 'normal' : 'bold'
                           })}
@@ -1546,7 +1546,7 @@ Return ONLY a JSON array like:
                         <Button
                           size="sm"
                           variant={selectedElement.fontStyle === 'italic' ? 'secondary' : 'outline'}
-                          className="rounded-xl h-8 px-2.5 text-xs font-bold border-white/10 text-white"
+                          className="h-8 px-2.5 text-xs border-white/10 text-white"
                           onClick={() => updateElement(selectedElement.id, {
                             fontStyle: selectedElement.fontStyle === 'italic' ? 'normal' : 'italic'
                           })}
@@ -1574,12 +1574,12 @@ Return ONLY a JSON array like:
 
                   {selectedElement.type === 'checkbox' && (
                     <div className="space-y-3">
-                      <label className="text-[11px] font-bold text-white/60">Checkbox Mark Type</label>
+                      <label className="text-sm font-bold text-white/60">Checkbox mark type</label>
                       <div className="flex items-center gap-2">
                         <Button
                           size="sm"
                           variant={selectedElement.checkboxState === 'tick' ? 'default' : 'outline'}
-                          className="flex-1 rounded-xl h-9 text-xs font-bold gap-1.5"
+                          className="flex-1 h-9 text-xs gap-1.5"
                           onClick={() => updateElement(selectedElement.id, { checkboxState: 'tick', content: 'tick' })}
                         >
                           <span className="text-emerald-400 font-bold">✓</span> Tick (✓)
@@ -1587,7 +1587,7 @@ Return ONLY a JSON array like:
                         <Button
                           size="sm"
                           variant={selectedElement.checkboxState === 'cross' ? 'default' : 'outline'}
-                          className="flex-1 rounded-xl h-9 text-xs font-bold gap-1.5"
+                          className="flex-1 h-9 text-xs gap-1.5"
                           onClick={() => updateElement(selectedElement.id, { checkboxState: 'cross', content: 'cross' })}
                         >
                           <span className="text-red-400 font-bold">✕</span> Cross (✕)
@@ -1665,13 +1665,13 @@ Return ONLY a JSON array like:
           <DialogFooter className="gap-2 pt-2">
             <Button
               variant="outline"
-              className="rounded-xl border-white/10 text-white bg-white/5 hover:bg-white/10 text-xs font-bold"
+              className="border-white/10 text-white bg-white/5 hover:bg-white/10 text-xs"
               onClick={() => setShowAiMatchesModal(false)}
             >
               Cancel
             </Button>
             <Button
-              className="rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/30"
+              className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs"
               onClick={handleApplyAiMatches}
             >
               Fill & place all mapped details

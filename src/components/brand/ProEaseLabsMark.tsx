@@ -46,7 +46,7 @@ export function ProEaseLabsMark({ className, tone = 'light', compact = false }: 
       <ProEaseLabsBadge tone={tone} className={compact ? 'h-6 w-6' : undefined} />
       <span className="leading-tight">
         {!compact && (
-          <span className={cn('block text-[10px] font-medium uppercase tracking-wide', dark ? 'text-brass-200/80' : 'text-slate-500')}>
+          <span className={cn('block text-[10px] font-medium ', dark ? 'text-brass-200/80' : 'text-slate-500')}>
             A proud product of
           </span>
         )}

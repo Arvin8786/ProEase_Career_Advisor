@@ -47,10 +47,10 @@ export function ProductCard({ title, description, icon: Icon, tone = 'evergreen'
       </div>
       {meta && <div className="mt-3 text-xs text-slate-500">{meta}</div>}
       {children}
-      {actions && <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">{actions}</div>}
+      {actions && <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">{actions}</div>}
     </>
   );
-  const shell = cn('group flex flex-col p-5 text-left', onClick ? 'pe-card-interactive w-full' : 'pe-card', className);
+  const shell = cn('group flex flex-col p-4 text-left sm:p-5', onClick ? 'pe-card-interactive w-full' : 'pe-card', className);
   return onClick && !actions
     ? <button type="button" onClick={onClick} className={shell}>{body}</button>
     : <div className={shell}>{body}</div>;
