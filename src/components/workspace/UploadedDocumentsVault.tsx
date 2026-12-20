@@ -63,7 +63,7 @@ import {
 import { shareDocuments, describeOutcome, type SharePlatform } from '@/lib/shareDocuments';
 import { cn } from '@/lib/utils';
 import { UploadedDocumentEditor } from './UploadedDocumentEditor';
-import { extractFileText } from '@/lib/documentText';
+import { extractFileText, detectFileKind, unreadableReason } from '@/lib/documentText';
 import { recognizeUploadedDocument } from '@/lib/documentRecognition';
 
 interface UploadedDocumentsVaultProps {
@@ -190,9 +190,8 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
       if (filled.length) {
         setRecognitionNote(`Filled in the ${filled.join(', ')} from the document. Please check ${filled.length === 1 ? 'it' : 'them'} before saving.`);
       } else if (!text.trim()) {
-        setRecognitionNote(file.type.startsWith('image/')
-          ? "Pictures can't be read here, so please fill in the details below."
-          : "This file has no readable text (it may be a scan), so please fill in the details below.");
+        const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+        setRecognitionNote(unreadableReason(detectFileKind(head, file.name, file.type)));
       } else {
         setRecognitionNote("I couldn't tell what kind of document this is, so please fill in the details below.");
       }
@@ -696,7 +695,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                 type="file" 
                 ref={fileInputRef} 
                 onChange={(e) => e.target.files?.[0] && handleFileChange(e.target.files[0])} 
-                accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.txt"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.xls,.csv,.rtf,.txt,.md"
                 className="hidden" 
               />
               {fileToUpload ? (

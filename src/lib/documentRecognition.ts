@@ -59,7 +59,9 @@ const COMPANY_SUFFIX = /\b(sdn\.? ?bhd\.?|berhad|bhd\.?|pte\.? ?ltd\.?|ltd\.?|li
 /** Picks the most likely company name: the first line that ends like a registered company name. */
 export function findCompanyName(text: string): string {
   const lines = (text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  for (const line of lines.slice(0, 60)) {
+  for (const rawLine of lines.slice(0, 60)) {
+    // Spreadsheet rows come as "Employer<TAB>Acme Sdn Bhd": use the cell that holds the name.
+    const line = rawLine.includes('\t') ? (rawLine.split(/\t+/).map(c => c.trim()).find(c => COMPANY_SUFFIX.test(c)) || rawLine) : rawLine;
     if (line.length > 90) continue;
     const m = line.match(COMPANY_SUFFIX);
     if (!m) continue;
