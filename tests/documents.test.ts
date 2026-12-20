@@ -4,6 +4,7 @@ import {
   workHistoryPrompt,
   calculateLastWorkingDay,
   formatDateRange,
+  formatResumeMonth,
   generateAtsCoverLetter,
   generateAtsResignationLetter,
   generateAtsResume,
@@ -47,7 +48,7 @@ test('resumes use the entered history and never invent dates or placeholders', (
 
 test('resume lists current roles as Present and turns description lines into bullets', () => {
   const resume = generateAtsResume(profile());
-  assert.match(resume, /2022-02 - Present/);
+  assert.match(resume, /Feb 2022 - Present/);
   assert.match(resume, /• Coordinated shipments\n• Cut picking errors/);
   assert.match(resume, /Diploma in Supply Chain\nCity Polytechnic \| 2016 - 2019/);
 });
@@ -130,4 +131,11 @@ test('the user is told plainly when work history is missing or thin', () => {
   assert.match(workHistoryPrompt({ experience: [] }) || '', /haven't added any work history/);
   assert.match(workHistoryPrompt({ experience: [{ id: 'a', company: 'A', position: 'B', startDate: '', description: '', isCurrent: false }] }) || '', /One of your roles/);
   assert.equal(workHistoryPrompt({ experience: [{ id: 'a', company: 'A', position: 'B', startDate: '', description: 'Did things', isCurrent: false }] }), null);
+});
+
+test('stored months print as readable resume dates', () => {
+  assert.equal(formatDateRange('2021-03', '2023-12', false), 'Mar 2021 - Dec 2023');
+  assert.equal(formatDateRange('2021-03', '', true), 'Mar 2021 - Present');
+  assert.equal(formatResumeMonth('2021'), '2021');
+  assert.equal(formatResumeMonth('2021-13'), '2021-13');
 });

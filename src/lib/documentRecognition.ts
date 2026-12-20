@@ -211,9 +211,124 @@ export function normalizeExtractedProfile(raw: any): ExtractedProfile {
   return out;
 }
 
+const SECTION_HEADINGS: Array<{ key: 'summary' | 'experience' | 'education' | 'skills' | 'other'; re: RegExp }> = [
+  { key: 'summary', re: /^(professional |career )?(summary|profile|objective)$|^about me$/i },
+  { key: 'experience', re: /^(work |professional |employment )?(experience|history)$|^employment$|^work history$/i },
+  { key: 'education', re: /^education( (and|&) (training|qualifications?))?$|^academic (background|qualifications?)$|^qualifications?$/i },
+  { key: 'skills', re: /^(key |core |technical )?skills?( (and|&) \w+)?$/i },
+  { key: 'other', re: /^(certifications?|certificates|languages?|references?|projects?|awards?|interests|hobbies|achievements|training|courses)$/i },
+];
+
+/** Splits resume text into its headed sections ("WORK EXPERIENCE", "Education:" and so on). */
+export function splitResumeSections(text: string): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  let current = 'header';
+  for (const raw of (text || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    const label = line.replace(/:$/, '').trim();
+    const hit = line.length < 45 ? SECTION_HEADINGS.find(h => h.re.test(label)) : undefined;
+    if (hit) { current = hit.key === 'other' ? `other:${label.toLowerCase()}` : hit.key; out[current] ||= []; continue; }
+    (out[current] ||= []).push(line);
+  }
+  return out;
+}
+
+const DATE_WORD = `(?:${Object.keys(MONTHS).join('|')})\\.?\\s+\\d{4}|\\d{1,2}[/-]\\d{4}|\\d{4}-\\d{1,2}|\\d{4}`;
+const RANGE = new RegExp(`(${DATE_WORD})\\s*(?:-|–|—|to|until)\\s*(${DATE_WORD}|present|current|now|kini|sekarang)`, 'i');
+
+function rangeOf(line: string): { start: string; end: string; current: boolean } | null {
+  const m = line.match(RANGE);
+  if (!m) return null;
+  const fix = (v: string) => ym(v.replace(/^(\d{1,2})[/-](\d{4})$/, '$2-$1'));
+  const current = /present|current|now|kini|sekarang/i.test(m[2]);
+  return { start: fix(m[1]), end: current ? '' : fix(m[2]), current };
+}
+
+/** Reads role blocks: a "Position, Company" or "Position | Company" line, a date range, then bullets. */
+function parseExperienceBlocks(lines: string[]): Experience[] {
+  const blocks: string[][] = [];
+  let cur: string[] = [];
+  for (const l of lines) {
+    if (!l) { if (cur.length) { blocks.push(cur); cur = []; } continue; }
+    cur.push(l);
+  }
+  if (cur.length) blocks.push(cur);
+  const out: Experience[] = [];
+  for (const block of blocks) {
+    const bullet = /^[-*•·▪]\s*/;
+    const heads = block.filter(l => !bullet.test(l));
+    const range = heads.map(rangeOf).find(Boolean) || null;
+    if (!range) continue;
+    const titleLine = heads.find(l => !rangeOf(l) || l.replace(RANGE, '').replace(/[\s|,()–—-]+/g, '').length > 3);
+    if (!titleLine) continue;
+    const title = titleLine.replace(RANGE, '').replace(/\(\s*\)/g, '').replace(/[\s|,(–—-]+$/g, '').trim();
+    const parts = title.split(/\s*[|@]\s*|\s+at\s+|\s*,\s*|\s+-\s+/).map(p => p.trim()).filter(Boolean);
+    if (parts.length < 2) continue;
+    // Whichever part ends like a company name is the company; otherwise "Position, Company".
+    const ci = parts.findIndex(p => COMPANY_SUFFIX.test(p));
+    const company = ci >= 0 ? parts[ci] : parts[1];
+    const position = ci >= 0 ? parts.filter((_, i) => i !== ci)[0] : parts[0];
+    out.push({
+      id: newId('exp'), company, position, startDate: range.start, endDate: range.end, isCurrent: range.current,
+      description: block.filter(l => bullet.test(l)).map(l => l.replace(bullet, '')).join('\n'),
+    } as Experience);
+  }
+  return out;
+}
+
+function parseEducationBlocks(lines: string[]): Education[] {
+  const out: Education[] = [];
+  const degreeRe = /\b(bachelor|master|doctor|phd|diploma|certificate|degree|sijil|b\.?sc|m\.?sc|b\.?a|m\.?a|mba|spm|stpm|foundation)\b/i;
+  const schoolRe = /\b(university|universiti|college|kolej|institute|institut|school|sekolah|politeknik|polytechnic)\b/i;
+  const chunks: string[][] = [];
+  let cur: string[] = [];
+  for (const l of lines) { if (!l) { if (cur.length) { chunks.push(cur); cur = []; } } else cur.push(l); }
+  if (cur.length) chunks.push(cur);
+  // Resumes often list one school per line without blank lines.
+  const groups = chunks.flatMap(ch => (ch.filter(l => degreeRe.test(l) || schoolRe.test(l)).length > 1 && ch.every(l => l.length < 120) && ch.length > 2 && ch.filter(l => rangeOf(l) || /^\d{4}$/.test(l)).length > 1) ? splitByDates(ch) : [ch]);
+  for (const g of groups) {
+    const text = g.join(' | ');
+    const range = rangeOf(text) || (text.match(/\b(19|20)\d{2}\b/g)?.length ? { start: '', end: ym((text.match(/\b(19|20)\d{2}\b/g) || []).pop()), current: false } : null);
+    const parts = g.join(',').replace(RANGE, '').split(/\s*[|,]\s*|\s+-\s+/).map(p => p.replace(/\(?\b(19|20)\d{2}\b\)?/g, '').trim()).filter(Boolean);
+    const degree = parts.find(p => degreeRe.test(p) && !schoolRe.test(p)) || '';
+    const school = parts.find(p => schoolRe.test(p)) || '';
+    if (!degree && !school) continue;
+    const fieldMatch = degree.match(/\b(?:in|of)\s+(.+)$/i);
+    out.push({ id: newId('edu'), school, degree, field: fieldMatch ? fieldMatch[1].trim() : '', startDate: range?.start || '', endDate: range?.end || '', isCurrent: !!range?.current });
+  }
+  return out;
+}
+
+function splitByDates(lines: string[]): string[][] {
+  const groups: string[][] = [];
+  let cur: string[] = [];
+  for (const l of lines) {
+    cur.push(l);
+    if (rangeOf(l) || /^\d{4}$/.test(l)) { groups.push(cur); cur = []; }
+  }
+  if (cur.length) groups.push(cur);
+  return groups;
+}
+
 /** Builds a profile extract from text alone, for when the AI reader is unavailable. */
 export function heuristicExtractProfile(text: string): ExtractedProfile {
-  return { ...extractContactDetails(text), experience: [], education: [], skills: extractSkillsSection(text) };
+  const sections = splitResumeSections(text);
+  const contact = extractContactDetails(text);
+  if (!contact.displayName) {
+    const label = (text || '').match(/^\s*(?:full\s+)?(?:name|nama(?: penuh)?)\s*[:\-]\s*([A-Za-z][A-Za-z.'@ -]{2,50})$/im);
+    if (label) contact.displayName = label[1].trim().split(/\s+/).map(w => (w === w.toUpperCase() ? w.charAt(0) + w.slice(1).toLowerCase() : w)).join(' ');
+  }
+  const out: ExtractedProfile = {
+    ...contact,
+    experience: parseExperienceBlocks(sections.experience || []),
+    education: parseEducationBlocks(sections.education || []),
+    skills: extractSkillsSection(text),
+  };
+  const summary = (sections.summary || []).filter(Boolean).join(' ').trim();
+  if (summary) out.professionalSummary = summary.slice(0, 1200);
+  const addr = (text || '').match(/^\s*(?:address|alamat)\s*[:\-]\s*(.+)$/im);
+  if (addr) out.address = addr[1].trim();
+  return out;
 }
 
 const same = (a?: string, b?: string) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();

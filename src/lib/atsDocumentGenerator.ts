@@ -11,9 +11,18 @@ import { cleanDocumentAsterisks } from './limits';
  * Formats a date range for a resume line. Missing dates are left out rather
  * than invented, so a resume never shows years the person did not enter.
  */
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Shows a stored 2021-03 month as "Mar 2021"; anything else is left as typed. */
+export function formatResumeMonth(value?: string): string {
+  const v = (value || '').trim();
+  const m = v.match(/^(\d{4})-(\d{1,2})(?:-\d{1,2})?$/);
+  return m && +m[2] >= 1 && +m[2] <= 12 ? `${MONTH_NAMES[+m[2] - 1]} ${m[1]}` : v;
+}
+
 export function formatDateRange(start?: string, end?: string, isCurrent?: boolean): string {
-  const from = (start || '').trim();
-  const to = isCurrent ? 'Present' : (end || '').trim();
+  const from = formatResumeMonth(start);
+  const to = isCurrent ? 'Present' : formatResumeMonth(end);
   if (from && to) return `${from} - ${to}`;
   return from || to;
 }
