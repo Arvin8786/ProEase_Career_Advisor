@@ -60,6 +60,7 @@ import {
   CATEGORY_LABELS,
   CATEGORY_COLORS
 } from '@/lib/uploadedDocsStorage';
+import { shareDocuments, describeOutcome, type SharePlatform } from '@/lib/shareDocuments';
 import { cn } from '@/lib/utils';
 import { UploadedDocumentEditor } from './UploadedDocumentEditor';
 import { extractFileText } from '@/lib/documentText';
@@ -303,6 +304,20 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
     }
   };
 
+  // Multi-select sharing
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  const [isSharing, setIsSharing] = useState(false);
+  const toggleSelected = (id: string) => setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  const selectedDocs = filteredDocs.filter(d => selectedIds.includes(d.id));
+  const shareSelected = async (platform: SharePlatform) => {
+    setIsSharing(true);
+    setShareNote(null);
+    const outcome = await shareDocuments(selectedDocs, platform, CATEGORY_LABELS);
+    setShareNote(describeOutcome(outcome, platform) || null);
+    setIsSharing(false);
+  };
+
   // Direct share handler
   const handleShare = async (doc: UploadedDocument, platform: 'whatsapp' | 'email' | 'telegram' | 'native' | 'copy') => {
     const res = await shareUploadedDoc(doc, platform);
@@ -472,6 +487,19 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
           </Button>
         </div>
       ) : (
+        <>
+        {(selectedDocs.length > 0 || shareNote) && (
+          <div role="region" aria-label="Share selected documents" className="sticky top-20 z-30 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg">
+            {selectedDocs.length > 0 && <span className="text-sm font-bold text-slate-900">{selectedDocs.length} selected</span>}
+            <Button size="sm" variant="outline" className="rounded-xl text-xs font-bold" onClick={() => setSelectedIds(filteredDocs.map(d => d.id))}>Select all</Button>
+            <Button size="sm" variant="outline" className="rounded-xl text-xs font-bold" disabled={!selectedDocs.length} onClick={() => setSelectedIds([])}>Clear</Button>
+            <div className="ml-auto flex gap-2">
+              <Button size="sm" disabled={!selectedDocs.length || isSharing} onClick={() => shareSelected('whatsapp')} className="rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700"><MessageSquare className="mr-1.5 h-3.5 w-3.5" />Share to WhatsApp</Button>
+              <Button size="sm" disabled={!selectedDocs.length || isSharing} onClick={() => shareSelected('email')} className="rounded-xl text-xs font-bold"><Share2 className="mr-1.5 h-3.5 w-3.5" />Share by email</Button>
+            </div>
+            {shareNote && <p role="status" className="w-full text-sm font-medium text-slate-600">{shareNote}</p>}
+          </div>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <AnimatePresence>
             {filteredDocs.map((docItem) => {
@@ -491,6 +519,15 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
                   <div className="space-y-4">
                     {/* Top Row: Category Badge & Format */}
                     <div className="flex items-center justify-between gap-2">
+                      <label className="flex items-center gap-2 cursor-pointer" title="Select to share several documents at once">
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 rounded border-slate-300 accent-[#1d6d5b]"
+                          checked={selectedIds.includes(docItem.id)}
+                          onChange={() => toggleSelected(docItem.id)}
+                          aria-label={`Select ${docItem.title}`}
+                        />
+                      </label>
                       <span className={cn(
                         "text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border",
                         colors.bg, colors.text, colors.border
@@ -619,6 +656,7 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
             })}
           </AnimatePresence>
         </div>
+        </>
       )}
 
       {/* Upload Document Modal */}
