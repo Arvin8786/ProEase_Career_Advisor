@@ -51,6 +51,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { SignatureManager } from './SignatureManager';
 import { ai, MODELS } from '@/lib/gemini';
+import { planCellFills, fitLabelFills, buildTableData, rulesFromCanvas, type PageRules } from '@/lib/cellFill';
 import { updateUploadedDoc, shareUploadedDoc } from '@/lib/uploadedDocsStorage';
 import { updateLocalProfileField } from '@/lib/profileStorage';
 import { parseSafeJson } from '@/lib/aiUtils';
@@ -237,8 +238,8 @@ function PdfPageViewer({
                   <span className="text-[10px] font-bold max-w-[110px] truncate">{el.label || 'Field'}</span>
                 </div>
 
-                <input
-                  type="text"
+                <textarea
+                  rows={Math.max(1, (el.content || '').split('\n').length)}
                   value={el.content}
                   onChange={(e) => onUpdateElement(el.id, { content: e.target.value })}
                   onPointerDown={(e) => e.stopPropagation()}
@@ -256,9 +257,12 @@ function PdfPageViewer({
                     outline: 'none',
                     margin: 0,
                     padding: `${TEXT_INSET.top}px ${TEXT_INSET.left}px`,
-                    lineHeight: 1.2,
+                    lineHeight: 1.25,
                     fontFamily: 'Helvetica, Arial, sans-serif',
-                    width: `${Math.max(4, Math.min(60, (el.content?.length || 4) + 1))}ch`
+                    resize: 'none',
+                    overflow: 'hidden',
+                    whiteSpace: 'pre',
+                    width: `${Math.max(48, Math.min(640, Math.max(...(el.content || 'xxxx').split('\n').map(l => l.length)) * (el.fontSize || 13) * 0.52 + 14))}px`
                   }}
                   className="rounded-sm cursor-text block"
                 />
@@ -840,7 +844,8 @@ export function UploadedDocumentEditor({
 
       const pageImages: Array<{ page: number; data: string; mimeType: string }> = [];
       const extractedTextLines: string[] = [];
-      const localLabelCandidates: Array<{ page: number; text: string; x: number; y: number; widthPct: number }> = [];
+      const localLabelCandidates: Array<{ page: number; text: string; x: number; y: number; widthPct: number; heightPct?: number }> = [];
+      const rulesByPage: Record<number, PageRules> = {};
 
       if (isPdf && pdfDoc) {
         const renderedCanvases = document.querySelectorAll('.pdf-page-container canvas');
@@ -851,6 +856,7 @@ export function UploadedDocumentEditor({
           const domCanvas = renderedCanvases[p - 1] as HTMLCanvasElement | undefined;
           if (domCanvas && domCanvas.width > 0 && domCanvas.height > 0) {
             pageImgBase64 = domCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+            rulesByPage[p] = rulesFromCanvas(domCanvas);
           }
 
           try {
@@ -865,6 +871,7 @@ export function UploadedDocumentEditor({
               if (ctx) {
                 await page.render({ canvasContext: ctx, viewport }).promise;
                 pageImgBase64 = offCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+                rulesByPage[p] = rulesFromCanvas(offCanvas);
               }
             }
 
@@ -880,7 +887,7 @@ export function UploadedDocumentEditor({
               const yPct = Math.max(0, Math.min(98, Number(((vy / viewport.height) * 100).toFixed(1))));
               const widthPct = Math.max(2, Number((((item.width * viewport.scale) / viewport.width) * 100).toFixed(1)));
               pageLines.push(`"${str}" @ (x:${xPct}%, y:${yPct}%, w:${widthPct}%)`);
-              localLabelCandidates.push({ page: p, text: str, x: xPct, y: yPct, widthPct });
+              localLabelCandidates.push({ page: p, text: str, x: xPct, y: yPct, widthPct, heightPct: Number((((item.height || 0) * viewport.scale) / viewport.height * 100).toFixed(2)) || undefined });
             }
             if (pageLines.length > 0) {
               extractedTextLines.push(`PAGE ${p} TEXT COORDINATES:\n${pageLines.slice(0, 120).join('\n')}`);
@@ -922,30 +929,31 @@ export function UploadedDocumentEditor({
       const sizes = measurePages();
       const newElementsToAdd: DocOverlayElement[] = [];
 
-      // 1. Printed labels such as "Name: ______": write each value on its line.
-      for (const fill of planLabelFills(localLabelCandidates, values)) {
+      // 1. Table cells first, then printed labels such as "Name: ______", each fitted inside its own cell.
+      const rawPlanned = planLabelFills(localLabelCandidates, values);
+      const cellFills = planCellFills(localLabelCandidates, rulesByPage, values, buildTableData(profile), sizes);
+      for (const fill of rawPlanned.filter(f => f.key === 'signature')) {
         const pageHeight = sizes[fill.page]?.height || 0;
-        if (fill.key === 'signature') {
-          const height = 45;
-          newElementsToAdd.push({
-            id: `sig_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-            type: 'signature', page: fill.page, x: fill.x,
-            y: Math.max(0, pageHeight ? fill.baseline - (height / pageHeight) * 100 + 0.4 : fill.y - 3),
-            content: fill.value, label: 'Signature', width: 112, height,
-          });
-        } else {
-          newElementsToAdd.push({
-            id: `txt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-            type: 'text', page: fill.page, x: fill.x,
-            y: topForBaseline(fill.baseline, 13, pageHeight, TEXT_INSET.top),
-            content: fill.value, label: fill.label, fontSize: 13, fontWeight: 'normal', color: '#0f172a',
-          });
-        }
+        const height = 45;
+        newElementsToAdd.push({
+          id: `sig_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+          type: 'signature', page: fill.page, x: fill.x,
+          y: Math.max(0, pageHeight ? fill.baseline - (height / pageHeight) * 100 + 0.4 : fill.y - 3),
+          content: fill.value, label: 'Signature', width: 112, height,
+        });
+      }
+      for (const fill of [...fitLabelFills(rawPlanned, localLabelCandidates, rulesByPage, sizes, cellFills), ...cellFills]) {
+        newElementsToAdd.push({
+          id: `txt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+          type: 'text', page: fill.page, x: fill.x,
+          y: topForBaseline(fill.baseline, fill.fontSize, sizes[fill.page]?.height || 0, TEXT_INSET.top),
+          content: fill.value, label: fill.label, fontSize: fill.fontSize, fontWeight: 'normal', color: '#0f172a',
+        });
       }
 
       // 2. Scans, photos or unusual layouts: ask the AI where the blanks are.
       let usedAi = false;
-      if (!newElementsToAdd.length && pageImages.length) {
+      if (newElementsToAdd.length < 3 && pageImages.length) {
         const known = (Object.entries(values) as Array<[ProfileFieldKey, string]>)
           .filter(([k]) => k !== 'signature')
           .map(([k, v]) => `- ${PROFILE_FIELD_LABELS[k]}: "${v}"`)

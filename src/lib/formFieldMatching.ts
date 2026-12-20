@@ -246,6 +246,8 @@ export interface LabelCandidate {
   y: number;
   /** Width, percent of page width. */
   widthPct: number;
+  /** Text height, percent of page height (when known). */
+  heightPct?: number;
 }
 
 export interface PlannedFill {
