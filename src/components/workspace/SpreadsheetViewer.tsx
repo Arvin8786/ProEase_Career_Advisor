@@ -23,11 +23,13 @@ interface Props {
   document: UploadedDocument | null;
   profile: any;
   autoFill?: boolean;
+  /** False for a file that is not in the vault yet; it can still be downloaded. */
+  canSave?: boolean;
   onSaveSuccess?: (doc: UploadedDocument) => void;
 }
 
 /** Shows an uploaded spreadsheet the way it looks in Excel and fills it in place. */
-export function SpreadsheetViewer({ isOpen, onClose, document: docItem, profile, autoFill, onSaveSuccess }: Props) {
+export function SpreadsheetViewer({ isOpen, onClose, document: docItem, profile, autoFill, canSave = true, onSaveSuccess }: Props) {
   const wbRef = useRef<any>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -119,9 +121,11 @@ export function SpreadsheetViewer({ isOpen, onClose, document: docItem, profile,
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={fill} disabled={!ready}><Wand2 className="mr-2 h-4 w-4" />Fill from my profile</Button>
           <Button variant="outline" onClick={download} disabled={!ready}><Download className="mr-2 h-4 w-4" />Download .xlsx</Button>
-          <Button variant="outline" onClick={save} disabled={!ready || busy}>
-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Save changes
-          </Button>
+          {canSave && (
+            <Button variant="outline" onClick={save} disabled={!ready || busy}>
+              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Save changes
+            </Button>
+          )}
         </div>
         {message && <p role="status" className="text-sm text-slate-700">{message}</p>}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

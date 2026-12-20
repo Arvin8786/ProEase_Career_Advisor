@@ -36,6 +36,7 @@ import {
 import { pdfjsLib } from '@/lib/pdfWorker';
 import mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
+import { SpreadsheetViewer } from './SpreadsheetViewer';
 import { cn } from '@/lib/utils';
 import { parseSafeJson } from '@/lib/aiUtils';
 import { EditorOverlayItem, OVERLAY_TEXT_INSET } from './EditorOverlayItem';
@@ -229,6 +230,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
   const [documentText, setDocumentText] = useState('');
   const [formFieldCount, setFormFieldCount] = useState(0);
   const [fileNotice, setFileNotice] = useState<string | null>(null);
+  const [sheetDoc, setSheetDoc] = useState<any>(null);
 
   const pendingProfileUpdates = profile && extractedProfile ? mergeExtractedIntoProfile(profile, extractedProfile) : {};
   const pendingProfileChanges = profile ? describeProfileUpdates(pendingProfileUpdates, profile) : [];
@@ -429,16 +431,16 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
       } else if (name.endsWith('.doc')) {
         setFile(null);
         alert('Old Word files (.doc) can\'t be opened here. Please save it as .docx or PDF in Word and upload that.');
-      } else if (name.endsWith('.xlsx') || name.endsWith('.xls') || name.endsWith('.csv')) {
-        const arrayBuffer = await selectedFile.arrayBuffer();
-        const workbook = XLSX.read(arrayBuffer);
-        let extractedText = '';
-        workbook.SheetNames.forEach(sheetName => {
-          const worksheet = workbook.Sheets[sheetName];
-          extractedText += `Sheet: ${sheetName}\n`;
-          extractedText += XLSX.utils.sheet_to_csv(worksheet, { FS: '\t', blankrows: false }) + '\n\n';
+      } else if (name.endsWith('.xlsx') || name.endsWith('.xlsm') || name.endsWith('.xls') || name.endsWith('.csv')) {
+        // Spreadsheets open in their own grid view so they look like the original and fill in place.
+        const bytes = new Uint8Array(await selectedFile.arrayBuffer());
+        setFile(null);
+        setSheetDoc({
+          id: `upload-${Date.now()}`, userId: profile?.uid || '', title: selectedFile.name.replace(/\.[^/.]+$/, ''),
+          fileName: selectedFile.name, fileType: selectedFile.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          fileData: bytesToDataUrl(bytes, selectedFile.type || 'application/octet-stream'), fileSize: bytes.length,
+          category: 'other', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
         });
-        addTextElement(extractedText);
       } else {
         const text = await selectedFile.text();
         addTextElement(text);
@@ -1779,6 +1781,14 @@ Return ONLY a JSON array of fields to place on the document canvas:
           )}
         </div>
       )}
+      <SpreadsheetViewer
+        isOpen={!!sheetDoc}
+        onClose={() => setSheetDoc(null)}
+        document={sheetDoc}
+        profile={profile}
+        autoFill
+        canSave={false}
+      />
     </div>
   );
 }
