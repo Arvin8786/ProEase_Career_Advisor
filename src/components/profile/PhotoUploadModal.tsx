@@ -209,8 +209,8 @@ export function PhotoUploadModal({
               </Button>
             )}
           </div>
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mt-2">
-            Photo Preview
+          <p className="text-[11px] font-bold text-slate-400 mt-2">
+            Photo preview
           </p>
         </div>
 
@@ -267,7 +267,7 @@ export function PhotoUploadModal({
         ) : (
           <div className="space-y-3">
             <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700">Image Web Link</Label>
+              <Label className="text-xs font-bold text-slate-700">Image web link</Label>
               <div className="flex gap-2">
                 <Input
                   type="url"
@@ -280,7 +280,7 @@ export function PhotoUploadModal({
                   type="button" 
                   variant="secondary" 
                   onClick={handleApplyUrl}
-                  className="rounded-xl font-bold"
+                  className=""
                 >
                   Load
                 </Button>
@@ -293,14 +293,14 @@ export function PhotoUploadModal({
           <Button 
             variant="outline" 
             onClick={onClose} 
-            className="rounded-xl font-bold border-slate-200"
+            className="border-slate-200"
             disabled={isProcessing}
           >
             Cancel
           </Button>
           <Button 
             onClick={handleSavePhoto} 
-            className="rounded-xl font-bold bg-primary text-white hover:opacity-90"
+            className="bg-primary text-white hover:opacity-90"
             disabled={isProcessing}
           >
             {isProcessing ? (

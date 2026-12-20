@@ -635,7 +635,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                     >
                       <div className="p-4 space-y-3">
                         <div>
-                          <label className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block mb-1.5">
+                          <label className="text-sm font-semibold text-slate-500 block mb-1.5">
                             Task Tier (Model & Thinking Depth)
                           </label>
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -663,7 +663,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                         </div>
 
                         <div>
-                          <label className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
+                          <label className="text-sm font-semibold text-slate-500 block mb-1">
                             Active System Instruction (Role Prompt)
                           </label>
                           <textarea
@@ -715,7 +715,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                           <div className={cn("max-w-[88%] relative group", m.role === 'user' ? 'text-right' : 'text-left')}>
                             {m.role === 'assistant' && !m.isAction && (
                               <div className="flex items-center gap-1.5 mb-1 pl-1">
-                                <span className="text-[10px] font-semibold text-indigo-600 uppercase tracking-wider">
+                                <span className="text-[10px] font-semibold text-indigo-600">
                                   {m.roleLabel || activeRole.name}
                                 </span>
                                 {m.modelUsed && (
@@ -745,7 +745,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                                 </div>
                               )}
                             </div>
-                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mt-1 block px-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <span className="text-[9px] font-bold text-slate-400 mt-1 block px-1 opacity-0 group-hover:opacity-100 transition-opacity">
                               {new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             </span>
                           </div>
@@ -805,7 +805,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                         <div className="grid grid-cols-2 gap-2">
                           <Button
                             variant="ghost"
-                            className="h-11 rounded-xl justify-start font-bold text-xs text-slate-700 hover:bg-slate-100"
+                            className="justify-start text-xs text-slate-700 hover:bg-slate-100"
                             onClick={() => { fileInputRef.current?.click(); setIsMenuOpen(false); }}
                           >
                             <Paperclip className="h-4 w-4 mr-2 text-primary" />
@@ -813,7 +813,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                           </Button>
                           <Button
                             variant="ghost"
-                            className="h-11 rounded-xl justify-start font-bold text-xs text-red-600 hover:bg-red-50"
+                            className="justify-start text-xs text-red-600 hover:bg-red-50"
                             onClick={clearChat}
                           >
                             <Trash2 className="h-4 w-4 mr-2 text-red-500" />
@@ -821,7 +821,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                           </Button>
                           <Button
                             variant="ghost"
-                            className="h-11 rounded-xl justify-start font-bold text-xs text-slate-700 hover:bg-slate-100"
+                            className="justify-start text-xs text-slate-700 hover:bg-slate-100"
                             onClick={() => { setActiveTab('profile'); setIsMenuOpen(false); }}
                           >
                             <User className="h-4 w-4 mr-2 text-slate-400" />
@@ -829,7 +829,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
                           </Button>
                           <Button
                             variant="ghost"
-                            className="h-11 rounded-xl justify-start font-bold text-xs text-slate-700 hover:bg-slate-100"
+                            className="justify-start text-xs text-slate-700 hover:bg-slate-100"
                             onClick={() => { setActiveTab('documents'); setIsMenuOpen(false); }}
                           >
                             <FileText className="h-4 w-4 mr-2 text-slate-400" />
@@ -905,7 +905,7 @@ export function AIAssistant({ profile, activeTab, setActiveTab }: AIAssistantPro
         <motion.div layoutId="fab" className="relative">
           <Button
             size="lg"
-            className="h-12 px-4 sm:h-14 sm:px-5 rounded-full shadow-[0_18px_40px_-12px_rgba(8,34,29,0.55)] bg-evergreen-800 hover:bg-evergreen-700 border border-brass-300/30 transition-colors duration-200 flex items-center gap-2.5 text-white font-semibold"
+            className="px-4 sm:h-14 sm:px-5 rounded-full bg-evergreen-800 hover:bg-evergreen-700 border border-brass-300/30 transition-colors duration-200 flex items-center gap-2.5 text-white"
             onClick={() => {
               setIsOpen(true);
               setIsMinimized(false);

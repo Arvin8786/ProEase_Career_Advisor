@@ -126,7 +126,7 @@ export function ScheduleMonitor({ profile }: ScheduleMonitorProps) {
             >
               <BellRing className="h-12 w-12 text-white" />
             </motion.div>
-            <h2 className="font-display text-3xl font-bold tracking-tight relative z-10">Outreach Priority</h2>
+            <h2 className="font-display text-3xl font-bold tracking-tight relative z-10">Outreach priority</h2>
             <p className="text-white/70 font-medium relative z-10">Your scheduled message is ready for dispatch.</p>
           </div>
           
@@ -137,7 +137,7 @@ export function ScheduleMonitor({ profile }: ScheduleMonitorProps) {
                   <MessageSquare className="h-6 w-6 text-green-400" />
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 mb-1">Target Recipient</p>
+                  <p className="text-[10px] font-bold text-white/40 mb-1">Target recipient</p>
                   <p className="font-bold text-xl tracking-tight">{activeAlert.recipientPhone}</p>
                 </div>
               </div>
@@ -153,7 +153,7 @@ export function ScheduleMonitor({ profile }: ScheduleMonitorProps) {
             <div className="space-y-4">
               {autoRedirectTimer !== null && (
                 <div className="space-y-2">
-                  <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-slate-500 px-1">
+                  <div className="flex justify-between text-[10px] font-bold text-slate-500 px-1">
                     <span>Auto-redirecting to WhatsApp</span>
                     <span>{autoRedirectTimer}s</span>
                   </div>
@@ -170,13 +170,13 @@ export function ScheduleMonitor({ profile }: ScheduleMonitorProps) {
               <div className="flex gap-4">
                 <Button 
                   variant="ghost" 
-                  className="flex-1 h-14 rounded-2xl font-bold text-white/40 hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10"
+                  className="flex-1 text-white/40 hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10"
                   onClick={autoRedirectTimer !== null ? cancelAutoRedirect : () => setActiveAlert(null)}
                 >
                   {autoRedirectTimer !== null ? 'Stop Timer' : 'Later'}
                 </Button>
                 <Button 
-                  className="flex-[2] h-14 rounded-2xl font-bold text-lg px-8 bg-green-500 hover:bg-green-600 text-white shadow-[0_20px_40px_-12px_rgba(34,197,94,0.3)] transition-all hover:-translate-y-1 active:translate-y-0"
+                  className="flex-[2] bg-green-500 hover:bg-green-600 text-white transition-all hover:-translate-y-1 active:translate-y-0"
                   onClick={() => handleSendNow(activeAlert)}
                 >
                   Send Now

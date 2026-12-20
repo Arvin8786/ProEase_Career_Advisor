@@ -133,7 +133,7 @@ export function ProtectedDocumentViewer({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-xs uppercase tracking-wider">Preview Locked</span>
+                <span className="font-bold text-xs">Preview locked</span>
                 {reference && (
                   <Badge variant="outline" className="text-[10px] font-mono border-amber-500/30 text-amber-700 dark:text-amber-300">
                     {reference}
@@ -156,7 +156,7 @@ export function ProtectedDocumentViewer({
               <Button
                 size="sm"
                 onClick={onAdminApprove}
-                className="rounded-xl h-8 text-xs font-bold bg-evergreen-700 hover:bg-evergreen-800 text-white shadow-sm"
+                className="h-8 text-xs bg-evergreen-700 hover:bg-evergreen-800 text-white"
               >
                 <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
                 Approve and release
@@ -166,7 +166,7 @@ export function ProtectedDocumentViewer({
               <Button 
                 size="sm" 
                 onClick={onApprovedOpen}
-                className="rounded-xl h-8 text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm"
+                className="h-8 text-xs bg-emerald-600 text-white hover:bg-emerald-700"
               >
                 <FileText className="h-3.5 w-3.5 mr-1.5" />
                 View & Edit Document
@@ -182,7 +182,7 @@ export function ProtectedDocumentViewer({
         {effectiveLocked && (
           <div className="absolute inset-0 pointer-events-none z-20 flex flex-col justify-around items-center overflow-hidden opacity-15 select-none rotate-[-25deg] scale-125">
             {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="text-slate-900 dark:text-white font-bold text-sm tracking-[0.25em] uppercase whitespace-nowrap">
+              <div key={i} className="text-slate-900 dark:text-white font-bold text-sm whitespace-nowrap">
                 DRAFT PREVIEW • {statusLabel.toUpperCase()} • {reference || 'PREVIEW'}
               </div>
             ))}
@@ -207,7 +207,7 @@ export function ProtectedDocumentViewer({
                 <Lock className="h-6 w-6" />
               </div>
               <h3 className="font-bold text-lg text-foreground tracking-tight">
-                Document Draft Generated
+                Document draft generated
               </h3>
               <p className="text-xs text-muted-foreground mt-1 mb-4 leading-relaxed">
                 {request?.status === 'rejected'
@@ -225,7 +225,7 @@ export function ProtectedDocumentViewer({
                 {isAdmin && request?.status === 'pending_approval' && onAdminApprove && (
                   <Button
                     onClick={onAdminApprove}
-                    className="w-full rounded-xl font-bold h-10 bg-evergreen-700 hover:bg-evergreen-800 text-white shadow-lg mb-2"
+                    className="w-full h-10 bg-evergreen-700 hover:bg-evergreen-800 text-white mb-2"
                   >
                     <CheckCircle2 className="h-4 w-4 mr-2" />
                     Approve and release
@@ -234,7 +234,7 @@ export function ProtectedDocumentViewer({
                 {request?.status === 'approved' ? (
                   <Button 
                     onClick={onApprovedOpen} 
-                    className="w-full rounded-xl font-bold h-10 bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg"
+                    className="w-full h-10 bg-emerald-600 text-white hover:bg-emerald-700"
                   >
                     <FileText className="h-4 w-4 mr-2" />
                     Open Approved Document (View / Edit / Download)

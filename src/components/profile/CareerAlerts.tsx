@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Segmented } from '@/components/ui/segmented';
 import { Button } from '@/components/ui/button';
 import { 
   Bell, 
@@ -235,125 +237,74 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900 leading-tight flex items-center gap-4">
-             <Bell className="h-10 w-10 text-primary animate-pulse" />
-             Career Alerts
-          </h2>
-          <p className="text-xl text-slate-500 font-bold mt-2">AI-Powered insights from {profile.email} workspace.</p>
+          <h2 className="text-xl font-semibold text-slate-900">Career alerts</h2>
+          <p className="mt-1 text-sm text-slate-600">Interview, application and offer emails found in {profile.email}.</p>
         </div>
-        <div className="flex flex-col sm:flex-row items-center gap-3">
+        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
           <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <input 
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input
               type="text"
-              placeholder="Search emails..."
+              placeholder="Search emails"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && fetchGmailUpdates()}
-              className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="pl-9"
             />
           </div>
-          <Button 
-            onClick={() => fetchGmailUpdates()} 
-            disabled={loading}
-            variant="outline"
-            className="rounded-2xl h-12 px-6 font-bold border-slate-200 w-full sm:w-auto"
-          >
-            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCcw className="mr-2 h-4 w-4" />}
-            Refresh Sync
+          <Button onClick={() => fetchGmailUpdates()} disabled={loading} variant="outline" className="gap-2">
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCcw className="h-4 w-4" />}
+            Refresh
           </Button>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 p-2 bg-slate-100 rounded-2xl w-fit shadow-inner">
-        {statuses.map(status => (
-          <button
-            key={status}
-            onClick={() => setFilterStatus(status)}
-            className={cn(
-              "px-6 py-3 rounded-2xl text-sm font-bold transition-all transform active:scale-95",
-              filterStatus === status 
-                ? "bg-white text-slate-900 shadow-xl border border-white/50 scale-105"
-                : "text-slate-500 hover:text-slate-700 hover:bg-white/50"
-            )}
-          >
-            {status}
-            <span className="ml-2 text-[10px] opacity-40">
-              {status === 'All' ? `${updates.length}` : `${updates.filter(u => u.status === status).length}`}
-            </span>
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Filter by status"
+        value={filterStatus}
+        onChange={setFilterStatus}
+        items={statuses.map(status => ({ id: status, label: status, count: status === 'All' ? updates.length : updates.filter(u => u.status === status).length }))}
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        <div className="lg:col-span-1 space-y-6">
-          <Card className="border-none shadow-sm rounded-2xl bg-indigo-600 text-white overflow-hidden relative">
-            <Bell className="absolute -top-4 -right-4 h-24 w-24 text-white/10" />
-            <CardHeader className="relative pt-10">
-              <div className="bg-white/20 p-3 rounded-2xl w-fit mb-4">
-                 <Zap className="h-6 w-6 text-white" />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
+        <div className="space-y-4 lg:col-span-1">
+          <section className="pe-card space-y-4 p-5">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-evergreen-50 text-evergreen-700"><Zap className="h-5 w-5" /></span>
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">Email sync</h3>
+                <p className="text-sm text-slate-600">{needsAuth ? 'Not connected' : 'Connected'}</p>
               </div>
-              <CardTitle className="text-2xl font-bold">AI Smart Sync</CardTitle>
-              <CardDescription className="text-indigo-100 font-bold text-sm">Automated Career Tracking</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6 relative pb-10">
-              <div className="bg-white/10 p-5 rounded-3xl border border-white/20 shadow-inner">
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-200 mb-2">Live Status</p>
-                <div className="flex items-center gap-3">
-                   <div className="h-3 w-3 rounded-full bg-green-400 animate-pulse shadow-lg shadow-green-400/50" />
-                   <span className="font-bold text-lg">Active & Linked</span>
-                </div>
-              </div>
-              <div className="bg-white/10 p-5 rounded-3xl border border-white/20 flex items-center gap-4">
-                 <SparklesIcon className="h-6 w-6 text-indigo-200" />
-                 <div>
-                    <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-200">Neural Filtering</p>
-                    <p className="text-[11px] font-bold text-white/90">99.9% Relevance Guard</p>
-                 </div>
-              </div>
-              <div className="p-4 bg-indigo-700/30 rounded-2xl border border-indigo-400/20">
-                <p className="text-xs leading-relaxed text-indigo-50 font-bold italic">
-                  "AI analyzed 152 emails today to find 3 career-changing updates for you."
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <div className="p-8 bg-slate-900/5 rounded-2xl border border-slate-100 space-y-4">
-             <div className="flex items-center gap-2 mb-2">
-                <ShieldCheck className="h-6 w-6 text-primary" />
-                <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-800">Security Guard</h4>
-             </div>
-             <p className="text-sm text-slate-500 font-bold leading-relaxed">
-               Zero-Knowledge Privacy: We only capture metadata. Your email body content is never stored.
-             </p>
-             <div className="flex items-center gap-2 text-[10px] font-bold text-slate-400">
-                <Database className="h-3 w-3" /> Encrypted Endpoint
-             </div>
-          </div>
+            </div>
+            <p className="text-sm leading-relaxed text-slate-600">Only emails about interviews, applications, assessments, offers and replies are shown. Newsletters, job-alert digests and receipts are left out.</p>
+          </section>
+          <section className="pe-card space-y-2 p-5">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900"><ShieldCheck className="h-4 w-4 text-primary" />Your privacy</h3>
+            <p className="text-sm leading-relaxed text-slate-600">ProEase reads only the sender, subject and a short preview of each email to sort it. Email contents are not stored.</p>
+          </section>
         </div>
 
         <div className="lg:col-span-3 space-y-4">
           {needsAuth ? (
-            <div className="p-20 text-center bg-white rounded-2xl border border-slate-100 shadow-sm">
+            <div className="pe-card p-20 text-center">
               <div className="bg-indigo-50 p-6 rounded-3xl inline-block mb-4">
                 <Mail className="h-10 w-10 text-indigo-400" />
               </div>
-              <p className="text-slate-900 font-bold text-lg">Gmail Connection Required</p>
+              <p className="text-slate-900 font-bold text-lg">Gmail connection required</p>
               <p className="text-slate-500 text-sm mt-1 mb-8">Access your career notifications directly in ProEase.</p>
               <Button 
                 onClick={handleConnect}
-                className="rounded-2xl h-12 px-8 font-bold shadow-xl shadow-indigo-100 bg-indigo-600 hover:bg-indigo-700 text-white"
+                className="bg-indigo-600 hover:bg-indigo-700 text-white"
               >
-                Connect Gmail Account
+                Connect Gmail account
               </Button>
             </div>
           ) : loading ? (
             <div className="h-64 flex flex-col items-center justify-center bg-white rounded-2xl border border-slate-100 shadow-sm transition-all">
               <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
-              <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">Connecting to Gmail...</p>
+              <p className="text-slate-400 font-bold text-xs">Connecting to Gmail...</p>
             </div>
           ) : error ? (
             <div className="p-12 text-center bg-red-50 rounded-2xl border border-red-100 transition-all">
@@ -378,7 +329,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
                     >
                       Enable Gmail API Now <ExternalLink className="ml-2 h-4 w-4" />
                     </Button>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-4">
+                    <p className="text-[10px] text-slate-400 font-bold mt-4">
                       Note: It may take 1-2 minutes for changes to propagate after enabling.
                     </p>
                   </div>
@@ -389,7 +340,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
                 {error.type === 'AUTH_EXPIRED' ? (
                   <Button 
                     onClick={handleConnect}
-                    className="rounded-2xl h-12 px-8 font-bold shadow-xl shadow-indigo-100 bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
                   >
                     <LogIn className="mr-2 h-4 w-4" />
                     Reconnect Gmail Account
@@ -397,7 +348,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
                 ) : (
                   <Button 
                     variant="outline" 
-                    className="border-red-200 text-red-900 bg-white rounded-xl shadow-sm hover:bg-red-50 font-bold h-11 px-6 cursor-pointer" 
+                    className="border-red-200 text-red-900 bg-white hover:bg-red-50 px-6 cursor-pointer" 
                     onClick={() => fetchGmailUpdates()}
                   >
                     <RefreshCcw className="mr-2 h-4 w-4" />
@@ -407,7 +358,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
                 
                 <Button 
                   variant="ghost" 
-                  className="text-red-600 font-bold h-11 px-6 hover:bg-red-100/50 cursor-pointer" 
+                  className="text-red-600 px-6 hover:bg-red-100/50 cursor-pointer" 
                   onClick={() => setError(null)}
                 >
                   Dismiss
@@ -415,7 +366,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
               </div>
             </div>
           ) : filteredUpdates.length === 0 ? (
-            <div className="p-20 text-center bg-white rounded-2xl border border-slate-100 shadow-sm">
+            <div className="pe-card p-20 text-center">
               <div className="bg-slate-50 p-6 rounded-3xl inline-block mb-4">
                 <Mail className="h-10 w-10 text-slate-300" />
               </div>
@@ -434,7 +385,7 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
                     exit={{ opacity: 0, scale: 0.95 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <Card className="group border-none shadow-sm hover:shadow-xl transition-all rounded-2xl overflow-hidden bg-white">
+                    <Card className="pe-card group transition-all overflow-hidden">
                       <CardContent className="p-8 flex flex-col md:flex-row gap-6 items-start md:items-center">
                         <div className={cn(
                           "p-5 rounded-3xl border shadow-inner transition-transform group-hover:scale-105 duration-500 shrink-0",
@@ -474,17 +425,17 @@ export function CareerAlerts({ profile }: { profile: UserProfile }) {
                           </p>
                         </div>
                         <div className="flex flex-col items-end gap-5 shrink-0">
-                          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-slate-400 bg-slate-50 px-3 py-1 rounded-full">
+                          <div className="flex items-center gap-2 text-xs font-bold text-slate-400 bg-slate-50 px-3 py-1 rounded-full">
                              <Clock className="h-3.5 w-3.5" />
                              {update.date}
                           </div>
                           <Button 
                             variant="default" 
                             size="lg" 
-                            className="rounded-2xl font-bold h-12 px-8 bg-slate-900 text-white hover:bg-primary transition-all shadow-xl shadow-slate-200"
+                            className="bg-slate-900 text-white hover:bg-primary transition-all"
                             onClick={() => window.open(`https://mail.google.com/mail/u/0/#inbox/${update.id}`, '_blank')}
                           >
-                            OPEN EMAIL <ExternalLink className="ml-3 h-4 w-4" />
+                            Open email <ExternalLink className="ml-3 h-4 w-4" />
                           </Button>
                         </div>
                       </CardContent>

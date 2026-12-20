@@ -444,7 +444,7 @@ export function SignatureManager({
               </div>
               <div>
                 <DialogTitle className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                  Signature Suite
+                  Signature suite
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-500">
                   Draw, scan, or extract your signature with background removal
@@ -455,19 +455,19 @@ export function SignatureManager({
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={(val: any) => { stopCamera(); setActiveTab(val); }} className="w-full mt-3">
-          <TabsList className="grid w-full grid-cols-4 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl h-12">
+          <TabsList>
             {savedSignature && (
-              <TabsTrigger value="saved" className="rounded-xl font-bold text-xs flex gap-1.5 h-10 data-active:bg-white dark:data-active:bg-slate-900 shadow-sm">
+              <TabsTrigger value="saved">
                 <BookmarkCheck className="h-3.5 w-3.5 text-emerald-500" /> Saved
               </TabsTrigger>
             )}
-            <TabsTrigger value="draw" className="rounded-xl font-bold text-xs flex gap-1.5 h-10 data-active:bg-white dark:data-active:bg-slate-900 shadow-sm">
+            <TabsTrigger value="draw">
               <PenTool className="h-3.5 w-3.5" /> Draw
             </TabsTrigger>
-            <TabsTrigger value="upload" className="rounded-xl font-bold text-xs flex gap-1.5 h-10 data-active:bg-white dark:data-active:bg-slate-900 shadow-sm">
+            <TabsTrigger value="upload">
               <Upload className="h-3.5 w-3.5" /> Upload
             </TabsTrigger>
-            <TabsTrigger value="camera" className="rounded-xl font-bold text-xs flex gap-1.5 h-10 data-active:bg-white dark:data-active:bg-slate-900 shadow-sm" onClick={startCamera}>
+            <TabsTrigger value="camera" onClick={startCamera}>
               <Camera className="h-3.5 w-3.5" /> Camera
             </TabsTrigger>
           </TabsList>
@@ -476,10 +476,10 @@ export function SignatureManager({
           {savedSignature && (
             <TabsContent value="saved" className="mt-4 space-y-4">
               <div className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center space-y-3">
-                <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400">
-                  Primary Profile Signature
+                <span className="text-[11px] font-bold text-slate-400">
+                  Primary profile signature
                 </span>
-                <div className="h-28 w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 flex items-center justify-center shadow-inner">
+                <div className="pe-card h-28 w-full max-w-sm dark:bg-slate-900 dark:border-slate-700 p-4 flex items-center justify-center">
                   <img src={savedSignature} alt="Saved Signature" className="max-h-full max-w-full object-contain" />
                 </div>
                 <p className="text-xs text-slate-500 max-w-xs">
@@ -490,7 +490,7 @@ export function SignatureManager({
               <div className="flex gap-2">
                 <Button 
                   onClick={handleConfirmSaved}
-                  className="flex-1 rounded-2xl h-12 font-bold text-sm bg-primary hover:bg-primary/90 text-white shadow-lg gap-2"
+                  className="flex-1 text-sm bg-primary hover:bg-primary/90 text-white gap-2"
                 >
                   <FileCheck className="h-4 w-4" /> Insert Saved Signature
                 </Button>
@@ -605,7 +605,7 @@ export function SignatureManager({
                 size="sm" 
                 onClick={handleClearDraw} 
                 disabled={!hasDrawn}
-                className="rounded-xl font-bold h-11 px-4 text-xs"
+                className="px-4 text-xs"
               >
                 <Trash2 className="h-3.5 w-3.5 mr-1.5 text-red-500" /> Clear
               </Button>
@@ -616,7 +616,7 @@ export function SignatureManager({
                     variant="secondary"
                     size="sm"
                     onClick={handleGenerateDrawPreview}
-                    className="rounded-xl font-bold h-11 px-4 text-xs gap-1.5"
+                    className="px-4 text-xs gap-1.5"
                   >
                     <Eye className="h-3.5 w-3.5 text-primary" /> Preview Signature
                   </Button>
@@ -626,7 +626,7 @@ export function SignatureManager({
                   size="sm" 
                   onClick={handleConfirmDraw} 
                   disabled={!hasDrawn}
-                  className="rounded-2xl font-bold h-11 px-6 text-sm bg-primary hover:bg-primary/90 text-white shadow-lg gap-2"
+                  className="px-6 text-sm bg-primary hover:bg-primary/90 text-white gap-2"
                 >
                   <Check className="h-4 w-4" /> Add Signature to Document
                 </Button>
@@ -647,7 +647,7 @@ export function SignatureManager({
                 <p className="font-bold text-slate-800 dark:text-slate-200 text-sm">
                   Click to upload signature photo or scan
                 </p>
-                <p className="text-xs text-slate-400 mt-1 uppercase font-bold tracking-widest">
+                <p className="text-xs text-slate-400 mt-1 font-bold tracking-widest">
                   PNG, JPG, HEIC or WEBP supported
                 </p>
                 <p className="text-[11px] text-slate-400 mt-2 max-w-xs">
@@ -739,7 +739,7 @@ export function SignatureManager({
                   <div className="flex justify-between text-[10px] text-slate-400 font-medium">
                     <span>Darker Paper / Dim Room</span>
                     <span>Standard</span>
-                    <span>Bright Paper</span>
+                    <span>Bright paper</span>
                   </div>
 
                   <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
@@ -805,7 +805,7 @@ export function SignatureManager({
                     size="sm" 
                     onClick={handleConfirmProcessed} 
                     disabled={isProcessing || !processedSignature}
-                    className="rounded-2xl font-bold h-11 px-6 text-sm bg-primary hover:bg-primary/90 text-white shadow-lg gap-2"
+                    className="px-6 text-sm bg-primary hover:bg-primary/90 text-white gap-2"
                   >
                     <Check className="h-4 w-4" /> Add Signature to Document
                   </Button>
@@ -834,7 +834,7 @@ export function SignatureManager({
                   <div className="absolute inset-x-0 bottom-4 flex justify-center">
                     <Button 
                       onClick={capturePhoto} 
-                      className="h-16 w-16 rounded-full shadow-2xl bg-white text-primary hover:bg-white/90 p-0 flex items-center justify-center"
+                      className="w-16 rounded-full bg-white text-primary hover:bg-white/90 p-0 flex items-center justify-center"
                     >
                       <div className="h-12 w-12 rounded-full border-4 border-primary" />
                     </Button>
@@ -927,7 +927,7 @@ export function SignatureManager({
                     size="sm" 
                     onClick={handleConfirmProcessed} 
                     disabled={isProcessing || !processedSignature}
-                    className="rounded-2xl font-bold h-11 px-6 text-sm bg-primary hover:bg-primary/90 text-white shadow-lg gap-2"
+                    className="px-6 text-sm bg-primary hover:bg-primary/90 text-white gap-2"
                   >
                     <Check className="h-4 w-4" /> Add Signature to Document
                   </Button>

@@ -23,7 +23,7 @@ export function SignInScreen({ onSignIn, isSigningIn, error }: Props) {
           <CareerAdvisorLogo />
           <span className="leading-none">
             <span className="block font-display text-2xl font-semibold tracking-tight">ProEase</span>
-            <span className="mt-1 block text-[10px] font-medium uppercase tracking-[0.2em] text-brass-200/90">Career Advisor</span>
+            <span className="mt-1 block text-[10px] font-medium text-brass-200/90">Career Advisor</span>
           </span>
         </div>
 
@@ -56,7 +56,7 @@ export function SignInScreen({ onSignIn, isSigningIn, error }: Props) {
 
       <section className="flex flex-1 flex-col px-6 py-10 sm:px-12">
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brass-600">Welcome back</p>
+          <p className="text-xs font-semibold text-brass-600">Welcome back</p>
           <h2 className="font-display mt-3 text-3xl text-slate-900 sm:text-4xl">Sign in to your workspace</h2>
           <p className="mt-4 text-base leading-relaxed text-slate-500">Pick up where you left off. Your documents and progress are waiting.</p>
           <button

@@ -1,6 +1,8 @@
 import React from 'react';
 import { UserProfile } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { ProductCard } from '@/components/ui/product-card';
+import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { 
   FileText, 
@@ -184,37 +186,27 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
   };
 
   const stats = [
-    { label: 'Documents', value: 'Open your vault', icon: FileText, tab: 'documents', tone: 'bg-indigo-50 text-indigo-600' },
-    { label: 'Experience', value: `${profile.experience?.length || 0} roles`, icon: Briefcase, tab: 'career', tone: 'bg-brass-50 text-brass-700' },
-    { label: 'Profile completeness', value: `${readinessScore}%`, icon: Sparkles, tab: 'profile', tone: 'bg-violet-50 text-violet-600' },
-    { label: 'Your plan', value: profile.plan === 'freeTrial' ? 'Free trial' : (profile.plan || 'Free'), icon: ShieldCheck, tab: 'career', tone: 'bg-emerald-50 text-emerald-600' },
+    { label: 'Your documents', value: 'Open your vault', icon: FileText, tab: 'documents', cardTone: 'evergreen' as const },
+    { label: 'Experience', value: `${profile.experience?.length || 0} roles`, icon: Briefcase, tab: 'career', cardTone: 'brass' as const },
+    { label: 'Profile completeness', value: `${readinessScore}%`, icon: Sparkles, tab: 'profile', cardTone: 'plum' as const },
+    { label: 'Your plan', value: profile.plan === 'freeTrial' ? 'Free trial' : (profile.plan || 'Free'), icon: ShieldCheck, tab: 'career', cardTone: 'neutral' as const },
   ];
 
   return (
     <div className="space-y-8 pb-12 overflow-x-clip">
-      <section className="brand-surface relative overflow-hidden rounded-2xl p-6 text-white shadow-lift sm:p-9">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full border border-brass-300/15" />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-6 -top-10 h-44 w-44 rounded-full border border-brass-300/10" />
-        <div className="relative flex flex-col justify-between gap-7 md:flex-row md:items-end">
-          <div>
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-brass-200">Your career workspace</p>
-            <h1 className="font-display text-3xl leading-tight text-white sm:text-[2.6rem]">Welcome back, <span className="italic text-brass-200">{(profile.displayName || 'there').split(' ')[0]}</span>.</h1>
-            <p className="mt-3 max-w-lg text-sm leading-relaxed text-evergreen-100/75 sm:text-base">Pick up where you left off, or start the next document for your career move.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={handleShare} variant="outline" className="h-10 gap-2 rounded-lg border-white/20 bg-white/5 px-4 text-xs font-semibold text-white shadow-none hover:bg-white/10 hover:text-white"><Share2 className="h-4 w-4" />Share profile</Button>
-            <Button onClick={() => setActiveTab('documents')} className="h-10 gap-2 rounded-lg bg-brass-300 px-4 text-xs font-semibold text-evergreen-950 hover:bg-brass-200"><FileText className="h-4 w-4" />Create document<ArrowRight className="h-3.5 w-3.5" /></Button>
-          </div>
-        </div>
-        {isOwner && <span className="relative mt-6 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-evergreen-50 ring-1 ring-white/15"><ShieldCheck className="h-3 w-3 text-brass-300" />Administrator workspace</span>}
-      </section>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
-        {stats.map((stat, i) => (
-          <motion.button key={stat.label} type="button" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} onClick={() => setActiveTab(stat.tab)} className="group rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-card transition-all hover:-translate-y-0.5 hover:border-evergreen-200 hover:shadow-lift focus-visible:outline-2 focus-visible:outline-evergreen-500 sm:p-5">
-            <div className="mb-4 flex items-center justify-between"><span className={cn('flex h-9 w-9 items-center justify-center rounded-xl', stat.tone)}><stat.icon className="h-4 w-4" /></span><ArrowRight className="h-3.5 w-3.5 text-slate-300 transition-transform group-hover:translate-x-1" /></div>
-            <p className="text-xs font-medium text-slate-500">{stat.label}</p>
-            <p className="mt-1.5 text-lg font-semibold capitalize tracking-tight text-slate-900 sm:text-xl">{stat.value}</p>
-          </motion.button>
+      <PageHeader
+        title={`Welcome back, ${(profile.displayName || 'there').split(' ')[0]}`}
+        description={isOwner ? 'Pick up where you left off. You are signed in as an administrator.' : 'Pick up where you left off, or start the next document for your career move.'}
+        actions={(
+          <>
+            <Button onClick={handleShare} variant="outline" className="h-10 gap-2 px-4"><Share2 className="h-4 w-4" />Share profile</Button>
+            <Button onClick={() => setActiveTab('documents')} className="h-10 gap-2 px-4"><FileText className="h-4 w-4" />Create document</Button>
+          </>
+        )}
+      />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {stats.map((stat) => (
+          <ProductCard key={stat.label} title={stat.value} description={stat.label} icon={stat.icon} tone={stat.cardTone} onClick={() => setActiveTab(stat.tab)} />
         ))}
       </div>
 
@@ -234,24 +226,24 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
               <div className="flex-1 space-y-8 text-center lg:text-left">
                 <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-600 shadow-sm">
                   <Zap className="h-4 w-4 fill-indigo-600" />
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">Premium Trial Active</span>
+                  <span className="text-[10px] font-semibold">Free trial</span>
                 </div>
                 
                 <div className="space-y-4">
                   <h2 className="font-display text-4xl md:text-6xl font-semibold tracking-tight text-slate-900 leading-[1.1]">
-                    Master Your <span className="text-primary italic">Professional Destiny</span>
+                    Your <span className="text-primary italic">free trial</span> is active
                   </h2>
                   <p className="text-xl text-slate-500 font-medium max-w-2xl leading-relaxed">
-                    You're witnessing ProEase at its full potential. Every elite AI tool is at your command to accelerate your career growth.
+                    Every tool in ProEase is open to you during the trial. Keep your profile complete to get the best results.
                   </p>
                 </div>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4">
                   {[
-                    { icon: Sparkles, text: "AI Resume Sculptor", sub: "Engineered for AI ATS systems", color: "text-amber-500", bg: "bg-amber-50" },
-                    { icon: Target, text: "Strategic Goal Engine", sub: "Data-driven path to success", color: "text-blue-500", bg: "bg-blue-50" },
-                    { icon: Briefcase, text: "Interview Elite Simulator", sub: "Real-time behavioral analysis", color: "text-purple-500", bg: "bg-purple-50" },
-                    { icon: Rocket, text: "Unlimited AI Summaries", sub: "Dynamic narrative adaptation", color: "text-green-500", bg: "bg-green-50" },
+                    { icon: Sparkles, text: "Resume builder", sub: "Formatted to pass applicant tracking systems", color: "text-amber-500", bg: "bg-amber-50" },
+                    { icon: Target, text: "Career goals", sub: "Plan your next move", color: "text-blue-500", bg: "bg-blue-50" },
+                    { icon: Briefcase, text: "Interview practice", sub: "Practice with spoken questions and feedback", color: "text-purple-500", bg: "bg-purple-50" },
+                    { icon: Rocket, text: "Professional summaries", sub: "Written from your own details", color: "text-green-500", bg: "bg-green-50" },
                   ].map((item, idx) => (
                     <motion.div 
                       key={idx}
@@ -265,7 +257,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                       </div>
                       <div>
                         <p className="font-semibold text-slate-900 text-sm">{item.text}</p>
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wide mt-0.5">{item.sub}</p>
+                        <p className="text-[10px] text-slate-400 font-bold mt-0.5">{item.sub}</p>
                       </div>
                     </motion.div>
                   ))}
@@ -279,7 +271,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                     <span className="text-5xl tracking-tight relative z-10">
                       {profile.subscriptionExpiry ? Math.max(0, Math.ceil((new Date(profile.subscriptionExpiry?.toDate ? profile.subscriptionExpiry.toDate() : profile.subscriptionExpiry).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : '∞'}
                     </span>
-                    <span className="text-[10px] uppercase tracking-wide text-slate-400 font-semibold relative z-10">Days Left</span>
+                    <span className="text-[10px] text-slate-400 font-semibold relative z-10">Days left</span>
                   </div>
                   <div className="absolute -bottom-4 -right-4 bg-primary text-white p-4 rounded-xl shadow-sm shadow-primary/40 animate-bounce">
                     <Rocket className="h-6 w-6" />
@@ -289,13 +281,13 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                 <div className="w-full space-y-4">
                   <Button 
                     onClick={() => setActiveTab('profile')}
-                    className="w-full h-16 rounded-xl font-semibold uppercase tracking-wide text-xs shadow-sm shadow-primary/30 flex gap-3 group px-4"
+                    className="w-full h-16 rounded-xl font-semibold text-xs shadow-sm shadow-primary/30 flex gap-3 group px-4"
                   >
-                    <span>Supercharge Profile</span>
+                    <span>Complete your profile</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </Button>
-                  <p className="text-[10px] text-center text-slate-400 font-bold uppercase tracking-wide px-4">
-                    Complete your profile to unlock full AI potential
+                  <p className="text-[10px] text-center text-slate-400 font-bold px-4">
+                    A complete profile gives you better documents
                   </p>
                 </div>
               </div>
@@ -313,7 +305,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
             className="group relative"
           >
             <div className="absolute -inset-1 bg-gradient-to-tr from-evergreen-500/20 to-brass-300/25 rounded-2xl blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
-            <Card className="overflow-hidden h-full relative z-10 rounded-2xl shadow-none bg-white">
+            <Card className="pe-card overflow-hidden h-full relative z-10">
               <CardHeader className="border-b border-slate-100 p-5 sm:p-6">
                 <div className="flex items-center justify-between">
                   <div>
@@ -335,7 +327,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                   <PlanGuard profile={profile} feature="aiAssistant">
                     <Button 
                       variant="default" 
-                      className="rounded-xl h-10 px-4 font-semibold text-xs"
+                      className="h-10 px-4 text-xs"
                       onClick={handleRefineSummary}
                       disabled={isRefining}
                     >
@@ -345,7 +337,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                   </PlanGuard>
                   <Button 
                     variant="outline" 
-                    className="rounded-xl h-10 px-4 font-medium text-xs border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                    className="h-10 px-4 font-medium text-xs border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
                     onClick={async () => {
                       try {
                         await navigator.clipboard.writeText(profile.professionalSummary || "");
@@ -368,7 +360,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
            whileInView={{ opacity: 1, x: 0 }}
            viewport={{ once: true }}
         >
-          <Card className="h-full flex flex-col rounded-2xl shadow-none bg-white overflow-hidden">
+          <Card className="pe-card h-full flex flex-col overflow-hidden">
             <CardHeader className="border-b border-slate-100 p-5 sm:p-6">
               <CardTitle className="text-lg font-semibold text-slate-900">Recent activity</CardTitle>
             </CardHeader>
@@ -390,7 +382,7 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                     return (
                       <div key={activity.id || i} className="p-5 sm:p-6 hover:bg-slate-50/80 transition-colors group relative">
                         <div className="flex gap-4">
-                          <div className="mt-0.5 h-fit bg-white p-2.5 rounded-xl shadow-sm border border-slate-100">
+                          <div className="pe-card mt-0.5 h-fit p-2.5">
                             {activity.type === 'experience' && <Briefcase className="h-5 w-5 text-indigo-500" />}
                             {activity.type === 'education' && <GraduationCap className="h-5 w-5 text-blue-500" />}
                             {activity.type === 'reference' && <Users className="h-5 w-5 text-green-500" />}
@@ -404,9 +396,9 @@ export function Overview({ profile, setActiveTab }: OverviewProps) {
                             )}
                           </div>
                           <div className="min-w-0 space-y-1.5 pr-10">
-                            <p className="text-[10px] font-semibold tracking-[0.16em] text-slate-400 uppercase">{formattedDate}</p>
+                            <p className="text-[10px] font-semibold text-slate-400">{formattedDate}</p>
                             <p className="font-semibold text-slate-800 tracking-tight leading-tight">{activity.detail}</p>
-                            <p className="text-xs text-slate-400 font-bold uppercase tracking-wide">
+                            <p className="text-xs text-slate-400 font-bold">
                               {activity.action} {activity.type.replace('_', ' ')}
                             </p>
                           </div>

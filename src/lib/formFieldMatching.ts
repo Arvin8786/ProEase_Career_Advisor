@@ -130,7 +130,7 @@ export function normaliseLabel(raw: string): string {
 }
 
 // Labels about somebody else (an emergency contact, a referee, a parent...).
-const OTHER_PERSON = /\b(emergency|next of kin|kin|referee|reference|spouse|husband|wife|father|mother|parent|guardian|witness|supervisor|manager|hr|recruiter|interviewer|approved by|approver|issued by|authori[sz]ed|employer s|company s)\b/;
+export const OTHER_PERSON = /\b(emergency|next of kin|kin|referee|reference|spouse|husband|wife|father|mother|parent|guardian|witness|supervisor|manager|hr|recruiter|interviewer|approved by|approver|issued by|authori[sz]ed|employer s|company s)\b/;
 
 const RULES: Array<{ key: ProfileFieldKey | null; test: RegExp }> = [
   // Details about a company rather than the person, so not ours to fill.

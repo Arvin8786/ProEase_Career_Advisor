@@ -2,6 +2,8 @@ import { fetchApi } from '@/lib/api';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { UserProfile } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { ProductCard } from '@/components/ui/product-card';
+import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -38,7 +40,7 @@ interface InterviewPrepProps {
 
 const AIAvatar = ({ isTalking, isThinking }: { isTalking: boolean; isThinking: boolean }) => {
   return (
-    <div className="relative w-80 h-80 flex flex-col items-center justify-center">
+    <div className="relative flex w-56 flex-col items-center justify-center">
       {/* Background Aura */}
       <AnimatePresence>
         {(isTalking || isThinking) && (
@@ -62,18 +64,13 @@ const AIAvatar = ({ isTalking, isThinking }: { isTalking: boolean; isThinking: b
       <motion.div 
         animate={{ y: [0, -4, 0] }}
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-        className="relative z-10 w-64 h-64 rounded-full border-8 border-white/20 shadow-sm overflow-hidden group"
+        className="relative z-10 h-32 w-32 rounded-full border-4 border-white/20 shadow-sm overflow-hidden group"
       >
-        <img 
-          src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=800" 
-          alt="AI Interviewer" 
-          className={cn(
-            "w-full h-full object-cover transition-all duration-700",
-            isTalking ? "scale-105 saturate-[1.2]" : "saturate-[0.8]"
-          )}
-          referrerPolicy="no-referrer"
-        />
-        
+        <div className={cn(
+          "flex h-full w-full items-center justify-center bg-gradient-to-br from-evergreen-500 to-evergreen-800 text-5xl font-semibold text-white transition-transform duration-700",
+          isTalking && "scale-105"
+        )} aria-hidden="true">M</div>
+
         {/* Thinking Overlay */}
         <AnimatePresence>
           {isThinking && (
@@ -106,9 +103,9 @@ const AIAvatar = ({ isTalking, isThinking }: { isTalking: boolean; isThinking: b
       <motion.div 
         initial={{ y: 10, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        className="mt-6 bg-slate-900/90 backdrop-blur-xl px-8 py-3 rounded-2xl border border-white/20 text-[10px] font-semibold tracking-[0.3em] text-white uppercase shadow-sm"
+        className="mt-3 rounded-full bg-white/10 px-4 py-1.5 text-xs font-medium text-white"
       >
-        ProEase Senior Recruiter AI
+        Your interviewer
       </motion.div>
     </div>
   );
@@ -539,96 +536,47 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
   return (
     <PlanGuard feature="interviewPrep" profile={profile}>
       <div className="space-y-8 pb-24">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight bg-gradient-to-br from-slate-900 via-slate-700 to-indigo-900 bg-clip-text text-transparent">
-              Interview Prep
-            </h1>
-            <p className="text-slate-500 text-lg font-medium">Elevate your performance with AI-driven behavioral analysis.</p>
-          </div>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <PageHeader title="Interview practice" description="Rehearse with a spoken mock interview, or prepare answers to common questions." className="flex-1" />
           {mode !== 'selection' && (
-            <Button variant="outline" onClick={stopInterview} className="rounded-xl border-slate-200 bg-white shadow-sm font-bold">
-              Exit Simulation
+            <Button variant="outline" onClick={stopInterview} className="border-slate-200 bg-white">
+              End practice
             </Button>
           )}
         </div>
 
         <AnimatePresence mode="wait">
           {mode === 'selection' && (
-            <motion.div 
-              key="selection"
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="space-y-8"
-            >
-            {permissionError && (
-              <motion.div 
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="p-6 bg-red-50/50 border border-red-200 rounded-3xl flex items-start gap-4 shadow-xl"
-              >
-                <div className="bg-red-500 p-2 rounded-xl">
-                  <Video className="h-5 w-5 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-red-900 font-bold">Hardware Access Required</h3>
-                  <p className="text-red-700/80 text-sm font-medium mt-1">{permissionError}</p>
-                </div>
-              </motion.div>
-            )}
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <Card className="glass-card group border-none overflow-hidden flex flex-col">
-                <div className="h-2 bg-primary w-full" />
-                <CardHeader className="text-center pb-6 pt-12">
-                  <div className="mx-auto bg-primary/10 p-6 rounded-3xl w-fit mb-6 group-hover:bg-primary group-hover:text-white transition-all duration-500 group-hover:rotate-6 border border-primary/20">
-                    <Video className="h-10 w-10 text-primary group-hover:text-white" />
+          <motion.div
+            key="selection"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+          >
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <ProductCard
+                title="Mock interview"
+                description="Answer spoken questions from a virtual interviewer. You get a score and feedback at the end."
+                icon={Video}
+                meta="About 10 minutes. Needs your camera and microphone."
+                actions={(
+                  <div className="w-full space-y-3">
+                    <div className="space-y-1.5">
+                      <label htmlFor="target-role" className="text-sm font-medium text-slate-700">Role you are interviewing for</label>
+                      <Input id="target-role" placeholder="For example: Senior product designer" value={targetRole} onChange={(e) => setTargetRole(e.target.value)} />
+                    </div>
+                    <Button onClick={startInterview} className="h-10 w-full">Start practice interview</Button>
                   </div>
-                  <CardTitle className="text-3xl font-semibold tracking-tight text-slate-900">Live Mock Interview</CardTitle>
-                  <CardDescription className="text-base max-w-xs mx-auto mt-4 leading-relaxed font-medium text-slate-500">
-                    Enter an immersive simulation with a reactive AI avatar that analyzes your performance in real-time.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col items-center pb-12 space-y-6 flex-1">
-                  <div className="w-full max-w-sm space-y-3">
-                    <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 pl-4 mb-2 block">
-                      Target Role (e.g. Senior Product Designer)
-                    </label>
-                    <Input 
-                      placeholder="Enter the role you're interviewing for..." 
-                      value={targetRole}
-                      onChange={(e) => setTargetRole(e.target.value)}
-                      className="h-14 rounded-2xl bg-white border-2 border-slate-100 font-bold focus:border-primary px-6"
-                    />
-                  </div>
-                  <Button 
-                    size="lg" 
-                    onClick={startInterview}
-                    className="rounded-2xl px-12 h-14 font-semibold text-lg shadow-sm shadow-primary/20 w-full max-w-xs"
-                  >
-                    Start AI Simulation
-                  </Button>
-                </CardContent>
-              </Card>
-
-              <Card className="glass-card group cursor-pointer border-none overflow-hidden" onClick={() => setMode('qa')}>
-                <div className="h-2 bg-indigo-500 w-full" />
-                <CardHeader className="text-center pb-6 pt-12">
-                  <div className="mx-auto bg-indigo-50 p-6 rounded-3xl w-fit mb-6 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-500 group-hover:-rotate-6 border border-indigo-200">
-                    <BrainCircuit className="h-10 w-10 text-indigo-600 group-hover:text-white" />
-                  </div>
-                  <CardTitle className="text-3xl font-semibold tracking-tight text-slate-900">STAR Question Bank</CardTitle>
-                  <CardDescription className="text-base max-w-xs mx-auto mt-4 leading-relaxed font-medium text-slate-500">
-                    Master common behavioral questions with AI-generated answers grounded in your profile.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="flex justify-center pb-12">
-                  <Button size="lg" variant="outline" className="rounded-2xl px-12 h-14 font-semibold text-lg border-2 border-indigo-100 text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700">
-                    Browse Q&A Bank
-                  </Button>
-                </CardContent>
-              </Card>
+                )}
+              />
+              <ProductCard
+                title="STAR question bank"
+                description="Practise common behavioural questions, with answers written from your own profile."
+                icon={BrainCircuit}
+                tone="brass"
+                meta="Situation, task, action, result."
+                actions={<Button variant="outline" onClick={() => setMode('qa')} className="h-10 w-full">Browse question bank</Button>}
+              />
             </div>
           </motion.div>
         )}
@@ -645,43 +593,37 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
               <div className="relative aspect-video bg-slate-950 rounded-2xl overflow-hidden shadow-sm border-4 border-white/10 group">
                 {/* Real Interview Environment Backdrop */}
                 <div className="absolute inset-0 z-0 transition-all duration-1000">
-                  <img 
-                    src="https://picsum.photos/seed/corporate-office/1920/1080?blur=4" 
-                    alt="Interview Room" 
-                    className="w-full h-full object-cover opacity-30 saturate-50"
-                    referrerPolicy="no-referrer"
-                  />
                   <div className="absolute inset-0 bg-gradient-to-b from-indigo-950/40 via-transparent to-slate-950/80" />
                 </div>
 
                 <video ref={videoRef} autoPlay muted playsInline className="relative z-10 w-full h-full object-cover opacity-40 grayscale-[0.8] mix-blend-screen group-hover:opacity-50 transition-opacity duration-700" />
                 
                 {/* AI Avatar Overlay */}
-                <div className="absolute inset-x-0 top-0 z-20 flex flex-col items-center justify-center pt-8 pointer-events-none">
+                <div className="absolute inset-x-0 top-12 z-20 flex flex-col items-center justify-center pointer-events-none">
                   <AIAvatar isTalking={isTalking} isThinking={isThinking} />
                   
                   {nudgedCount.current > 0 && !isThinking && !isTalking && (
                     <motion.div 
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="mt-4 bg-amber-500/90 backdrop-blur-md px-4 py-1.5 rounded-full border border-amber-400 text-[10px] font-semibold uppercase tracking-wide text-white shadow-xl"
+                      className="mt-4 bg-amber-500/90 backdrop-blur-md px-4 py-1.5 rounded-full border border-amber-400 text-[10px] font-semibold text-white shadow-xl"
                     >
                       Interviewer is waiting for your input...
                     </motion.div>
                   )}
                 </div>
 
-                <div className="absolute top-8 left-8 flex gap-3">
-                  <Badge className="bg-red-500 px-3 py-1 font-semibold tracking-wide animate-pulse border-none">SIMULATION ACTIVE</Badge>
+                <div className="absolute left-4 top-4 z-30 flex flex-wrap gap-2">
+                  <Badge className="bg-red-500 px-3 py-1 font-semibold tracking-wide animate-pulse border-none">Practice in progress</Badge>
                   <Badge variant="secondary" className="bg-white/10 text-white backdrop-blur-xl border border-white/20 font-mono">
-                    FEED: CANDIDATE_01
+                    Your camera
                   </Badge>
                 </div>
                 
-                <div className="absolute bottom-0 inset-x-0 p-10 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
+                <div className="absolute bottom-0 inset-x-0 p-4 sm:p-6 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
                   <div className="flex items-end justify-between">
                     <div className="flex flex-col gap-2">
-                       <span className="text-[10px] font-semibold text-primary uppercase tracking-[0.3em]">Question {Math.min(answersGiven + 1, MAX_QUESTIONS)} of {MAX_QUESTIONS}</span>
+                       <span className="text-[10px] font-semibold text-primary">Question {Math.min(answersGiven + 1, MAX_QUESTIONS)} of {MAX_QUESTIONS}</span>
                        <div className="flex items-center gap-3 bg-white/10 backdrop-blur-xl p-4 rounded-2xl border border-white/20 max-w-xl">
                          <Volume2 className={cn("h-5 w-5 text-primary shrink-0", isTalking && "animate-bounce")} />
                          <p className="text-white text-sm font-medium leading-snug">
@@ -697,7 +639,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
               {interviewFinished && (
                 <div className="flex items-center justify-between gap-4 rounded-2xl bg-primary/10 p-4">
                   <p className="text-sm font-semibold text-slate-900">The interview is complete. See your score and feedback.</p>
-                  <Button onClick={stopInterview} className="rounded-xl font-bold">View results</Button>
+                  <Button onClick={stopInterview} className="">View results</Button>
                 </div>
               )}
 
@@ -739,7 +681,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
               <Card className="glass-card border-none overflow-hidden bg-slate-900 text-white">
                  <CardHeader className="pb-4">
                    <div className="flex items-center justify-between">
-                     <CardTitle className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Live Sentiment</CardTitle>
+                     <CardTitle className="text-xs font-semibold text-primary">Feedback on your answers</CardTitle>
                      <div className="flex gap-1">
                         {[1,2,3,4].map(i => <div key={i} className={cn("w-1 h-3 rounded-full bg-primary", i > 2 && "opacity-30")} />)}
                      </div>
@@ -749,7 +691,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                     {aiFeedback.length === 0 ? (
                       <div className="py-12 text-center opacity-40">
                         <Target className="h-8 w-8 mx-auto mb-4" />
-                        <p className="text-xs font-semibold uppercase tracking-wide">Awaiting Answer</p>
+                        <p className="text-xs font-semibold">Waiting for your answer</p>
                       </div>
                     ) : (
                       aiFeedback.map((f, i) => (
@@ -772,7 +714,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
 
               <Card className="glass-card border-none">
                 <CardHeader className="border-b border-black/5">
-                  <CardTitle className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Profile Context</CardTitle>
+                  <CardTitle className="text-xs font-semibold text-slate-400">Profile context</CardTitle>
                 </CardHeader>
                 <CardContent className="p-6">
                   {!hasCompleteProfile ? (
@@ -783,21 +725,21 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                           Profile missing detailed experience. Interviewer will use general curiosity prompts.
                         </p>
                       </div>
-                      <Button variant="outline" className="w-full rounded-xl border-dashed">Complete Profile</Button>
+                      <Button variant="outline" className="w-full border-dashed">Complete profile</Button>
                     </div>
                   ) : (
                     <div className="space-y-4">
                       <div className="flex items-center gap-3">
                         <div className="bg-slate-100 p-2 rounded-lg"><Briefcase className="h-4 w-4 text-slate-600" /></div>
                         <div>
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Target Role</p>
+                          <p className="text-[10px] font-semibold text-slate-400">Target role</p>
                           <p className="text-xs font-bold text-slate-900">{targetRole || profile?.professionalSummary?.substring(0, 30)}...</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
                         <div className="bg-slate-100 p-2 rounded-lg"><BrainCircuit className="h-4 w-4 text-slate-600" /></div>
                         <div>
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Top Skills</p>
+                          <p className="text-[10px] font-semibold text-slate-400">Top skills</p>
                           <div className="flex gap-1 mt-1">
                              {profile?.skills?.slice(0, 2).map(s => <Badge key={s} variant="secondary" className="text-[8px]">{s}</Badge>)}
                           </div>
@@ -826,7 +768,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                      <Target className="h-8 w-8 text-primary" />
                   </div>
                   <div>
-                    <CardTitle className="text-4xl font-semibold tracking-tight">Simulation Retrospective</CardTitle>
+                    <CardTitle className="text-lg font-semibold tracking-tight">Interview review</CardTitle>
                     <CardDescription className="text-lg">AI analysis of your mock interview performance.</CardDescription>
                   </div>
                 </div>
@@ -834,8 +776,8 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
               <CardContent className="p-12 pt-6 space-y-10">
                 {/* Score Section */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-center bg-slate-50 p-8 rounded-2xl border border-white shadow-inner">
-                  <div className="flex flex-col items-center justify-center text-center p-6 bg-white rounded-3xl shadow-sm border border-slate-100">
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 tracking-wide">Interview Score</span>
+                  <div className="pe-card flex flex-col items-center justify-center text-center p-6">
+                    <span className="text-[10px] font-semibold text-slate-400 tracking-wide">Interview score</span>
                     {isAnalyzing ? (
                       <Loader2 className="h-10 w-10 animate-spin text-primary mt-4" />
                     ) : (
@@ -843,10 +785,10 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                         <span className="text-5xl font-semibold text-indigo-600 tracking-tight">{interviewScore !== null ? `${interviewScore}%` : '–'}</span>
                       </div>
                     )}
-                    <span className="text-[10px] text-slate-500 font-bold mt-2">Overall Rank</span>
+                    <span className="text-[10px] text-slate-500 font-bold mt-2">Overall rank</span>
                   </div>
                   <div className="md:col-span-2 space-y-3">
-                    <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Pace & Sentiment Metrics</h4>
+                    <h4 className="text-xs font-semibold text-slate-400">Pace and tone</h4>
                     {isAnalyzing ? (
                       <div className="space-y-2">
                         <div className="h-3 bg-slate-200 rounded-full w-full animate-pulse" />
@@ -862,7 +804,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
 
                 <div className="space-y-6">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">AI Generated Professional Summary</h3>
+                    <h3 className="text-xs font-semibold text-slate-400">AI Generated Professional Summary</h3>
                     {isAnalyzing && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
                   </div>
                   <div className="relative group">
@@ -895,13 +837,13 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Button 
                     variant="outline" 
-                    className="h-14 rounded-2xl font-bold border-2 border-slate-100 hover:bg-slate-50 transition-all"
+                    className="border-2 border-slate-100 hover:bg-slate-50 transition-all"
                     onClick={() => setMode('selection')}
                   >
                     Return to Lobby
                   </Button>
                   <Button 
-                    className="h-14 rounded-2xl font-semibold shadow-xl shadow-primary/20 brightness-110 active:scale-95 transition-all"
+                    className="brightness-110 transition-all"
                     disabled={isAnalyzing || isSavingSummary || !generatedSummary}
                     onClick={saveSummaryToProfile}
                   >
@@ -913,14 +855,14 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
             </Card>
 
             <div className="space-y-6">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 pl-4">Interview Log</h3>
+              <h3 className="text-xs font-semibold text-slate-400 pl-4">Interview log</h3>
                <div className="space-y-4">
                   {interviewHistory.slice(-6).map((item, idx) => (
                     <div key={idx} className={cn(
                       "p-6 rounded-2xl border shadow-sm max-w-[80%]",
                       item.role === 'interviewer' ? "bg-slate-900 text-white ml-auto" : "bg-white border-slate-100 mr-auto"
                     )}>
-                      <p className="text-[10px] font-semibold uppercase tracking-wide opacity-50 mb-2 truncate">{item.role}</p>
+                      <p className="text-[10px] font-semibold opacity-50 mb-2 truncate">{item.role}</p>
                       <p className="text-sm font-bold leading-relaxed">{item.text}</p>
                     </div>
                   ))}
@@ -939,8 +881,8 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
             {/* Manual Question Input */}
             <Card className="glass-card border-none shadow-xl rounded-2xl overflow-hidden">
               <div className="h-2 bg-primary w-full" />
-              <CardHeader className="p-8">
-                <CardTitle className="text-2xl font-semibold tracking-tight">Manual Question Lab</CardTitle>
+              <CardHeader className="p-5 sm:p-6">
+                <CardTitle className="text-lg font-semibold tracking-tight">Manual question lab</CardTitle>
                 <CardDescription>Input any interview question and I'll tailor a STAR answer based on your profile.</CardDescription>
               </CardHeader>
               <CardContent className="p-8 pt-0 flex gap-4">
@@ -951,7 +893,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                   className="h-16 rounded-2xl bg-slate-50 border-slate-100 font-medium text-lg px-6"
                 />
                 <Button 
-                  className="h-16 px-10 rounded-2xl font-semibold shadow-xl shrink-0"
+                  className="shrink-0"
                   disabled={!customQuestion.trim() || isQAThinking}
                   onClick={() => generateSTARAnswer(customQuestion, -1)}
                 >
@@ -975,7 +917,7 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                     <CardTitle className="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-primary transition-colors">{q}</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <Button variant="ghost" size="sm" className="w-full justify-between font-bold text-slate-500 group-hover:text-primary p-0 h-auto">
+                    <Button variant="ghost" size="sm" className="w-full justify-between text-slate-500 group-hover:text-primary p-0 h-auto">
                       {selectedQA === i ? "Refining Answer..." : "Generate AI STAR Answer"}
                       <ArrowRight className="h-4 w-4 ml-2" />
                     </Button>
@@ -994,12 +936,12 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                 >
                   <Card className="glass-card border-none shadow-sm overflow-hidden rounded-2xl">
                     <div className="h-2 bg-primary w-full" />
-                    <CardHeader className="p-10 pb-4">
+                    <CardHeader className="p-5 sm:p-6 pb-4">
                       <div className="flex items-center gap-4 mb-4">
                         <div className="bg-primary/10 p-3 rounded-2xl">
                           <BrainCircuit className="h-6 w-6 text-primary" />
                         </div>
-                        <CardTitle className="text-3xl font-semibold tracking-tight">Your Tailored Answer</CardTitle>
+                        <CardTitle className="text-lg font-semibold tracking-tight">Your tailored answer</CardTitle>
                       </div>
                       <p className="text-slate-500 font-medium">Question: {selectedQA === -1 ? customQuestion : starQuestions[selectedQA!]}</p>
                     </CardHeader>
@@ -1010,13 +952,13 @@ export function InterviewPrep({ profile }: InterviewPrepProps) {
                         </div>
                       </div>
                       <div className="mt-8 flex justify-end gap-3">
-                        <Button variant="outline" className="rounded-xl font-bold px-8 h-12" onClick={() => {
+                        <Button variant="outline" className="" onClick={() => {
                           setSelectedQA(null);
                           setQaAnswer("");
                         }}>
                           Close Answer
                         </Button>
-                        <Button className="rounded-xl font-bold px-8 h-12" onClick={() => {
+                        <Button className="" onClick={() => {
                           navigator.clipboard.writeText(qaAnswer);
                         }}>
                           Copy to Clipboard

@@ -12,7 +12,7 @@ import {
 } from './lib/profileEvents';
 import { UserProfile, AdminConfig } from './types';
 import { APP_FEATURES } from './lib/constants';
-import { Navbar } from './components/layout/Navbar';
+import { AppShell } from './components/layout/AppShell';
 import { Overview } from './components/dashboard/Overview';
 import { DocumentEditor } from './components/workspace/DocumentEditor';
 import { CareerVault } from './components/profile/CareerVault';
@@ -26,7 +26,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './com
 import { LogIn, Loader2, PenTool, AlertCircle, ShieldCheck, Share2, CheckCircle2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from './lib/utils';
-import { AppFooter, CareerAdvisorLogo, ProEaseLabsMark } from './components/brand/ProEaseLabsMark';
+import { CareerAdvisorLogo, ProEaseLabsMark } from './components/brand/ProEaseLabsMark';
 import { GateScreen } from './components/common/GateScreen';
 
 export default function App() {
@@ -478,35 +478,16 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col transition-colors duration-300">
-      <Navbar 
-        user={user} 
-        profile={profile}
-        activeTab={activeTab} 
-        setActiveTab={setActiveTab} 
-        onLogout={logout} 
-      />
-      
-      <main className={cn("flex-1 w-full max-w-7xl mx-auto p-4 md:p-8", activeTab === 'documents' && "max-w-none px-4 md:px-6")}>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, x: 10 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -10 }}
-            transition={{ duration: 0.2 }}
-            className="h-full"
-          >
-            {renderContent()}
-          </motion.div>
-        </AnimatePresence>
-      </main>
-
-      <AppFooter />
-
-      <AIAssistant profile={profile} activeTab={activeTab} setActiveTab={setActiveTab} />
-      
-      <ScheduleMonitor profile={profile} />
-    </div>
+    <AppShell user={user} profile={profile} activeTab={activeTab} setActiveTab={setActiveTab} onLogout={logout}
+      extras={<>
+        <AIAssistant profile={profile} activeTab={activeTab} setActiveTab={setActiveTab} />
+        <ScheduleMonitor profile={profile} />
+      </>}>
+      <AnimatePresence mode="wait">
+        <motion.div key={activeTab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+          {renderContent()}
+        </motion.div>
+      </AnimatePresence>
+    </AppShell>
   );
 }
