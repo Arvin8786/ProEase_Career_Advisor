@@ -182,7 +182,29 @@ function hasMergeStartingBelow(ws: any, r: number, c: number): number {
  * several labels are filled underneath. Nothing is invented: only profile
  * values are used, and filled cells are never overwritten.
  */
-export function planSheetFills(wb: any, values: ProfileFieldValues): SheetFill[] {
+export interface RefereeDetails { name?: string; position?: string; company?: string; email?: string; phone?: string }
+
+const REFEREE_HEADING = /^(referees?|references?|character referees?)$/;
+
+/** A short ALL-CAPS cell that names a section ("REFEREES", "DECLARATION"), not a label or an answer. */
+function isHeadingCell(t: string): boolean {
+  const letters = t.replace(/[^A-Za-z]/g, '');
+  return letters.length >= 5 && letters === letters.toUpperCase() && t.length <= 40 && !/[:_]/.test(t)
+    && !/^(yes|no|n\/a)\b/i.test(t) && !matchProfileField(t);
+}
+
+function refereeSlot(label: string): { slot: keyof RefereeDetails; key: ProfileFieldKey } | null {
+  const l = normaliseLabel(label);
+  if (/\b(relation|relationship)\b/.test(l)) return null;
+  if (/\b(e mail|email)\b/.test(l)) return { slot: 'email', key: 'email' };
+  if (/\b(contact|phone|tel|telephone|mobile|hp)\b/.test(l)) return { slot: 'phone', key: 'phone' };
+  if (/\b(occupation|position|designation|job)\b/.test(l)) return { slot: 'position', key: 'jobTitle' };
+  if (/\b(company|employer|organi[sz]ation)\b/.test(l)) return { slot: 'company', key: 'company' };
+  if (/\bname\b/.test(l)) return { slot: 'name', key: 'fullName' };
+  return null;
+}
+
+export function planSheetFills(wb: any, values: ProfileFieldValues, referees: RefereeDetails[] = []): SheetFill[] {
   const fills: SheetFill[] = [];
   wb.eachSheet((ws: any) => {
     const rowsN = Math.min(Math.max(ws.rowCount || 0, ws.actualRowCount || 0), MAX_RENDER_ROWS);
@@ -190,17 +212,47 @@ export function planSheetFills(wb: any, values: ProfileFieldValues): SheetFill[]
     const taken = new Set<string>();
     const usedKeys = new Set<ProfileFieldKey>();
     let otherPersonSection = false;
+    // A heading cell such as REFEREES covers its own column and everything to its right, so it can sit beside other questions.
+    let region: { kind: 'other' | 'referee'; col: number; names: number } | null = null;
     for (let r = 1; r <= rowsN; r++) {
       const texts: Array<{ c: number; t: string }> = [];
       for (let c = 1; c <= colsN; c++) { const t = textOf(ws, r, c); if (t) texts.push({ c, t }); }
       // A lone heading such as "Emergency contact" starts a section about another person.
       if (texts.length === 1 && !/[:_]/.test(texts[0].t) && texts[0].t.length < 50) {
-        otherPersonSection = OTHER_PERSON.test(normaliseLabel(texts[0].t));
+        const loneNorm = normaliseLabel(texts[0].t);
+        if (REFEREE_HEADING.test(loneNorm)) { region = { kind: 'referee', col: texts[0].c, names: 0 }; otherPersonSection = false; continue; }
+        otherPersonSection = OTHER_PERSON.test(loneNorm);
+        region = null;
         if (otherPersonSection || !matchProfileField(texts[0].t)) continue;
       }
       const matches = texts.map(x => ({ ...x, key: matchProfileField(x.t.replace(/:\s*$/, '')) })).filter(x => x.key);
       const isHeaderRow = matches.length >= 3 && matches.every(m => !/:\s*\S/.test(m.t));
       for (const { c, t } of texts) {
+        const norm = normaliseLabel(t);
+        if (isHeadingCell(t) || (!/[:_]/.test(t) && t.length < 25 && (REFEREE_HEADING.test(norm) || OTHER_PERSON.test(norm)) && t.split(/\s+/).length <= 3)) {
+          if (REFEREE_HEADING.test(norm)) { region = { kind: 'referee', col: c, names: 0 }; continue; }
+          if (OTHER_PERSON.test(norm)) { region = { kind: 'other', col: c, names: 0 }; continue; }
+          if (region && c <= region.col) region = null;
+          continue;
+        }
+        const inRegion = !!region && c >= region.col;
+        if (inRegion && region!.kind === 'referee') {
+          const labelText = t.replace(/:\s*$/, '').trim();
+          const slotInfo = labelText.split(/\s+/).length <= 4 ? refereeSlot(labelText) : null;
+          if (slotInfo) {
+            if (slotInfo.slot === 'name') region!.names++;
+            const ref = referees[region!.names - 1];
+            const value = ref?.[slotInfo.slot];
+            const target = ws.getRow(r).getCell(rightEdge(ws, r, c) + 1);
+            const existing = cellText(target).trim();
+            if (value && (!existing || isBlankMark(existing)) && (target.master || target).address === target.address && !taken.has(`${ws.name}!${target.address}`)) {
+              fills.push({ sheet: ws.name, address: target.address, value, label: labelText, key: slotInfo.key });
+              taken.add(`${ws.name}!${target.address}`);
+            }
+          }
+          continue;
+        }
+        if (inRegion && region!.kind === 'other') continue;
         // Label and blank in one cell: "Address: ________"
         const inline = t.match(/^(.{2,60}?)\s*:\s*(?:[_.…-]{2,})?\s*$/) || t.match(/^(.{2,60}?)\s*[_.…]{3,}\s*$/);
         const labelText = (inline ? inline[1] : t.replace(/:\s*$/, '')).trim();

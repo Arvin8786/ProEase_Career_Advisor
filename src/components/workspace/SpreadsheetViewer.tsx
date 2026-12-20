@@ -63,7 +63,8 @@ export function SpreadsheetViewer({ isOpen, onClose, document: docItem, profile,
     const wb = wbRef.current;
     if (!wb) return;
     const values = buildProfileFieldValues(profile, { today: new Date(), companyOverride: docItem?.companyName });
-    const fills = planSheetFills(wb, values);
+    const referees = (profile?.references || []).filter((r: any) => r?.isVisible !== false);
+    const fills = planSheetFills(wb, values, referees);
     applySheetFills(wb, fills);
     setFilled(prev => new Set([...prev, ...fills.map(f => f.address)]));
     setVersion(v => v + 1);
