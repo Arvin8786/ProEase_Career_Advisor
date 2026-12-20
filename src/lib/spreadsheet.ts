@@ -1,0 +1,258 @@
+/**
+ * Shows an uploaded Excel file the way it was made (cell fills, fonts,
+ * borders, merged cells, column widths, every sheet) and fills it in place
+ * from the profile. Filling only changes cell values, so the original
+ * formatting survives when the file is saved or downloaded.
+ */
+import { matchProfileField, normaliseLabel, OTHER_PERSON, PROFILE_FIELD_LABELS, type ProfileFieldKey, type ProfileFieldValues } from './formFieldMatching';
+
+export const MAX_RENDER_ROWS = 400;
+export const MAX_RENDER_COLS = 60;
+
+export interface CellView { text: string; css: string; rowSpan: number; colSpan: number; address: string }
+export interface RowView { height: number; cells: Array<CellView | null> }
+export interface SheetView { name: string; colWidths: number[]; rows: RowView[]; truncated: boolean }
+export interface SheetFill { sheet: string; address: string; value: string; label: string; key: ProfileFieldKey }
+
+/** Office's default colour theme, used when a cell colour is given as a theme index. */
+const THEME = ['FFFFFF', '000000', 'E7E6E6', '44546A', '4472C4', 'ED7D31', 'A5A5A5', 'FFC000', '5B9BD5', '70AD47'];
+
+function shade(hex: string, tint = 0): string {
+  const n = parseInt(hex, 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.round(tint < 0 ? v * (1 + tint) : v + (255 - v) * tint));
+  return `#${ch.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('')}`;
+}
+
+function colour(c: any): string | undefined {
+  if (!c) return undefined;
+  if (typeof c.argb === 'string' && c.argb.length >= 6) return `#${c.argb.slice(-6)}`;
+  if (typeof c.theme === 'number') return shade(THEME[c.theme] ?? '000000', c.tint || 0);
+  return undefined;
+}
+
+const BORDER_WIDTH: Record<string, string> = { thin: '1px', hair: '1px', medium: '2px', thick: '3px', double: '3px', dotted: '1px', dashed: '1px' };
+
+function borderCss(side: string, b: any): string {
+  if (!b || !b.style) return '';
+  const style = b.style === 'dotted' ? 'dotted' : b.style === 'dashed' ? 'dashed' : b.style === 'double' ? 'double' : 'solid';
+  return `border-${side}:${BORDER_WIDTH[b.style] || '1px'} ${style} ${colour(b.color) || '#000'};`;
+}
+
+export function cellCss(cell: any): string {
+  const css: string[] = [];
+  const f = cell.font || {};
+  if (f.bold) css.push('font-weight:700');
+  if (f.italic) css.push('font-style:italic');
+  if (f.underline) css.push('text-decoration:underline');
+  if (f.size) css.push(`font-size:${Math.round(f.size * 1.333)}px`);
+  if (f.name) css.push(`font-family:'${String(f.name).replace(/['"<>;]/g, '')}',Arial,sans-serif`);
+  const fc = colour(f.color);
+  if (fc) css.push(`color:${fc}`);
+  const fill = cell.fill;
+  if (fill?.type === 'pattern' && fill.pattern === 'solid') {
+    const bg = colour(fill.fgColor);
+    if (bg) css.push(`background:${bg}`);
+  }
+  const a = cell.alignment || {};
+  if (a.horizontal && a.horizontal !== 'general') css.push(`text-align:${a.horizontal === 'centerContinuous' ? 'center' : a.horizontal}`);
+  css.push(`vertical-align:${a.vertical === 'middle' ? 'middle' : a.vertical === 'top' ? 'top' : 'bottom'}`);
+  css.push(a.wrapText ? 'white-space:pre-wrap' : 'white-space:nowrap;overflow:hidden;text-overflow:clip');
+  const bd = cell.border || {};
+  css.push([borderCss('top', bd.top), borderCss('right', bd.right), borderCss('bottom', bd.bottom), borderCss('left', bd.left)].join(''));
+  return css.filter(Boolean).join(';').replace(/;;+/g, ';');
+}
+
+function cellText(cell: any): string {
+  try {
+    const t = cell.text;
+    return typeof t === 'string' ? t : t == null ? '' : String(t);
+  } catch {
+    return '';
+  }
+}
+
+/** Turns one worksheet into plain data a page can draw. */
+export function sheetToView(ws: any): SheetView {
+  const totalRows = Math.max(ws.rowCount || 0, ws.actualRowCount || 0);
+  const totalCols = Math.max(ws.columnCount || 0, ws.actualColumnCount || 0);
+  const rowsN = Math.min(totalRows, MAX_RENDER_ROWS);
+  const colsN = Math.min(totalCols, MAX_RENDER_COLS);
+  const colWidths: number[] = [];
+  for (let c = 1; c <= colsN; c++) {
+    const col = ws.getColumn(c);
+    colWidths.push(col?.hidden ? 0 : Math.round(((col?.width ?? 8.43) * 7) + 5));
+  }
+  // Merged ranges: the top-left cell carries the span, the rest are skipped.
+  const spans = new Map<string, { rows: number; cols: number }>();
+  const covered = new Set<string>();
+  const merges: Record<string, any> = ws._merges || {};
+  for (const m of Object.values(merges)) {
+    const model = (m as any).model || m;
+    const { top, left, bottom, right } = model;
+    if (!top || !left) continue;
+    spans.set(`${top},${left}`, { rows: bottom - top + 1, cols: right - left + 1 });
+    for (let r = top; r <= bottom; r++) for (let c = left; c <= right; c++) if (r !== top || c !== left) covered.add(`${r},${c}`);
+  }
+  const rows: RowView[] = [];
+  for (let r = 1; r <= rowsN; r++) {
+    const row = ws.getRow(r);
+    const cells: Array<CellView | null> = [];
+    for (let c = 1; c <= colsN; c++) {
+      if (covered.has(`${r},${c}`)) { cells.push(null); continue; }
+      const cell = row.getCell(c);
+      const span = spans.get(`${r},${c}`);
+      cells.push({
+        text: cellText(cell), css: cellCss(cell), address: cell.address,
+        rowSpan: Math.min(span?.rows || 1, rowsN - r + 1), colSpan: Math.min(span?.cols || 1, colsN - c + 1),
+      });
+    }
+    rows.push({ height: row.hidden ? 0 : Math.round((row.height || 15) * 1.333), cells });
+  }
+  return { name: ws.name, colWidths, rows, truncated: totalRows > rowsN || totalCols > colsN };
+}
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** HTML for one sheet. Every piece of text is escaped. `filled` addresses get a highlight. */
+export function sheetViewToHtml(view: SheetView, filled: Set<string> = new Set()): string {
+  const cols = view.colWidths.map(w => `<col style="width:${w}px">`).join('');
+  const body = view.rows.map(row => {
+    const tds = row.cells.map(cell => {
+      if (!cell) return '';
+      const attrs = `${cell.rowSpan > 1 ? ` rowspan="${cell.rowSpan}"` : ''}${cell.colSpan > 1 ? ` colspan="${cell.colSpan}"` : ''}`;
+      const hi = filled.has(cell.address) ? ';background:#d9f2e6;outline:2px solid #2b8770;outline-offset:-2px' : '';
+      return `<td${attrs} data-cell="${cell.address}" style="${esc(cell.css)}${hi};padding:2px 4px">${esc(cell.text)}</td>`;
+    }).join('');
+    return `<tr style="height:${row.height}px">${tds}</tr>`;
+  }).join('');
+  const width = view.colWidths.reduce((a, b) => a + b, 0);
+  return `<table style="border-collapse:collapse;table-layout:fixed;width:${width}px;font:13px Arial,sans-serif;background:#fff"><colgroup>${cols}</colgroup><tbody>${body}</tbody></table>`;
+}
+
+export async function loadWorkbook(bytes: Uint8Array | ArrayBuffer, fileName = ''): Promise<any> {
+  const ExcelJS: any = (await import('exceljs')).default ?? (await import('exceljs'));
+  let data: any = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  // Old .xls files are converted first; their cell styling cannot be kept.
+  if (/\.(xls|csv)$/i.test(fileName) || (data[0] === 0xd0 && data[1] === 0xcf)) {
+    const XLSX = await import('xlsx');
+    const wb = XLSX.read(data, { type: 'array' });
+    data = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }));
+  }
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(data);
+  return wb;
+}
+
+export async function workbookToBytes(wb: any): Promise<Uint8Array> {
+  return new Uint8Array(await wb.xlsx.writeBuffer());
+}
+
+const textOf = (ws: any, r: number, c: number): string => {
+  if (r < 1 || c < 1) return '';
+  return cellText(ws.getRow(r).getCell(c)).trim();
+};
+
+const isBlankMark = (t: string) => /^[\s_.…-]*$/.test(t);
+
+/** Last column of the merged range a cell starts, so "right of the label" skips merged label space. */
+function rightEdge(ws: any, r: number, c: number): number {
+  const cell = ws.getRow(r).getCell(c);
+  const master = cell.master || cell;
+  let edge = c;
+  const merges: Record<string, any> = ws._merges || {};
+  for (const m of Object.values(merges)) {
+    const model = (m as any).model || m;
+    if (model.top <= r && r <= model.bottom && model.left <= c && c <= model.right) edge = Math.max(edge, model.right);
+  }
+  return Math.max(edge, master.col || c);
+}
+
+function hasMergeStartingBelow(ws: any, r: number, c: number): number {
+  const merges: Record<string, any> = ws._merges || {};
+  for (const m of Object.values(merges)) {
+    const model = (m as any).model || m;
+    if (model.top <= r && r <= model.bottom && model.left <= c && c <= model.right) return model.bottom;
+  }
+  return r;
+}
+
+/**
+ * Finds label cells ("Name", "Phone:", "Address: ____") and the empty cell
+ * beside or beneath each one where its answer belongs. Header rows with
+ * several labels are filled underneath. Nothing is invented: only profile
+ * values are used, and filled cells are never overwritten.
+ */
+export function planSheetFills(wb: any, values: ProfileFieldValues): SheetFill[] {
+  const fills: SheetFill[] = [];
+  wb.eachSheet((ws: any) => {
+    const rowsN = Math.min(Math.max(ws.rowCount || 0, ws.actualRowCount || 0), MAX_RENDER_ROWS);
+    const colsN = Math.min(Math.max(ws.columnCount || 0, ws.actualColumnCount || 0), MAX_RENDER_COLS);
+    const taken = new Set<string>();
+    const usedKeys = new Set<ProfileFieldKey>();
+    let otherPersonSection = false;
+    for (let r = 1; r <= rowsN; r++) {
+      const texts: Array<{ c: number; t: string }> = [];
+      for (let c = 1; c <= colsN; c++) { const t = textOf(ws, r, c); if (t) texts.push({ c, t }); }
+      // A lone heading such as "Emergency contact" starts a section about another person.
+      if (texts.length === 1 && !/[:_]/.test(texts[0].t) && texts[0].t.length < 50) {
+        otherPersonSection = OTHER_PERSON.test(normaliseLabel(texts[0].t));
+        if (otherPersonSection || !matchProfileField(texts[0].t)) continue;
+      }
+      const matches = texts.map(x => ({ ...x, key: matchProfileField(x.t.replace(/:\s*$/, '')) })).filter(x => x.key);
+      const isHeaderRow = matches.length >= 3 && matches.every(m => !/:\s*\S/.test(m.t));
+      for (const { c, t } of texts) {
+        // Label and blank in one cell: "Address: ________"
+        const inline = t.match(/^(.{2,60}?)\s*:\s*(?:[_.…-]{2,})?\s*$/) || t.match(/^(.{2,60}?)\s*[_.…]{3,}\s*$/);
+        const labelText = (inline ? inline[1] : t.replace(/:\s*$/, '')).trim();
+        if (labelText.split(/\s+/).length > 6) continue;
+        const key = matchProfileField(labelText);
+        if (!key || !values[key] || usedKeys.has(key) || otherPersonSection) continue;
+        const value = values[key]!;
+        const cell = ws.getRow(r).getCell(c);
+        if (inline && /[_.…]{3,}/.test(t)) {
+          fills.push({ sheet: ws.name, address: cell.address, value: `${labelText}: ${value}`, label: labelText, key });
+          usedKeys.add(key); taken.add(`${ws.name}!${cell.address}`);
+          continue;
+        }
+        const pick = (rr: number, cc: number): string | null => {
+          const target = ws.getRow(rr).getCell(cc);
+          const master = target.master || target;
+          if (master.address !== target.address) return null; // inside a merged block, not its start
+          const existing = cellText(target).trim();
+          if (existing && !isBlankMark(existing)) return null;
+          const id = `${ws.name}!${target.address}`;
+          if (taken.has(id)) return null;
+          return target.address;
+        };
+        let address: string | null = null;
+        if (!isHeaderRow) {
+          const next = rightEdge(ws, r, c) + 1;
+          if (next <= colsN + 1) address = pick(r, next);
+        }
+        if (!address) {
+          const below = hasMergeStartingBelow(ws, r, c) + 1;
+          if (below <= rowsN + 1 && (isHeaderRow || !textOf(ws, r, rightEdge(ws, r, c) + 1))) address = pick(below, c);
+        }
+        if (!address) continue;
+        fills.push({ sheet: ws.name, address, value, label: labelText, key });
+        usedKeys.add(key); taken.add(`${ws.name}!${address}`);
+      }
+    }
+  });
+  return fills;
+}
+
+/** Writes the planned values into the workbook, keeping each cell's formatting. */
+export function applySheetFills(wb: any, fills: SheetFill[]): void {
+  for (const f of fills) {
+    const ws = wb.getWorksheet(f.sheet);
+    if (ws) ws.getCell(f.address).value = f.value;
+  }
+}
+
+/** Plain-language summary of what was filled and what the profile could not supply. */
+export function describeSheetFills(fills: SheetFill[]): string {
+  if (!fills.length) return "I couldn't find any boxes in this sheet that match your profile details.";
+  const names = [...new Set(fills.map(f => PROFILE_FIELD_LABELS[f.key].toLowerCase()))];
+  return `Filled ${fills.length} ${fills.length === 1 ? 'cell' : 'cells'} (${names.slice(0, 5).join(', ')}${names.length > 5 ? ' and more' : ''}). Check them, then save or download.`;
+}

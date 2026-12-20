@@ -63,6 +63,9 @@ import {
 import { shareDocuments, describeOutcome, type SharePlatform } from '@/lib/shareDocuments';
 import { cn } from '@/lib/utils';
 import { UploadedDocumentEditor } from './UploadedDocumentEditor';
+import { SpreadsheetViewer, isSpreadsheetDoc } from './SpreadsheetViewer';
+import { loadWorkbook, planSheetFills } from '@/lib/spreadsheet';
+import { buildProfileFieldValues, PROFILE_FIELD_LABELS } from '@/lib/formFieldMatching';
 import { extractFileText, detectFileKind, unreadableReason } from '@/lib/documentText';
 import { recognizeUploadedDocument, looksLikeResume, mergeExtractedIntoProfile, describeProfileUpdates, type ExtractedProfile } from '@/lib/documentRecognition';
 import { looksLikeForm } from '@/lib/formFieldMatching';
@@ -185,6 +188,14 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
       let kind: 'form' | 'resume' | 'other' = 'other';
       if (looksLikeForm(text)) kind = 'form';
       else if (looksLikeResume(text)) kind = 'resume';
+      else if (/\.(xlsx|xlsm)$/i.test(file.name)) {
+        // A sheet of labels with empty boxes beside them is a form, even when its text says little.
+        try {
+          const wb = await loadWorkbook(new Uint8Array(await file.arrayBuffer()), file.name);
+          const everything: any = Object.fromEntries(Object.keys(PROFILE_FIELD_LABELS).map(k => [k, 'x']));
+          if (planSheetFills(wb, everything).length >= 2) kind = 'form';
+        } catch { /* not readable as a workbook */ }
+      }
       else if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name)) {
         // A PDF with real fill-in boxes is a form even when its text says little.
         const boxes = await readPdfFormFields(new Uint8Array(await file.arrayBuffer())).catch(() => []);
@@ -1008,10 +1019,21 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
       </Dialog>
 
       {/* Interactive Document Editor & Sign Studio */}
-      <UploadedDocumentEditor
-        isOpen={!!docToEdit}
+      <SpreadsheetViewer
+        isOpen={!!docToEdit && isSpreadsheetDoc(docToEdit)}
         onClose={() => { setDocToEdit(null); setAutoFillDocId(null); }}
-        document={docToEdit}
+        document={docToEdit && isSpreadsheetDoc(docToEdit) ? docToEdit : null}
+        autoFill={!!docToEdit && docToEdit.id === autoFillDocId}
+        profile={profile}
+        onSaveSuccess={(updatedDoc) => {
+          setDocs(prev => prev.map(d => d.id === updatedDoc.id ? updatedDoc : d));
+          setDocToEdit(updatedDoc);
+        }}
+      />
+      <UploadedDocumentEditor
+        isOpen={!!docToEdit && !isSpreadsheetDoc(docToEdit)}
+        onClose={() => { setDocToEdit(null); setAutoFillDocId(null); }}
+        document={docToEdit && !isSpreadsheetDoc(docToEdit) ? docToEdit : null}
         autoFill={!!docToEdit && docToEdit.id === autoFillDocId}
         profile={profile}
         onSaveSuccess={(updatedDoc) => {
