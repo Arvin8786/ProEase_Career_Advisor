@@ -41,6 +41,8 @@ import { cn } from '@/lib/utils';
 import { parseSafeJson } from '@/lib/aiUtils';
 import { EditorOverlayItem, OVERLAY_TEXT_INSET } from './EditorOverlayItem';
 import { extractPdfText } from '@/lib/documentText';
+import { buildKnownDetails, buildFormReaderPrompt, parseAiPlacements, choiceWordsFor, dropOverlaps } from '@/lib/aiFormReader';
+import { planCellFills, fitLabelFills, buildTableData, rulesFromCanvas, type PageRules } from '@/lib/cellFill';
 import { exportDocumentPdf, fillPdfForm, readPdfFormFields, bytesToDataUrl } from '@/lib/pdfExport';
 import {
   buildProfileFieldValues,
@@ -459,11 +461,13 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
   const captureEditorPages = async (): Promise<{
     pageImages: Array<{ page: number; data: string; mimeType: string }>;
     extractedTextLines: string[];
-    localLabelCandidates: Array<{ page: number; text: string; x: number; y: number; widthPct: number }>;
+    localLabelCandidates: Array<{ page: number; text: string; x: number; y: number; widthPct: number; heightPct?: number }>;
+    rulesByPage: Record<number, PageRules>;
   }> => {
+    const rulesByPage: Record<number, PageRules> = {};
     const pageImages: Array<{ page: number; data: string; mimeType: string }> = [];
     const extractedTextLines: string[] = [];
-    const localLabelCandidates: Array<{ page: number; text: string; x: number; y: number; widthPct: number }> = [];
+    const localLabelCandidates: Array<{ page: number; text: string; x: number; y: number; widthPct: number; heightPct?: number }> = [];
 
     if (pdfDoc) {
       const canvases = editorRef.current?.querySelectorAll('canvas') || [];
@@ -473,6 +477,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
         const domCanvas = canvases[p - 1] as HTMLCanvasElement | undefined;
         if (domCanvas && domCanvas.width > 0 && domCanvas.height > 0) {
           imgBase64 = domCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+          rulesByPage[p] = rulesFromCanvas(domCanvas);
         }
         try {
           const page = await pdfDoc.getPage(p);
@@ -485,6 +490,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
             if (ctx) {
               await page.render({ canvasContext: ctx, viewport }).promise;
               imgBase64 = offCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+              rulesByPage[p] = rulesFromCanvas(offCanvas);
             }
           }
           const textContent = await page.getTextContent();
@@ -499,7 +505,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
             const yPct = Math.max(0, Math.min(98, Number(((vy / viewport.height) * 100).toFixed(1))));
             const widthPct = Math.max(2, Number((((item.width * viewport.scale) / viewport.width) * 100).toFixed(1)));
             pageLines.push(`"${str}" @ (x:${xPct}%, y:${yPct}%, w:${widthPct}%)`);
-            localLabelCandidates.push({ page: p, text: str, x: xPct, y: yPct, widthPct });
+            localLabelCandidates.push({ page: p, text: str, x: xPct, y: yPct, widthPct, heightPct: Number((((item.height || 0) * viewport.scale) / viewport.height * 100).toFixed(2)) || undefined });
           }
           if (pageLines.length > 0) {
             extractedTextLines.push(`PAGE ${p} TEXT COORDINATES:\n${pageLines.slice(0, 120).join('\n')}`);
@@ -540,7 +546,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
       }
     }
 
-    return { pageImages, extractedTextLines, localLabelCandidates };
+    return { pageImages, extractedTextLines, localLabelCandidates, rulesByPage };
   };
 
   /** On-screen size of each page, in CSS pixels. */
@@ -585,87 +591,78 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
       }
 
       // 2. Printed labels such as "Name: ______": write the value on the line.
-      const { pageImages, extractedTextLines, localLabelCandidates } = await captureEditorPages();
+      const { pageImages, extractedTextLines, localLabelCandidates, rulesByPage } = await captureEditorPages();
       const sizes = measurePages();
-      const planned = planLabelFills(localLabelCandidates, values);
+      const rawPlanned = planLabelFills(localLabelCandidates, values);
+      // Table cells first, then label answers fitted inside their own cells.
+      const cellFills = planCellFills(localLabelCandidates, rulesByPage, values, buildTableData(profile), sizes);
+      const planned = rawPlanned.filter(f => f.key === 'signature');
+      const fittedLabels = fitLabelFills(rawPlanned, localLabelCandidates, rulesByPage, sizes, cellFills);
       const missing = findMissingProfileFields(localLabelCandidates, values);
       let newElements: DocElement[] = planned.map((fill) => {
         const pageHeight = sizes[fill.page]?.height || 0;
-        if (fill.key === 'signature') {
-          const height = 45;
-          const width = 112;
-          const top = pageHeight ? fill.baseline - (height / pageHeight) * 100 + 0.4 : fill.y - 3;
-          return { id: Math.random().toString(36).slice(2, 11), type: 'signature', pageNumber: fill.page, x: fill.x, y: Math.max(0, top), content: fill.value, width, height };
-        }
-        return {
-          id: Math.random().toString(36).slice(2, 11),
-          type: 'text',
-          pageNumber: fill.page,
-          x: fill.x,
-          y: topForBaseline(fill.baseline, 13, pageHeight, OVERLAY_TEXT_INSET.top),
-          content: fill.value,
-          fontSize: 13,
-          fontWeight: 'normal',
-          fontStyle: 'normal',
-        };
+        const height = 45;
+        const width = 112;
+        const top = pageHeight ? fill.baseline - (height / pageHeight) * 100 + 0.4 : fill.y - 3;
+        return { id: Math.random().toString(36).slice(2, 11), type: 'signature', pageNumber: fill.page, x: fill.x, y: Math.max(0, top), content: fill.value, width, height };
       });
+      // Table cells and boxes: the answer goes inside the cell, fitted to its size.
+      newElements = [...newElements, ...[...fittedLabels, ...cellFills].map((fill): DocElement => ({
+        id: Math.random().toString(36).slice(2, 11),
+        type: 'text',
+        pageNumber: fill.page,
+        x: fill.x,
+        y: topForBaseline(fill.baseline, fill.fontSize, sizes[fill.page]?.height || 0, OVERLAY_TEXT_INSET.top),
+        content: fill.value,
+        fontSize: fill.fontSize,
+        fontWeight: 'normal',
+        fontStyle: 'normal',
+      }))];
 
-      // 3. Scans, photos or unusual layouts: ask the AI where the blanks are.
+      // 3. The AI reader runs alongside the rules on every page, for labels, boxes and options the rules miss.
       let usedAi = false;
-      if (!newElements.length && pageImages.length) {
-        const known = Object.entries(values)
-          .filter(([k]) => k !== 'signature')
-          .map(([k, v]) => `- ${PROFILE_FIELD_LABELS[k as keyof typeof PROFILE_FIELD_LABELS]}: "${v}"`)
-          .join('\n');
-        const prompt = `You fill in forms. Look at the document page image(s)${extractedTextLines.length ? ' and the printed text positions' : ''} and find each blank space, underline or box that asks for one of the details below.
-
-Only use these details, exactly as written. Leave a blank alone if none of them fits, and skip blanks about another person (employer, referee, emergency contact, witness).
-${known}
-${values.signature ? '- Signature: available (use type "signature" and content "[Signature]")' : ''}
-
-Give the position where the answer should START: x is percent from the left edge, y is percent from the top edge, placed inside the blank, never on top of printed words.
-
-${extractedTextLines.join('\n\n')}
-
-Return ONLY a JSON array like:
-[{ "type": "text", "pageNumber": 1, "x": 28, "y": 32, "content": "the value" }]`;
+      let aiFailed = false;
+      if (pageImages.length) {
+        const data = buildTableData(profile);
+        const known = buildKnownDetails(values, data, profile);
+        const prompt = buildFormReaderPrompt({
+          known, hasSignature: Boolean(values.signature), textLines: extractedTextLines,
+          alreadyFilled: newElements.map(el => `${(el.content || '').replace(/\n/g, ' ')} at page ${el.pageNumber || 1} x${Math.round(el.x)} y${Math.round(el.y)}`),
+        });
         const parts: any[] = [{ text: prompt }];
         for (const img of pageImages) {
           parts.push({ text: `Document page ${img.page}:` });
           parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
         }
         try {
-          const result = await ai.models.generateContent({
-            model: MODELS.hydrogen,
-            contents: [{ role: 'user', parts }],
-            generationConfig: { responseMimeType: 'application/json' },
-          });
-          const allowed = new Set(Object.values(values));
-          const detected = parseSafeJson(result?.text, [] as any[]);
-          usedAi = true;
-          newElements = (Array.isArray(detected) ? detected : [])
-            .filter((f: any) => f && (f.type === 'signature' ? Boolean(values.signature) : allowed.has(String(f.content || '').trim())))
-            .map((f: any) => {
-              const isSig = f.type === 'signature';
-              return {
-                id: Math.random().toString(36).slice(2, 11),
-                type: isSig ? 'signature' : 'text',
-                pageNumber: Number(f.pageNumber || f.page) || 1,
-                x: Math.max(0, Math.min(92, Number(f.x) || 0)),
-                y: Math.max(0, Math.min(96, Number(f.y) || 0)),
-                content: isSig ? values.signature! : String(f.content).trim(),
-                width: isSig ? 112 : undefined,
-                height: isSig ? 45 : undefined,
-                fontSize: 13,
-                fontWeight: 'normal',
-                fontStyle: 'normal',
-              } as DocElement;
-            });
+          const result: any = await Promise.race([
+            ai.models.generateContent({ model: MODELS.hydrogen, contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json' } }),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('The AI reader took too long')), 40000)),
+          ]);
+          const found = dropOverlaps(
+            parseAiPlacements(parseSafeJson(result?.text, [] as any[]), known, choiceWordsFor(values), numPages || 1),
+            newElements.map(el => ({ page: el.pageNumber || 1, x: el.x, y: el.y, content: el.content })),
+          );
+          if (found.length) usedAi = true;
+          newElements = [...newElements, ...found.map((f): DocElement => ({
+            id: Math.random().toString(36).slice(2, 11),
+            type: 'text',
+            pageNumber: f.page,
+            x: f.type === 'checkbox' ? Math.max(0, f.x - 0.6) : f.x,
+            y: f.type === 'checkbox' ? Math.max(0, f.y - 0.9) : f.y,
+            content: f.type === 'checkbox' ? 'X' : f.content,
+            fontSize: f.type === 'checkbox' ? 14 : 13,
+            fontWeight: f.type === 'checkbox' ? 'bold' : 'normal',
+            fontStyle: 'normal',
+          }))];
         } catch (err) {
+          aiFailed = true;
           console.warn('AI form reader unavailable:', err);
-          showMsg("I couldn't find labelled blanks in the text of this document, and the AI reader for scans couldn't be reached. Please try again in a moment, or add text by hand." );
-          return;
         }
+      }
+      if (aiFailed && !newElements.length) {
+        showMsg("I couldn't find labelled blanks in the text of this document, and the AI reader couldn't be reached. Please try again in a moment, or add text by hand.");
+        return;
       }
 
       if (!newElements.length) {

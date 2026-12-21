@@ -20,6 +20,8 @@ export interface UserProfile {
   projects?: Project[];
   certifications?: Certification[];
   signatureURL?: string;
+  /** Answers forms keep asking for (notice period, expected salary, emergency contact...). Saved once, reused on every form. */
+  formAnswers?: Record<string, string>;
   plan?: 'freeTrial' | 'free' | 'pro' | string;
   subscriptionExpiry?: any;
   isAdmin?: boolean;
@@ -69,6 +71,8 @@ export interface Reference {
   company: string;
   email?: string;
   phone?: string;
+  /** How the referee knows the person (Manager, Colleague...). */
+  relationship?: string;
   isVisible?: boolean;
 }
 

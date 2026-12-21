@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { bytesToDataUrl, dataUrlToBytes } from '@/lib/pdfExport';
-import { buildProfileFieldValues } from '@/lib/formFieldMatching';
+import { buildProfileFieldValues, PROFILE_FIELD_LABELS, YES_NO_KEYS } from '@/lib/formFieldMatching';
+import { updateLocalProfileField } from '@/lib/profileStorage';
+import type { SheetGap } from '@/lib/spreadsheet';
 import { applySheetFills, describeSheetFills, loadWorkbook, planSheetFills, sheetToView, sheetViewToHtml, workbookToBytes } from '@/lib/spreadsheet';
 import { updateUploadedDoc } from '@/lib/uploadedDocsStorage';
 import type { UploadedDocument } from '@/types';
@@ -40,6 +42,9 @@ export function SpreadsheetViewer({ isOpen, onClose, document: docItem, profile,
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const autoDone = useRef<string | null>(null);
+  const [gaps, setGaps] = useState<SheetGap[]>([]);
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const savedAnswers = useRef<Record<string, string>>({});
 
   useEffect(() => {
     if (!isOpen || !docItem) return;
@@ -62,15 +67,31 @@ export function SpreadsheetViewer({ isOpen, onClose, document: docItem, profile,
   const fill = () => {
     const wb = wbRef.current;
     if (!wb) return;
-    const values = buildProfileFieldValues(profile, { today: new Date(), companyOverride: docItem?.companyName });
+    const withAnswers = { ...(profile || {}), formAnswers: { ...(profile?.formAnswers || {}), ...savedAnswers.current } };
+    const values = buildProfileFieldValues(withAnswers, { today: new Date(), companyOverride: docItem?.companyName });
     const referees = (profile?.references || []).filter((r: any) => r?.isVisible !== false);
-    const fills = planSheetFills(wb, values, referees);
+    const found: SheetGap[] = [];
+    const fills = planSheetFills(wb, values, referees, found);
     applySheetFills(wb, fills);
     setFilled(prev => new Set([...prev, ...fills.map(f => f.address)]));
     setVersion(v => v + 1);
     setMessage(describeSheetFills(fills));
+    setGaps(found.filter((g, i) => found.findIndex(x => x.key === g.key) === i));
     const first = fills[0]?.sheet;
     if (first) setActive(first);
+  };
+
+  /** Saves the answers typed for unfilled boxes to the profile, so every later form gets them too. */
+  const saveAnswers = async () => {
+    const entries = Object.entries(typed).filter(([, v]) => v.trim());
+    if (!entries.length) return;
+    savedAnswers.current = { ...savedAnswers.current, ...Object.fromEntries(entries.map(([k, v]) => [k, v.trim()])) };
+    if (profile?.uid) {
+      // Saved in the background; the form is filled from the answers either way.
+      void Promise.resolve(updateLocalProfileField(profile.uid, { formAnswers: { ...(profile.formAnswers || {}), ...savedAnswers.current }, updatedAt: new Date() } as any)).catch(() => {});
+    }
+    setTyped({});
+    fill();
   };
 
   useEffect(() => {
@@ -171,6 +192,26 @@ export function SpreadsheetViewer({ isOpen, onClose, document: docItem, profile,
             </Button>
           )}
         </div>
+        {gaps.length > 0 && (
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3" data-testid="sheet-gaps">
+            <p className="mb-2 text-sm font-medium text-slate-800">Answer these once and I'll fill them here and on your next forms.</p>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {gaps.map(g => (
+                <label key={g.key} className="flex flex-col gap-1 text-xs text-slate-600">
+                  {PROFILE_FIELD_LABELS[g.key]}
+                  {YES_NO_KEYS.includes(g.key) ? (
+                    <select className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900" value={typed[g.key] || ''} onChange={e => setTyped(t => ({ ...t, [g.key]: e.target.value }))}>
+                      <option value="">Choose</option><option>Yes</option><option>No</option>
+                    </select>
+                  ) : (
+                    <input className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900" value={typed[g.key] || ''} onChange={e => setTyped(t => ({ ...t, [g.key]: e.target.value }))} />
+                  )}
+                </label>
+              ))}
+            </div>
+            <Button className="mt-3" size="sm" onClick={saveAnswers} disabled={!Object.values(typed).some(v => v.trim())}>Save answers and fill</Button>
+          </div>
+        )}
         {message && <p role="status" className="text-sm text-slate-700">{message}</p>}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         {!ready && !error && <p className="flex items-center gap-2 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" />Opening spreadsheet...</p>}

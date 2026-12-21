@@ -26,7 +26,36 @@ export type ProfileFieldKey =
   | 'skills'
   | 'languages'
   | 'date'
-  | 'signature';
+  | 'signature'
+  | 'noticePeriod'
+  | 'expectedSalary'
+  | 'annualLeave'
+  | 'passportExpiry'
+  | 'willingShift'
+  | 'bonded'
+  | 'dismissed'
+  | 'passportValid'
+  | 'willingOvertime'
+  | 'emergencyName'
+  | 'emergencyRelationship'
+  | 'emergencyPhone'
+  | 'emergencyAddress'
+  | 'idNumber'
+  | 'race'
+  | 'religion'
+  | 'maritalStatus'
+  | 'drivingLicence'
+  | 'refereeRelationship';
+
+/** Keys a person answers once and saves (they are not part of a resume). */
+export const ANSWER_KEYS: ProfileFieldKey[] = [
+  'noticePeriod', 'expectedSalary', 'annualLeave', 'passportExpiry', 'willingShift', 'bonded', 'dismissed',
+  'passportValid', 'willingOvertime', 'emergencyName', 'emergencyRelationship', 'emergencyPhone', 'emergencyAddress',
+  'idNumber', 'race', 'religion', 'maritalStatus', 'drivingLicence',
+];
+
+/** Keys whose answer is Yes or No. */
+export const YES_NO_KEYS: ProfileFieldKey[] = ['willingShift', 'bonded', 'dismissed', 'passportValid', 'willingOvertime'];
 
 export const PROFILE_FIELD_LABELS: Record<ProfileFieldKey, string> = {
   fullName: 'Full Name',
@@ -49,6 +78,31 @@ export const PROFILE_FIELD_LABELS: Record<ProfileFieldKey, string> = {
   languages: 'Languages',
   date: 'Date',
   signature: 'Signature',
+  noticePeriod: 'Notice period',
+  expectedSalary: 'Expected salary',
+  annualLeave: 'Annual leave balance',
+  passportExpiry: 'Passport expiry date',
+  willingShift: 'Willing to work shifts',
+  bonded: 'Bonded by current company',
+  dismissed: 'Ever dismissed from a job',
+  passportValid: 'Passport still valid',
+  willingOvertime: 'Able to work overtime',
+  emergencyName: 'Emergency contact name',
+  emergencyRelationship: 'Emergency contact relationship',
+  emergencyPhone: 'Emergency contact phone',
+  emergencyAddress: 'Emergency contact address',
+  idNumber: 'ID / NRIC number',
+  race: 'Race',
+  religion: 'Religion',
+  maritalStatus: 'Marital status',
+  drivingLicence: 'Driving licence class',
+  refereeRelationship: 'Referee relationship',
+};
+
+/** Fields with a fixed set of choices (used for ticking boxes and picking options). */
+export const CHOICE_OPTIONS: Partial<Record<ProfileFieldKey, string[]>> = {
+  gender: ['Male', 'Female'],
+  maritalStatus: ['Single', 'Married', 'Divorced', 'Widowed'],
 };
 
 export type ProfileFieldValues = Partial<Record<ProfileFieldKey, string>>;
@@ -114,6 +168,7 @@ export function buildProfileFieldValues(
   set('languages', (profile.languages || []).map(l => l?.name).filter(Boolean).join(', '));
   set('date', formatFormDate(options.today || new Date()));
   set('signature', profile.signatureURL);
+  for (const key of ANSWER_KEYS) set(key, profile.formAnswers?.[key]);
   return values;
 }
 
@@ -133,6 +188,16 @@ export function normaliseLabel(raw: string): string {
 export const OTHER_PERSON = /\b(emergency|next of kin|kin|referee|reference|spouse|husband|wife|father|mother|parent|guardian|witness|supervisor|manager|hr|recruiter|interviewer|approved by|approver|issued by|authori[sz]ed|employer s|company s)\b/;
 
 const RULES: Array<{ key: ProfileFieldKey | null; test: RegExp }> = [
+  // Answers a person saves once; these come before the generic "salary / passport" block below.
+  { key: 'idNumber', test: /\b(nric|ic no|ic number|identity card|identification (no|number)|mykad|national id|id no|id number|fin no|nric fin)\b/ },
+  { key: 'race', test: /\b(race|ethnic|ethnicity|bangsa)\b/ },
+  { key: 'religion', test: /\b(religion|agama)\b/ },
+  { key: 'maritalStatus', test: /\b(marital|marriage status|status perkahwinan|civil status)\b/ },
+  { key: 'drivingLicence', test: /\b(driving licen[cs]e|driver s licen[cs]e|licen[cs]e class|class of licen[cs]e)\b/ },
+  { key: 'noticePeriod', test: /\b(resignation )?notice( period)?\b/ },
+  { key: 'expectedSalary', test: /\b(expected|desired|salary expectation|expectation)\b.*\b(salary|pay|remuneration)\b|\bsalary (expectation|expected)\b/ },
+  { key: 'annualLeave', test: /\b(annual leave|leave balance|leave entitlement)\b/ },
+  { key: 'passportExpiry', test: /\bpassport\b.*\b(expiry|expiration|expires|valid until)\b|\b(expiry|expiration)\b.*\bpassport\b/ },
   // Details about a company rather than the person, so not ours to fill.
   { key: null, test: /\b(company|employer|organi[sz]ation|office)\b.*\b(address|phone|tel|email|e mail|fax|registration|reg no)\b/ },
   { key: 'fullName', test: /\bname as (per|in|shown)\b/ },
@@ -160,6 +225,36 @@ const RULES: Array<{ key: ProfileFieldKey | null; test: RegExp }> = [
   { key: 'date', test: /^(date|dated|today date|date signed|tarikh)$/ },
 ];
 
+const QUESTION_RULES: Array<{ key: ProfileFieldKey; test: RegExp }> = [
+  { key: 'passportExpiry', test: /\bpassport\b.*\b(expiry|expiration|expires)\b/ },
+  { key: 'passportValid', test: /\bpassport\b.*\bvalid\b/ },
+  { key: 'willingShift', test: /\b(willing|able|ready)\b.*\bshifts?\b|\bshift work\b/ },
+  { key: 'bonded', test: /\bbonded\b|\bbond\b/ },
+  { key: 'dismissed', test: /\b(dismissed|terminated|sacked|fired)\b/ },
+  { key: 'willingOvertime', test: /\b(ot|overtime)\b/ },
+];
+
+/** The value for a label. "Last 4 characters of your NRIC" gets just the last four. */
+export function valueForLabel(key: ProfileFieldKey, label: string, values: ProfileFieldValues): string | undefined {
+  const v = values[key];
+  if (!v) return v;
+  if (key === 'idNumber' && /\blast\s*(4|four)\b/i.test(label)) return v.replace(/\s+/g, '').slice(-4);
+  return v;
+}
+
+/**
+ * Matches a yes/no question such as "Are you willing to work on shift?" to the
+ * answer saved in the profile. Only questions are matched, never statements.
+ */
+export function matchQuestion(text: string): ProfileFieldKey | null {
+  const raw = (text || '').trim();
+  if (raw.length < 12 || raw.length > 160) return null;
+  const t = normaliseLabel(raw);
+  if (!/\?\s*$/.test(raw) && !/^(\d+\s*)?(are you|do you|have you|is your|can you|will you|if yes|if so|has your)\b/.test(t) && !/^\d+ (are|do|have|is|can|will|if)\b/.test(t)) return null;
+  for (const rule of QUESTION_RULES) if (rule.test.test(t)) return rule.key;
+  return null;
+}
+
 /**
  * Works out which profile detail a form label or PDF field name asks for.
  * Returns null when the label is about someone else or is not a personal detail.
@@ -183,6 +278,8 @@ export interface LabelCandidate {
   y: number;
   /** Width, percent of page width. */
   widthPct: number;
+  /** Text height, percent of page height (when known). */
+  heightPct?: number;
 }
 
 export interface PlannedFill {

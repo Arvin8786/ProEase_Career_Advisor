@@ -51,6 +51,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { SignatureManager } from './SignatureManager';
 import { ai, MODELS } from '@/lib/gemini';
+import { buildKnownDetails, buildFormReaderPrompt, parseAiPlacements, choiceWordsFor, dropOverlaps } from '@/lib/aiFormReader';
+import { planCellFills, fitLabelFills, buildTableData, rulesFromCanvas, type PageRules } from '@/lib/cellFill';
 import { updateUploadedDoc, shareUploadedDoc } from '@/lib/uploadedDocsStorage';
 import { updateLocalProfileField } from '@/lib/profileStorage';
 import { parseSafeJson } from '@/lib/aiUtils';
@@ -237,8 +239,8 @@ function PdfPageViewer({
                   <span className="text-[10px] font-bold max-w-[110px] truncate">{el.label || 'Field'}</span>
                 </div>
 
-                <input
-                  type="text"
+                <textarea
+                  rows={Math.max(1, (el.content || '').split('\n').length)}
                   value={el.content}
                   onChange={(e) => onUpdateElement(el.id, { content: e.target.value })}
                   onPointerDown={(e) => e.stopPropagation()}
@@ -256,9 +258,12 @@ function PdfPageViewer({
                     outline: 'none',
                     margin: 0,
                     padding: `${TEXT_INSET.top}px ${TEXT_INSET.left}px`,
-                    lineHeight: 1.2,
+                    lineHeight: 1.25,
                     fontFamily: 'Helvetica, Arial, sans-serif',
-                    width: `${Math.max(4, Math.min(60, (el.content?.length || 4) + 1))}ch`
+                    resize: 'none',
+                    overflow: 'hidden',
+                    whiteSpace: 'pre',
+                    width: `${Math.max(48, Math.min(640, Math.max(...(el.content || 'xxxx').split('\n').map(l => l.length)) * (el.fontSize || 13) * 0.52 + 14))}px`
                   }}
                   className="rounded-sm cursor-text block"
                 />
@@ -840,7 +845,8 @@ export function UploadedDocumentEditor({
 
       const pageImages: Array<{ page: number; data: string; mimeType: string }> = [];
       const extractedTextLines: string[] = [];
-      const localLabelCandidates: Array<{ page: number; text: string; x: number; y: number; widthPct: number }> = [];
+      const localLabelCandidates: Array<{ page: number; text: string; x: number; y: number; widthPct: number; heightPct?: number }> = [];
+      const rulesByPage: Record<number, PageRules> = {};
 
       if (isPdf && pdfDoc) {
         const renderedCanvases = document.querySelectorAll('.pdf-page-container canvas');
@@ -851,6 +857,7 @@ export function UploadedDocumentEditor({
           const domCanvas = renderedCanvases[p - 1] as HTMLCanvasElement | undefined;
           if (domCanvas && domCanvas.width > 0 && domCanvas.height > 0) {
             pageImgBase64 = domCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+            rulesByPage[p] = rulesFromCanvas(domCanvas);
           }
 
           try {
@@ -865,6 +872,7 @@ export function UploadedDocumentEditor({
               if (ctx) {
                 await page.render({ canvasContext: ctx, viewport }).promise;
                 pageImgBase64 = offCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+                rulesByPage[p] = rulesFromCanvas(offCanvas);
               }
             }
 
@@ -880,7 +888,7 @@ export function UploadedDocumentEditor({
               const yPct = Math.max(0, Math.min(98, Number(((vy / viewport.height) * 100).toFixed(1))));
               const widthPct = Math.max(2, Number((((item.width * viewport.scale) / viewport.width) * 100).toFixed(1)));
               pageLines.push(`"${str}" @ (x:${xPct}%, y:${yPct}%, w:${widthPct}%)`);
-              localLabelCandidates.push({ page: p, text: str, x: xPct, y: yPct, widthPct });
+              localLabelCandidates.push({ page: p, text: str, x: xPct, y: yPct, widthPct, heightPct: Number((((item.height || 0) * viewport.scale) / viewport.height * 100).toFixed(2)) || undefined });
             }
             if (pageLines.length > 0) {
               extractedTextLines.push(`PAGE ${p} TEXT COORDINATES:\n${pageLines.slice(0, 120).join('\n')}`);
@@ -922,80 +930,69 @@ export function UploadedDocumentEditor({
       const sizes = measurePages();
       const newElementsToAdd: DocOverlayElement[] = [];
 
-      // 1. Printed labels such as "Name: ______": write each value on its line.
-      for (const fill of planLabelFills(localLabelCandidates, values)) {
+      // 1. Table cells first, then printed labels such as "Name: ______", each fitted inside its own cell.
+      const rawPlanned = planLabelFills(localLabelCandidates, values);
+      const cellFills = planCellFills(localLabelCandidates, rulesByPage, values, buildTableData(profile), sizes);
+      for (const fill of rawPlanned.filter(f => f.key === 'signature')) {
         const pageHeight = sizes[fill.page]?.height || 0;
-        if (fill.key === 'signature') {
-          const height = 45;
-          newElementsToAdd.push({
-            id: `sig_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-            type: 'signature', page: fill.page, x: fill.x,
-            y: Math.max(0, pageHeight ? fill.baseline - (height / pageHeight) * 100 + 0.4 : fill.y - 3),
-            content: fill.value, label: 'Signature', width: 112, height,
-          });
-        } else {
-          newElementsToAdd.push({
-            id: `txt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-            type: 'text', page: fill.page, x: fill.x,
-            y: topForBaseline(fill.baseline, 13, pageHeight, TEXT_INSET.top),
-            content: fill.value, label: fill.label, fontSize: 13, fontWeight: 'normal', color: '#0f172a',
-          });
-        }
+        const height = 45;
+        newElementsToAdd.push({
+          id: `sig_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+          type: 'signature', page: fill.page, x: fill.x,
+          y: Math.max(0, pageHeight ? fill.baseline - (height / pageHeight) * 100 + 0.4 : fill.y - 3),
+          content: fill.value, label: 'Signature', width: 112, height,
+        });
+      }
+      for (const fill of [...fitLabelFills(rawPlanned, localLabelCandidates, rulesByPage, sizes, cellFills), ...cellFills]) {
+        newElementsToAdd.push({
+          id: `txt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+          type: 'text', page: fill.page, x: fill.x,
+          y: topForBaseline(fill.baseline, fill.fontSize, sizes[fill.page]?.height || 0, TEXT_INSET.top),
+          content: fill.value, label: fill.label, fontSize: fill.fontSize, fontWeight: 'normal', color: '#0f172a',
+        });
       }
 
-      // 2. Scans, photos or unusual layouts: ask the AI where the blanks are.
+      // 2. The AI reader runs alongside the rules on every page, for labels, boxes and options the rules miss.
       let usedAi = false;
-      if (!newElementsToAdd.length && pageImages.length) {
-        const known = (Object.entries(values) as Array<[ProfileFieldKey, string]>)
-          .filter(([k]) => k !== 'signature')
-          .map(([k, v]) => `- ${PROFILE_FIELD_LABELS[k]}: "${v}"`)
-          .join('\n');
-        const prompt = `You fill in forms. Look at the document page image(s)${extractedTextLines.length ? ' and the printed text positions' : ''} and find each blank space, underline, box or checkbox that asks for one of the details below.
-
-Only use these details, exactly as written. Leave a blank alone if none of them fits, and skip blanks about another person (employer, referee, emergency contact, witness).
-${known}
-${values.signature ? '- Signature: available (use type "signature" and mappedValue "[Signature]")' : ''}
-
-Give the position where the answer should START: x is percent from the left edge, y is percent from the top edge, inside the blank and never on top of printed words.
-
-${extractedTextLines.join('\n\n')}
-
-Return ONLY a JSON array like:
-[{ "fieldName": "Full Name", "mappedValue": "the value", "type": "text", "page": 1, "x": 28, "y": 34.5 }]`;
+      let aiFailed = false;
+      if (pageImages.length) {
+        const data = buildTableData(profile);
+        const known = buildKnownDetails(values, data, profile);
+        const prompt = buildFormReaderPrompt({
+          known, hasSignature: Boolean(values.signature), textLines: extractedTextLines,
+          alreadyFilled: newElementsToAdd.filter(e => e.type === 'text').map(e => `${(e.content || '').replace(/\n/g, ' ')} at page ${e.page || 1} x${Math.round(e.x)} y${Math.round(e.y)}`),
+        });
         const parts: any[] = [{ text: prompt }];
         for (const img of pageImages) {
           parts.push({ text: `Document Page ${img.page}:` });
           parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
         }
         try {
-          const result = await ai.models.generateContent({
-            model: MODELS.hydrogen,
-            contents: [{ role: 'user', parts }],
-            generationConfig: { responseMimeType: 'application/json' },
-          });
-          usedAi = true;
-          const allowed = new Set(Object.values(values));
-          const parsed = parseSafeJson(result?.text || '[]', []);
-          for (const m of Array.isArray(parsed) ? parsed : []) {
-            if (!m) continue;
-            const page = Math.max(1, Math.min(numPages, Number(m.page) || 1));
-            const x = Math.max(0, Math.min(92, Number(m.x) || 0));
-            const y = Math.max(0, Math.min(96, Number(m.y) || 0));
-            if (m.type === 'signature') {
-              if (!values.signature) continue;
-              newElementsToAdd.push({ id: `sig_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`, type: 'signature', page, x, y, content: values.signature, label: 'Signature', width: 112, height: 45 });
+          const result: any = await Promise.race([
+            ai.models.generateContent({ model: MODELS.hydrogen, contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json' } }),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('The AI reader took too long')), 40000)),
+          ]);
+          const found = dropOverlaps(
+            parseAiPlacements(parseSafeJson(result?.text || '[]', []), known, choiceWordsFor(values), numPages),
+            newElementsToAdd.map(e => ({ page: e.page || 1, x: e.x, y: e.y, content: e.content })),
+          );
+          if (found.length) usedAi = true;
+          for (const f of found) {
+            if (f.type === 'checkbox') {
+              newElementsToAdd.push({ id: `ai_chk_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`, type: 'checkbox', page: f.page, x: Math.max(0, f.x - 0.8), y: Math.max(0, f.y - 0.9), content: 'tick', checkboxState: 'tick', label: f.label, width: 22, height: 22 });
             } else {
-              const value = String(m.mappedValue || '').trim();
-              if (!allowed.has(value)) continue; // only real profile details
-              newElementsToAdd.push({ id: `txt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`, type: 'text', page, x, y, content: value, label: m.fieldName || 'Detail', fontSize: 13, fontWeight: 'normal', color: '#0f172a' });
+              newElementsToAdd.push({ id: `txt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`, type: 'text', page: f.page, x: f.x, y: f.y, content: f.content, label: f.label, fontSize: 13, fontWeight: 'normal', color: '#0f172a' });
             }
           }
         } catch (aiErr) {
+          aiFailed = true;
           console.warn('AI form reader unavailable:', aiErr);
-          setSaveSuccessMsg("I couldn't find labelled blanks in this document's text, and the AI reader for scans couldn't be reached. Try again in a moment, or use the profile buttons to add details.");
-          setTimeout(() => setSaveSuccessMsg(null), 9000);
-          return;
         }
+      }
+      if (aiFailed && !newElementsToAdd.length) {
+        setSaveSuccessMsg("I couldn't find labelled blanks in this document's text, and the AI reader couldn't be reached. Try again in a moment, or use the profile buttons to add details.");
+        setTimeout(() => setSaveSuccessMsg(null), 9000);
+        return;
       }
 
       if (!newElementsToAdd.length) {

@@ -29,7 +29,8 @@ import {
   Sparkles,
   ArrowRight,
   X,
-  Check
+  Check,
+  FileText
 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { doc, setDoc } from 'firebase/firestore';
@@ -37,6 +38,7 @@ import { cn } from '@/lib/utils';
 import { generateJobDescription, generateProfessionalSummary } from '@/services/gemini';
 import { motion, AnimatePresence } from 'motion/react';
 import { PhotoUploadModal } from './PhotoUploadModal';
+import { ANSWER_KEYS, PROFILE_FIELD_LABELS, YES_NO_KEYS, CHOICE_OPTIONS } from '@/lib/formFieldMatching';
 import {
   PROFILE_FORM_FIELD_IDS,
   ProfileFieldId,
@@ -266,6 +268,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
             { id: 'skills', label: 'Skills', icon: Wrench },
             { id: 'languages', label: 'Languages', icon: Languages },
             { id: 'references', label: 'References', icon: Users },
+            { id: 'form-details', label: 'Form details', icon: FileText },
           ].map((item) => (
             <a 
               key={item.id}
@@ -882,6 +885,15 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                       />
                     </div>
                     <div className="space-y-2">
+                      <label className="text-sm font-semibold text-slate-400">How you know them</label>
+                      <Input
+                        value={ref.relationship || ''}
+                        onChange={e => updateItem('references', ref.id, { relationship: e.target.value })}
+                        placeholder="Manager, colleague..."
+                        className="rounded-xl border-slate-200 bg-white"
+                      />
+                    </div>
+                    <div className="space-y-2">
                       <label className="text-sm font-semibold text-slate-400">Email</label>
                       <Input 
                         value={ref.email} 
@@ -902,6 +914,38 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                   </div>
                 </div>
               ))}
+            </CardContent>
+          </Card>
+
+          <Card id="form-details" data-profile-field="formAnswers" className="border-none shadow-sm rounded-2xl overflow-hidden">
+            <CardHeader className="border-b border-slate-100 p-5 sm:p-6">
+              <CardTitle className="flex items-center gap-3">
+                <FileText className="h-6 w-6 text-primary" />
+                Details forms ask for
+              </CardTitle>
+              <CardDescription>Answer these once and auto-fill uses them on every form. Leave blank anything you don't want filled in.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-8">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                {ANSWER_KEYS.map(key => {
+                  const value = formData.formAnswers?.[key] || '';
+                  const set = (v: string) => updateScalarField('formAnswers', { ...(formData.formAnswers || {}), [key]: v });
+                  const options = YES_NO_KEYS.includes(key) ? ['Yes', 'No'] : CHOICE_OPTIONS[key];
+                  return (
+                    <div key={key} className="space-y-2">
+                      <label className="text-sm font-semibold text-slate-600" htmlFor={`answer-${key}`}>{PROFILE_FIELD_LABELS[key]}</label>
+                      {options ? (
+                        <select id={`answer-${key}`} value={value} onChange={e => set(e.target.value)} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm">
+                          <option value="">Not set</option>
+                          {options.map(o => <option key={o}>{o}</option>)}
+                        </select>
+                      ) : (
+                        <Input id={`answer-${key}`} value={value} onChange={e => set(e.target.value)} className="rounded-xl border-slate-200" />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </CardContent>
           </Card>
         </div>

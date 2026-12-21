@@ -137,7 +137,7 @@ service cloud.firestore {
           'displayName', 'photoURL', 'nationality', 'visaStatus', 'dateOfBirth', 'gender', 
           'linkedin', 'experience', 'education', 'skills', 'languages', 'references', 
           'professionalSummary', 'updatedAt', 'activities', 'address', 'phone', 'website',
-          'projects', 'certifications', 'signatureURL'
+          'projects', 'certifications', 'signatureURL', 'formAnswers'
         ]) &&
         incoming().uid == existing().uid &&
         incoming().email == existing().email &&
