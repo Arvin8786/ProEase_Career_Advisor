@@ -53,6 +53,7 @@ import { SignatureManager } from './SignatureManager';
 import { ai, MODELS } from '@/lib/gemini';
 import { updateUploadedDoc, shareUploadedDoc } from '@/lib/uploadedDocsStorage';
 import { updateLocalProfileField } from '@/lib/profileStorage';
+import { explainAiFailure } from '@/lib/api';
 import { parseSafeJson } from '@/lib/aiUtils';
 import { exportDocumentPdf, fillPdfForm, readPdfFormFields, bytesToDataUrl, dataUrlToBytes, looksLikePdf } from '@/lib/pdfExport';
 import {
@@ -796,7 +797,11 @@ export function UploadedDocumentEditor({
   };
 
   const handleAiAutoMatchRequirements = async () => {
-    if (!profile) return;
+    if (!profile) {
+      setSaveSuccessMsg('Your profile is still loading. Wait a moment and try again, or sign in again.');
+      setTimeout(() => setSaveSuccessMsg(null), 6000);
+      return;
+    }
     setIsAiMatching(true);
     try {
       // A PDF with real form boxes: fill the boxes themselves.
@@ -989,7 +994,7 @@ Return ONLY a JSON array like:
           }
         } catch (aiErr) {
           console.warn('AI form reader unavailable:', aiErr);
-          setSaveSuccessMsg("I couldn't find labelled blanks in this document's text, and the AI reader for scans couldn't be reached. Try again in a moment, or use the profile buttons to add details.");
+          setSaveSuccessMsg(`I couldn't find labelled blanks in this document's text. ${explainAiFailure(aiErr)} Use the profile buttons to add details by hand.`);
           setTimeout(() => setSaveSuccessMsg(null), 9000);
           return;
         }
@@ -1592,6 +1597,9 @@ Return ONLY a JSON array like:
           isOpen={isSigModalOpen}
           onClose={() => setIsSigModalOpen(false)}
           savedSignature={profile?.signatureURL}
+          onSaveToProfile={async (sigData) => {
+            if (profile?.uid) await updateLocalProfileField(profile.uid, { signatureURL: sigData });
+          }}
           onConfirm={(sigUrl) => {
             addSignatureElement(sigUrl);
           }}

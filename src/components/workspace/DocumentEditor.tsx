@@ -61,6 +61,7 @@ import { getGeneratedDocs, GeneratedDoc as DocHistory, deleteGeneratedDoc, updat
 import { DocumentPreviewer } from './DocumentPreviewer';
 import { extractProfileDetails } from '@/services/gemini';
 import { updateLocalProfileField } from '@/lib/profileStorage';
+import { explainAiFailure } from '@/lib/api';
 import jsPDF from 'jspdf';
 import { safeHtml2Canvas as html2canvas } from '@/lib/html2canvasSafe';
 import { 
@@ -659,7 +660,7 @@ Return ONLY a JSON array like:
             });
         } catch (err) {
           console.warn('AI form reader unavailable:', err);
-          showMsg("I couldn't find labelled blanks in the text of this document, and the AI reader for scans couldn't be reached. Please try again in a moment, or add text by hand." );
+          showMsg(`I couldn't find labelled blanks in the text of this document. ${explainAiFailure(err)} You can add text and your signature by hand.`);
           return;
         }
       }

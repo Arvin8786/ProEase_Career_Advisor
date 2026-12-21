@@ -27,3 +27,15 @@ export async function fetchApi(path: string, init?: RequestInit): Promise<Respon
   }
   return response;
 }
+
+/**
+ * Plain-language reason an AI step failed, for messages shown to the user.
+ * The static site has no backend, and that case must not read as "try again".
+ */
+export function explainAiFailure(err: unknown): string {
+  const message = err instanceof Error ? err.message : '';
+  if (/AI features are unavailable|cannot host the AI service|AI service address/i.test(message)) {
+    return 'The AI reader is not connected on this site, so scans and photos cannot be read automatically.';
+  }
+  return "The AI reader couldn't be reached.";
+}

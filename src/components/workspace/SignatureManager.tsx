@@ -192,7 +192,13 @@ export function SignatureManager({
   );
   
   // Draw State
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  // The dialog mounts its content after `isOpen` flips, so re-run the pad setup when the canvas appears.
+  const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null);
+  const setCanvasNode = useCallback((node: HTMLCanvasElement | null) => {
+    canvasRef.current = node;
+    setCanvasEl(node);
+  }, []);
   const sigPadRef = useRef<SignaturePad | null>(null);
   const [drawColor, setDrawColor] = useState<string>('#0f172a'); // default black
   const [penWidth, setPenWidth] = useState<number>(2.5);
@@ -213,10 +219,12 @@ export function SignatureManager({
 
   // Persistence checkbox
   const [saveToVault, setSaveToVault] = useState(true);
+  const [saveError, setSaveError] = useState('');
 
   // Reset or setup whenever opened
   useEffect(() => {
     if (isOpen) {
+      setSaveError('');
       if (savedSignature) {
         setActiveTab('saved');
       } else {
@@ -253,8 +261,9 @@ export function SignatureManager({
   }, []);
 
   useEffect(() => {
-    if (activeTab === 'draw' && canvasRef.current && isOpen) {
-      sigPadRef.current = new SignaturePad(canvasRef.current, {
+    if (activeTab === 'draw' && canvasEl && isOpen) {
+      sigPadRef.current?.off();
+      sigPadRef.current = new SignaturePad(canvasEl, {
         backgroundColor: 'rgba(255, 255, 255, 0)',
         penColor: drawColor,
         minWidth: Math.max(0.5, penWidth - 1),
@@ -272,7 +281,7 @@ export function SignatureManager({
         clearTimeout(timeout);
       };
     }
-  }, [activeTab, isOpen, drawColor, penWidth, resizeCanvas]);
+  }, [activeTab, isOpen, canvasEl, drawColor, penWidth, resizeCanvas]);
 
   // Handle ink color change
   const handleColorChange = (color: string) => {
@@ -304,7 +313,9 @@ export function SignatureManager({
       try {
         await onSaveToProfile(finalData);
       } catch (e) {
-        console.error("Failed to save to profile vault:", e);
+        console.error("Failed to save signature to profile:", e);
+        setSaveError("Your signature could not be saved to your profile. Untick \"Save to my Career Vault\" to use it on this document only, or try again.");
+        return;
       }
     }
 
@@ -417,7 +428,9 @@ export function SignatureManager({
       try {
         await onSaveToProfile(finalData);
       } catch (e) {
-        console.error("Failed to save to profile:", e);
+        console.error("Failed to save signature to profile:", e);
+        setSaveError("Your signature could not be saved to your profile. Untick \"Save to my Career Vault\" to use it on this document only, or try again.");
+        return;
       }
     }
 
@@ -453,6 +466,9 @@ export function SignatureManager({
             </div>
           </div>
         </DialogHeader>
+        {saveError && (
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">{saveError}</p>
+        )}
 
         <Tabs value={activeTab} onValueChange={(val: any) => { stopCamera(); setActiveTab(val); }} className="w-full mt-3">
           <TabsList className="grid w-full grid-cols-4 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl h-12">
@@ -554,7 +570,7 @@ export function SignatureManager({
             {/* Drawing Canvas Area */}
             <div className="relative rounded-2xl bg-slate-50 dark:bg-slate-950 border-2 border-dashed border-slate-200 dark:border-slate-800 overflow-hidden shadow-inner flex flex-col items-center">
               <canvas 
-                ref={canvasRef} 
+                ref={setCanvasNode}
                 className="w-full h-[220px] cursor-crosshair block touch-none" 
               />
               {!hasDrawn && (
