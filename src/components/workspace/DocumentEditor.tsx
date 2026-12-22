@@ -34,9 +34,12 @@ import {
   Move
 } from 'lucide-react';
 import { pdfjsLib } from '@/lib/pdfWorker';
-import mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
 import { SpreadsheetViewer } from './SpreadsheetViewer';
+import { WordDocumentViewer } from './WordDocumentViewer';
+import { FormAnswersPrompt, askableGaps, splitAnswers } from './FormAnswersPrompt';
+import { readPictureForm, unrotatePoint } from '@/lib/ocrRuns';
+import { answersToRemember, saveFormAnswers } from '@/lib/formMemory';
 import { cn } from '@/lib/utils';
 import { parseSafeJson } from '@/lib/aiUtils';
 import { EditorOverlayItem, OVERLAY_TEXT_INSET } from './EditorOverlayItem';
@@ -50,6 +53,8 @@ import {
   findMissingProfileFields,
   topForBaseline,
   PROFILE_FIELD_LABELS,
+  matchProfileField,
+  type ProfileFieldKey,
 } from '@/lib/formFieldMatching';
 import {
   mergeExtractedIntoProfile,
@@ -91,6 +96,10 @@ interface DocElement {
   fontWeight?: string;
   fontStyle?: string;
   pageNumber?: number;
+  /** The profile detail this box was filled from, so a correction can be remembered. */
+  fieldKey?: string;
+  /** What auto-fill put there, to tell a correction from the original answer. */
+  filledValue?: string;
 }
 
 interface PdfPageContainerProps {
@@ -199,6 +208,13 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [isAiProcessing, setIsAiProcessing] = useState(false);
+  // Details the form asked for that the profile lacks, and answers typed for them in this session.
+  const [missingKeys, setMissingKeys] = useState<string[]>([]);
+  const sessionAnswers = useRef<Record<string, string>>({});
+  const profileWithAnswers = () => {
+    const { formAnswers, profileFields } = splitAnswers(sessionAnswers.current);
+    return profile ? { ...profile, ...profileFields, formAnswers: { ...(profile.formAnswers || {}), ...formAnswers } } : profile;
+  };
   const [zoom, setZoom] = useState(1);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
@@ -234,6 +250,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
   const [formFieldCount, setFormFieldCount] = useState(0);
   const [fileNotice, setFileNotice] = useState<string | null>(null);
   const [sheetDoc, setSheetDoc] = useState<any>(null);
+  const [wordDoc, setWordDoc] = useState<any>(null);
 
   const pendingProfileUpdates = profile && extractedProfile ? mergeExtractedIntoProfile(profile, extractedProfile) : {};
   const pendingProfileChanges = profile ? describeProfileUpdates(pendingProfileUpdates, profile) : [];
@@ -428,9 +445,15 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
         setNumPages(1);
         setCurrentPage(1);
       } else if (name.endsWith('.docx')) {
-        const arrayBuffer = await selectedFile.arrayBuffer();
-        const result = await mammoth.extractRawText({ arrayBuffer });
-        addTextElement(result.value);
+        // Word forms open in the Word view and are filled inside the file, keeping their layout.
+        const bytes = new Uint8Array(await selectedFile.arrayBuffer());
+        setFile(null);
+        setWordDoc({
+          id: `upload-${Date.now()}`, userId: profile?.uid || '', title: selectedFile.name.replace(/\.[^/.]+$/, ''),
+          fileName: selectedFile.name, fileType: selectedFile.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          fileData: bytesToDataUrl(bytes, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'), fileSize: bytes.length,
+          category: 'other', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+        });
       } else if (name.endsWith('.doc')) {
         setFile(null);
         alert('Old Word files (.doc) can\'t be opened here. Please save it as .docx or PDF in Word and upload that.');
@@ -464,8 +487,21 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
     extractedTextLines: string[];
     localLabelCandidates: Array<{ page: number; text: string; x: number; y: number; widthPct: number; heightPct?: number }>;
     rulesByPage: Record<number, PageRules>;
+    pictureByPage: Record<number, { skew: number; width: number; height: number }>;
   }> => {
     const rulesByPage: Record<number, PageRules> = {};
+    const pictureByPage: Record<number, { skew: number; width: number; height: number }> = {};
+    const readPicture = async (source: HTMLCanvasElement | HTMLImageElement, page: number) => {
+      try {
+        setAiStatusMsg('Reading the picture on this device. The first time takes a little longer.');
+        const reading = await readPictureForm(source as any, page);
+        localLabelCandidates.push(...reading.runs);
+        rulesByPage[page] = reading.rules;
+        pictureByPage[page] = reading;
+      } catch (err) {
+        console.warn(`Could not read page ${page} on this device:`, err);
+      }
+    };
     const pageImages: Array<{ page: number; data: string; mimeType: string }> = [];
     const extractedTextLines: string[] = [];
     const localLabelCandidates: Array<{ page: number; text: string; x: number; y: number; widthPct: number; heightPct?: number }> = [];
@@ -475,10 +511,12 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
       const pagesToScan = Math.min(numPages || pdfDoc.numPages || 1, 5);
       for (let p = 1; p <= pagesToScan; p++) {
         let imgBase64 = '';
+        let pageCanvas: HTMLCanvasElement | null = null;
         const domCanvas = canvases[p - 1] as HTMLCanvasElement | undefined;
         if (domCanvas && domCanvas.width > 0 && domCanvas.height > 0) {
           imgBase64 = domCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];
           rulesByPage[p] = rulesFromCanvas(domCanvas);
+          pageCanvas = domCanvas;
         }
         try {
           const page = await pdfDoc.getPage(p);
@@ -492,6 +530,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
               await page.render({ canvasContext: ctx, viewport }).promise;
               imgBase64 = offCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];
               rulesByPage[p] = rulesFromCanvas(offCanvas);
+              pageCanvas = offCanvas;
             }
           }
           const textContent = await page.getTextContent();
@@ -514,11 +553,21 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
         } catch (err) {
           console.warn(`PDF page ${p} extraction notice:`, err);
         }
+        // A scanned page has no text layer: read its words on this device.
+        if (pageCanvas && !localLabelCandidates.some(c => c.page === p)) await readPicture(pageCanvas, p);
         if (imgBase64) {
           pageImages.push({ page: p, data: imgBase64, mimeType: 'image/jpeg' });
         }
       }
     } else if (imageUrl) {
+      try {
+        const img = new Image();
+        img.src = imageUrl;
+        await img.decode();
+        await readPicture(img, 1);
+      } catch (err) {
+        console.warn('Could not open the picture:', err);
+      }
       try {
         const resp = await fetch(imageUrl);
         const blob = await resp.blob();
@@ -547,7 +596,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
       }
     }
 
-    return { pageImages, extractedTextLines, localLabelCandidates, rulesByPage };
+    return { pageImages, extractedTextLines, localLabelCandidates, rulesByPage, pictureByPage };
   };
 
   /** On-screen size of each page, in CSS pixels. */
@@ -570,7 +619,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
     setIsAiProcessing(true);
     setAiStatusMsg(null);
 
-    const values = buildProfileFieldValues(profile, { today: new Date() });
+    const values = buildProfileFieldValues(profileWithAnswers(), { today: new Date() });
     const showMsg = (msg: string) => {
       setAiStatusMsg(msg);
       setTimeout(() => setAiStatusMsg(null), 9000);
@@ -582,8 +631,9 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
     try {
       // 1. A PDF with real form boxes: fill the boxes themselves.
       if (pdfBytes && formFieldCount > 0) {
-        const { bytes, filled, fields } = await fillPdfForm(pdfBytes, values);
+        const { bytes, filled, fields } = await fillPdfForm(pdfBytes, values, buildTableData(profile));
         if (filled.length) await loadPdfFromBytes(bytes);
+        setMissingKeys(fields.filter(f => f.kind === 'text' && !f.value && !filled.includes(f.name)).map(f => matchProfileField(f.name.split('.').pop() || f.name)).filter((k): k is ProfileFieldKey => !!k && !values[k]));
         const empty = fields.filter(f => f.kind === 'text' && !f.value).length - filled.length;
         showMsg(filled.length
           ? `Filled ${filled.length} of ${fields.length} form boxes from your profile.${empty > 0 ? ` ${empty} ${empty === 1 ? 'box needs' : 'boxes need'} details your profile doesn't have, so you can type ${empty === 1 ? 'it' : 'them'} in after download.` : ''}`
@@ -592,33 +642,45 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
       }
 
       // 2. Printed labels such as "Name: ______": write the value on the line.
-      const { pageImages, extractedTextLines, localLabelCandidates, rulesByPage } = await captureEditorPages();
+      const { pageImages, extractedTextLines, localLabelCandidates, rulesByPage, pictureByPage } = await captureEditorPages();
       const sizes = measurePages();
+      // Positions planned on a straightened picture go back onto the picture as shown.
+      const shown = (page: number, x: number, y: number) => {
+        const pic = pictureByPage[page];
+        return pic ? unrotatePoint(x, y, pic.skew, pic.width, pic.height) : { x, y };
+      };
       const rawPlanned = planLabelFills(localLabelCandidates, values);
       // Table cells first, then label answers fitted inside their own cells.
       const cellFills = planCellFills(localLabelCandidates, rulesByPage, values, buildTableData(profile), sizes);
       const planned = rawPlanned.filter(f => f.key === 'signature');
       const fittedLabels = fitLabelFills(rawPlanned, localLabelCandidates, rulesByPage, sizes, cellFills);
       const missing = findMissingProfileFields(localLabelCandidates, values);
+      setMissingKeys(missing);
       let newElements: DocElement[] = planned.map((fill) => {
         const pageHeight = sizes[fill.page]?.height || 0;
         const height = 45;
         const width = 112;
-        const top = pageHeight ? fill.baseline - (height / pageHeight) * 100 + 0.4 : fill.y - 3;
-        return { id: Math.random().toString(36).slice(2, 11), type: 'signature', pageNumber: fill.page, x: fill.x, y: Math.max(0, top), content: fill.value, width, height };
+        const at = shown(fill.page, fill.x, fill.baseline);
+        const top = pageHeight ? at.y - (height / pageHeight) * 100 + 0.4 : at.y - 3;
+        return { id: Math.random().toString(36).slice(2, 11), type: 'signature', pageNumber: fill.page, x: at.x, y: Math.max(0, top), content: fill.value, width, height };
       });
       // Table cells and boxes: the answer goes inside the cell, fitted to its size.
-      newElements = [...newElements, ...[...fittedLabels, ...cellFills].map((fill): DocElement => ({
-        id: Math.random().toString(36).slice(2, 11),
-        type: 'text',
-        pageNumber: fill.page,
-        x: fill.x,
-        y: topForBaseline(fill.baseline, fill.fontSize, sizes[fill.page]?.height || 0, OVERLAY_TEXT_INSET.top),
-        content: fill.value,
-        fontSize: fill.fontSize,
-        fontWeight: 'normal',
-        fontStyle: 'normal',
-      }))];
+      newElements = [...newElements, ...[...fittedLabels, ...cellFills].map((fill): DocElement => {
+        const at = shown(fill.page, fill.x, fill.baseline);
+        return {
+          id: Math.random().toString(36).slice(2, 11),
+          type: 'text',
+          pageNumber: fill.page,
+          x: at.x,
+          y: topForBaseline(at.y, fill.fontSize, sizes[fill.page]?.height || 0, OVERLAY_TEXT_INSET.top),
+          content: fill.value,
+          fontSize: fill.fontSize,
+          fontWeight: 'normal',
+          fontStyle: 'normal',
+          fieldKey: fill.key !== 'table' ? String(fill.key) : undefined,
+          filledValue: fill.value,
+        };
+      })];
 
       // 3. The AI reader runs alongside the rules on every page, for labels, boxes and options the rules miss.
       let usedAi = false;
@@ -677,7 +739,8 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
       const existing = new Set(elements.map(el => `${el.pageNumber || 1}|${Math.round(el.y)}|${el.content}`));
       const fresh = newElements.filter(el => !existing.has(`${el.pageNumber || 1}|${Math.round(el.y)}|${el.content}`));
       setElements(prev => [...prev, ...fresh]);
-      showMsg(`Placed ${fresh.length} ${fresh.length === 1 ? 'detail' : 'details'} from your profile${usedAi ? ' (found by the AI reader, so check the positions)' : ''}. Drag any that need adjusting.${missingNote(missing)}`);
+      const readOnDevice = Object.keys(pictureByPage).length > 0;
+      showMsg(`Placed ${fresh.length} ${fresh.length === 1 ? 'detail' : 'details'} from your profile${usedAi ? ' (found by the AI reader, so check the positions)' : readOnDevice ? ' (read from the picture on this device, so check the positions)' : ''}. Drag any that need adjusting.${missingNote(missing)}`);
     } catch (error) {
       console.error("Auto-fill Error:", error);
       showMsg("Auto-fill couldn't read this document. You can still add text and your signature by hand.");
@@ -889,11 +952,39 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
 
   const finishedFileName = () => `${(file?.name || 'document').replace(/\.[^.]+$/, '')}_filled.pdf`;
 
+  /** Keeps corrections to saved answers (notice period, IC number...) for the next form. */
+  const rememberCorrections = () => {
+    const edited = elements.filter(el => el.type === 'text' && el.fieldKey && el.content !== el.filledValue).map(el => ({ key: el.fieldKey, value: el.content }));
+    const answers = answersToRemember(edited, profileWithAnswers()?.formAnswers);
+    if (!Object.keys(answers).length) return '';
+    sessionAnswers.current = { ...sessionAnswers.current, ...answers };
+    void saveFormAnswers(profileWithAnswers(), answers).catch(() => {});
+    return `I'll use your changes to ${Object.keys(answers).map(k => PROFILE_FIELD_LABELS[k as ProfileFieldKey].toLowerCase()).join(', ')} on your next forms.`;
+  };
+
+  /** Saves answers typed into the prompt, then fills again with them. */
+  const handleSaveGapAnswers = async (typed: Record<string, string>) => {
+    const { formAnswers, profileFields } = splitAnswers(typed);
+    sessionAnswers.current = { ...sessionAnswers.current, ...formAnswers, ...profileFields };
+    if (profile?.uid) {
+      try {
+        if (Object.keys(formAnswers).length) await saveFormAnswers(profileWithAnswers(), formAnswers);
+        if (Object.keys(profileFields).length) await updateLocalProfileField(profile.uid, { ...profileFields, updatedAt: new Date() } as any);
+      } catch (e) {
+        console.warn('Could not save the answers:', e);
+      }
+    }
+    setMissingKeys([]);
+    await handleAiAutoFill();
+  };
+
   const handleDownload = async () => {
     if (!file) return;
     setSelectedElementId(null);
     setIsDownloading(true);
     try {
+      const remembered = rememberCorrections();
+      if (remembered) { setAiStatusMsg(remembered); setTimeout(() => setAiStatusMsg(null), 6000); }
       downloadBytes(await buildFinishedPdf(), finishedFileName());
     } catch (error) {
       console.error("Download failed:", error);
@@ -908,6 +999,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
     setSelectedElementId(null);
     setIsSavingToVault(true);
     try {
+      const remembered = rememberCorrections();
       const bytes = await buildFinishedPdf();
       const recognised = recognizeUploadedDocument(documentText || baseContent || '', file.name);
       await saveUploadedDoc(profile.uid, {
@@ -922,7 +1014,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
         issueDate: recognised.issueDate,
         notes: 'Filled in the document editor.',
       });
-      alert("Saved to My Documents in your Career Vault as a PDF.");
+      alert(`Saved to My Documents in your Career Vault as a PDF.${remembered ? ` ${remembered}` : ''}`);
     } catch (error) {
       console.error("Save to vault failed:", error);
       alert("The document could not be saved. Please check your storage and try again.");
@@ -1562,6 +1654,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
                         {fileNotice}
                       </div>
                     )}
+                    <FormAnswersPrompt tone="light" keys={askableGaps(missingKeys)} onSave={handleSaveGapAnswers} busy={isAiProcessing} />
                     {aiStatusMsg && (
                       <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
                         {aiStatusMsg}
@@ -1785,6 +1878,14 @@ Return ONLY a JSON array of fields to place on the document canvas:
         isOpen={!!sheetDoc}
         onClose={() => setSheetDoc(null)}
         document={sheetDoc}
+        profile={profile}
+        autoFill
+        canSave={false}
+      />
+      <WordDocumentViewer
+        isOpen={!!wordDoc}
+        onClose={() => setWordDoc(null)}
+        document={wordDoc}
         profile={profile}
         autoFill
         canSave={false}

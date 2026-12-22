@@ -18,21 +18,45 @@ export interface PixelData { data: ArrayLike<number>; width: number; height: num
 /** Finds long dark horizontal and vertical lines (table borders). Coordinates are percent of the page. */
 export function detectRules(img: PixelData, options: { minLenPct?: number; dark?: number } = {}): PageRules {
   const { width: w, height: h, data } = img;
-  const dark = options.dark ?? 110;
+  // Paper in a photo is grey, not white: judge "dark" against the page's own background.
+  const lum = (i: number) => data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11;
+  const samples: number[] = [];
+  const sampleStep = Math.max(1, Math.floor((w * h) / 20000));
+  for (let p = 0; p < w * h; p += sampleStep) samples.push(lum(p * 4));
+  samples.sort((a, b) => a - b);
+  const background = samples.length ? samples[Math.floor(samples.length * 0.75)] : 255;
+  const dark = options.dark ?? Math.max(95, Math.min(150, background - 100));
+  const maxGap = Math.max(2, Math.round(w / 300));
   const minLen = Math.max(8, Math.round(w * (options.minLenPct ?? 6) / 100));
-  const isDark = (x: number, y: number) => {
+  const ink = (x: number, y: number) => {
     const i = (y * w + x) * 4;
-    return (data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11) < dark && data[i + 3] > 40;
+    if (data[i + 3] <= 40) return 0;
+    return Math.max(0, background - lum(i));
+  };
+  const need = background - dark;
+  // A thin line drawn between two pixel rows (or columns) shows as two grey
+  // ones; together they hold as much ink as one dark pixel.
+  const darkH = (x: number, y: number) => {
+    const a = ink(x, y);
+    if (a > need) return true;
+    // Only a thin stroke with clear space above and below counts, so the
+    // bottoms of letters don't join into a line.
+    return y > 0 && y + 2 < h && a > need * 0.3 && a + ink(x, y + 1) > need && ink(x, y - 1) < need * 0.3 && ink(x, y + 2) < need * 0.3;
+  };
+  const darkV = (x: number, y: number) => {
+    const a = ink(x, y);
+    if (a > need) return true;
+    return x > 0 && x + 2 < w && a > need * 0.3 && a + ink(x + 1, y) > need && ink(x - 1, y) < need * 0.3 && ink(x + 2, y) < need * 0.3;
   };
   const rawH: Array<{ y: number; x0: number; x1: number }> = [];
   for (let y = 0; y < h; y++) {
     let start = -1, gap = 0;
     for (let x = 0; x <= w; x++) {
-      const d = x < w && isDark(x, y);
+      const d = x < w && darkH(x, y);
       if (d) { if (start < 0) start = x; gap = 0; }
       else if (start >= 0) {
         gap++;
-        if (gap > 2 || x === w) { const end = x - gap; if (end - start >= minLen) rawH.push({ y, x0: start, x1: end }); start = -1; gap = 0; }
+        if (gap > maxGap || x === w) { const end = x - gap; if (end - start >= minLen) rawH.push({ y, x0: start, x1: end }); start = -1; gap = 0; }
       }
     }
   }
@@ -41,11 +65,11 @@ export function detectRules(img: PixelData, options: { minLenPct?: number; dark?
   for (let x = 0; x < w; x++) {
     let start = -1, gap = 0;
     for (let y = 0; y <= h; y++) {
-      const d = y < h && isDark(x, y);
+      const d = y < h && darkV(x, y);
       if (d) { if (start < 0) start = y; gap = 0; }
       else if (start >= 0) {
         gap++;
-        if (gap > 2 || y === h) { const end = y - gap; if (end - start >= minLenV) rawV.push({ x, y0: start, y1: end }); start = -1; gap = 0; }
+        if (gap > maxGap || y === h) { const end = y - gap; if (end - start >= minLenV) rawV.push({ x, y0: start, y1: end }); start = -1; gap = 0; }
       }
     }
   }
@@ -78,7 +102,36 @@ export function detectRules(img: PixelData, options: { minLenPct?: number; dark?
     vg.push(r);
   }
   flushV();
-  return { h: mergedH, v: mergedV };
+  return { h: joinCollinear(mergedH, 'h'), v: joinCollinear(mergedV, 'v') };
+}
+
+/** Joins pieces of one line broken by noise or a faint print ("—— ——" becomes "————"). */
+function joinCollinear<T extends HRule | VRule>(rules: T[], dir: 'h' | 'v'): T[] {
+  const pos = (r: any) => (dir === 'h' ? r.y : r.x);
+  const a0 = (r: any) => (dir === 'h' ? r.x0 : r.y0);
+  const a1 = (r: any) => (dir === 'h' ? r.x1 : r.y1);
+  const sorted = [...rules].sort((p, q) => pos(p) - pos(q) || a0(p) - a0(q));
+  const out: any[] = [];
+  for (const r of sorted) {
+    const prev = out.find(o => Math.abs(pos(o) - pos(r)) < 0.35 && a0(r) - a1(o) < 2.5 && a1(r) > a0(o));
+    if (prev) {
+      if (dir === 'h') { prev.x0 = Math.min(prev.x0, (r as any).x0); prev.x1 = Math.max(prev.x1, (r as any).x1); }
+      else { prev.y0 = Math.min(prev.y0, (r as any).y0); prev.y1 = Math.max(prev.y1, (r as any).y1); }
+    } else out.push({ ...r });
+  }
+  return out;
+}
+
+/**
+ * Drops short "lines" that are really the bottoms of bold letters: a rule no
+ * longer than the word it sits under, within that word's height.
+ */
+export function withoutTextStrokes(rules: PageRules, runs: LabelCandidate[]): PageRules {
+  const h = rules.h.filter(r => !runs.some(run => {
+    const height = run.heightPct || 1.2;
+    return r.y >= run.y - height - 0.2 && r.y <= run.y + 0.45 && r.x0 >= run.x - 1.2 && r.x1 <= run.x + run.widthPct + 1.2;
+  }));
+  return h.length === rules.h.length ? rules : { h, v: rules.v };
 }
 
 export interface CellBox { left: number; right: number; top: number; bottom: number }
@@ -146,12 +199,12 @@ type RefColumn = 'name' | 'relationship' | 'company' | 'position' | 'phone' | 'e
 type JobColumn = 'company' | 'position' | 'period' | 'from' | 'to' | 'reason' | 'salary' | 'duties';
 
 const EDU_COLUMNS: Array<[EduColumn, RegExp]> = [
-  [ 'school', /\b(school|college|university|institution|institute)\b/ ],
-  [ 'degree', /\b(highest standard|qualification|degree|diploma|certificate obtained|standard)\b/ ],
+  [ 'school', /\b(school|college|university|institution|institute|institusi|sekolah|universiti|kolej|nama institusi)\b/ ],
+  [ 'degree', /\b(highest standard|qualification|degree|diploma|certificate obtained|standard|kelayakan|sijil|ijazah)\b/ ],
   [ 'country', /\bcountry\b/ ],
-  [ 'field', /\b(field|major|course|subject)\b/ ],
-  [ 'from', /^(date )?(from|start|commenced)\b/ ],
-  [ 'to', /^(date )?(to|end|completed|until)\b/ ],
+  [ 'field', /\b(field|major|course|subject|bidang|kursus)\b/ ],
+  [ 'from', /^(date )?(from|start|commenced)\b|^(tahun )?(dari|mula)\b/ ],
+  [ 'to', /^(date )?(to|end|completed|until)\b|^(tahun )?(hingga|sehingga|tamat)\b/ ],
 ];
 const REF_COLUMNS: Array<[RefColumn, RegExp]> = [
   [ 'relationship', /\b(relation|relationship)\b/ ],
@@ -162,14 +215,14 @@ const REF_COLUMNS: Array<[RefColumn, RegExp]> = [
   [ 'name', /\bname\b/ ],
 ];
 const JOB_COLUMNS: Array<[JobColumn, RegExp]> = [
-  [ 'company', /\b(company|employer|organi[sz]ation)\b/ ],
-  [ 'position', /\b(position|designation|job title|title|role)\b/ ],
-  [ 'period', /\bperiod\b|\bduration\b|\bdates?\b of employment/ ],
-  [ 'from', /^(date )?(from|start)\b/ ],
-  [ 'to', /^(date )?(to|end)\b/ ],
-  [ 'reason', /\breason\b/ ],
-  [ 'salary', /\b(salary|pay|remuneration)\b/ ],
-  [ 'duties', /\b(duties|responsibilit|job description|description)\b/ ],
+  [ 'company', /\b(company|employer|organi[sz]ation|majikan|syarikat)\b/ ],
+  [ 'position', /\b(position|designation|job title|title|role|jawatan)\b/ ],
+  [ 'period', /\bperiod\b|\bduration\b|\bdates?\b of employment|\btempoh\b/ ],
+  [ 'from', /^(date )?(from|start)\b|^(dari|mula)\b/ ],
+  [ 'to', /^(date )?(to|end)\b|^(hingga|sehingga|tamat)\b/ ],
+  [ 'reason', /\b(reason|sebab)\b/ ],
+  [ 'salary', /\b(salary|pay|remuneration|gaji)\b/ ],
+  [ 'duties', /\b(duties|responsibilit|job description|description|tugas|tanggungjawab)\b/ ],
 ];
 
 function columnKind<T extends string>(text: string, table: Array<[T, RegExp]>): T | null {
@@ -303,7 +356,7 @@ export function planCellFills(
   const pages = [...new Set(runs.map(r => r.page))];
   for (const page of pages) {
     const pageRuns = runs.filter(r => r.page === page);
-    const rules = rulesByPage[page] || { h: [], v: [] };
+    const rules = withoutTextStrokes(rulesByPage[page] || { h: [], v: [] }, pageRuns);
     const size = pageSizes[page] || { width: 800, height: 1100 };
     const cells = buildCells(pageRuns, rules);
     const used = new Set<string>();
@@ -448,7 +501,7 @@ export function fitLabelFills(
     const blocked = [...(cellFills.headerBoxes || []), ...cellFills];
     if (blocked.some(b => b.page === f.page && inBox(b.box, f.x - 1, f.baseline))) continue;
     if (f.key === 'signature') continue;
-    const rules = rulesByPage[f.page] || { h: [], v: [] };
+    const rules = withoutTextStrokes(rulesByPage[f.page] || { h: [], v: [] }, runs.filter(r => r.page === f.page));
     const size = pageSizes[f.page] || { width: 800, height: 1100 };
     const pageRuns = runs.filter(r => r.page === f.page);
     const box = cellAround(rules, Math.max(0, f.x - 1.5), f.baseline - 0.6, pageRuns);
@@ -473,4 +526,14 @@ export function fitLabelFills(
     }
   }
   return out;
+}
+
+/** Which column of an education or work history table a title names ("Institution", "Jawatan"...). */
+export function tableColumnKind(title: string, table: 'education' | 'jobs'): string | null {
+  return table === 'education' ? columnKind(title, EDU_COLUMNS) : columnKind(title, JOB_COLUMNS);
+}
+
+/** The value for one cell of a history table row, formatted for its column title. */
+export function tableCellValue(kind: string, row: Record<string, string | undefined>, title: string): string {
+  return cellValue(kind, row, title);
 }

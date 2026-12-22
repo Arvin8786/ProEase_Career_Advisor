@@ -63,6 +63,8 @@ import {
 import { shareDocuments, describeOutcome, type SharePlatform } from '@/lib/shareDocuments';
 import { cn } from '@/lib/utils';
 import { UploadedDocumentEditor } from './UploadedDocumentEditor';
+import { WordDocumentViewer } from './WordDocumentViewer';
+import { isWordDoc } from '@/lib/docxFill';
 import { SpreadsheetViewer, isSpreadsheetDoc } from './SpreadsheetViewer';
 import { loadWorkbook, planSheetFills } from '@/lib/spreadsheet';
 import { buildProfileFieldValues, PROFILE_FIELD_LABELS } from '@/lib/formFieldMatching';
@@ -1030,10 +1032,21 @@ export function UploadedDocumentsVault({ profile, onDocCountChange }: UploadedDo
           setDocToEdit(updatedDoc);
         }}
       />
-      <UploadedDocumentEditor
-        isOpen={!!docToEdit && !isSpreadsheetDoc(docToEdit)}
+      <WordDocumentViewer
+        isOpen={!!docToEdit && isWordDoc(docToEdit)}
         onClose={() => { setDocToEdit(null); setAutoFillDocId(null); }}
-        document={docToEdit && !isSpreadsheetDoc(docToEdit) ? docToEdit : null}
+        document={docToEdit && isWordDoc(docToEdit) ? docToEdit : null}
+        autoFill={!!docToEdit && docToEdit.id === autoFillDocId}
+        profile={profile}
+        onSaveSuccess={(updatedDoc) => {
+          setDocs(prev => prev.map(d => d.id === updatedDoc.id ? updatedDoc : d));
+          setDocToEdit(updatedDoc);
+        }}
+      />
+      <UploadedDocumentEditor
+        isOpen={!!docToEdit && !isSpreadsheetDoc(docToEdit) && !isWordDoc(docToEdit)}
+        onClose={() => { setDocToEdit(null); setAutoFillDocId(null); }}
+        document={docToEdit && !isSpreadsheetDoc(docToEdit) && !isWordDoc(docToEdit) ? docToEdit : null}
         autoFill={!!docToEdit && docToEdit.id === autoFillDocId}
         profile={profile}
         onSaveSuccess={(updatedDoc) => {
