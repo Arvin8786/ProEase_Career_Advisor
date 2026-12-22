@@ -53,6 +53,9 @@ import { SignatureManager } from './SignatureManager';
 import { ai, MODELS } from '@/lib/gemini';
 import { buildKnownDetails, buildFormReaderPrompt, parseAiPlacements, choiceWordsFor, dropOverlaps } from '@/lib/aiFormReader';
 import { planCellFills, fitLabelFills, buildTableData, rulesFromCanvas, type PageRules } from '@/lib/cellFill';
+import { readPictureForm, unrotatePoint } from '@/lib/ocrRuns';
+import { answersToRemember, saveFormAnswers } from '@/lib/formMemory';
+import { FormAnswersPrompt, askableGaps, splitAnswers } from './FormAnswersPrompt';
 import { updateUploadedDoc, shareUploadedDoc } from '@/lib/uploadedDocsStorage';
 import { updateLocalProfileField } from '@/lib/profileStorage';
 import { explainAiFailure } from '@/lib/api';
@@ -64,6 +67,7 @@ import {
   findMissingProfileFields,
   topForBaseline,
   PROFILE_FIELD_LABELS,
+  matchProfileField,
   type ProfileFieldKey,
 } from '@/lib/formFieldMatching';
 
@@ -86,6 +90,10 @@ export interface DocOverlayElement {
   backgroundColor?: string;
   width?: number;
   height?: number;
+  /** The profile detail this box was filled from, so a correction can be remembered. */
+  fieldKey?: string;
+  /** What auto-fill put there, to tell a correction from the original answer. */
+  filledValue?: string;
 }
 
 interface DetectedFieldMatch {
@@ -416,6 +424,13 @@ export function UploadedDocumentEditor({
 
   // AI Matching States
   const [isAiMatching, setIsAiMatching] = useState(false);
+  // Details the form asked for that the profile lacks, and answers typed for them in this session.
+  const [missingKeys, setMissingKeys] = useState<string[]>([]);
+  const sessionAnswers = useRef<Record<string, string>>({});
+  const profileWithAnswers = () => {
+    const { formAnswers, profileFields } = splitAnswers(sessionAnswers.current);
+    return profile ? { ...profile, ...profileFields, formAnswers: { ...(profile.formAnswers || {}), ...formAnswers } } : profile;
+  };
   const [detectedFields, setDetectedFields] = useState<DetectedFieldMatch[]>([]);
   const [showAiMatchesModal, setShowAiMatchesModal] = useState(false);
 
@@ -814,8 +829,9 @@ export function UploadedDocumentEditor({
     try {
       // A PDF with real form boxes: fill the boxes themselves.
       if (isPdf && pdfBytes && formFieldCount > 0) {
-        const values = buildProfileFieldValues(profile, { today: new Date(), companyOverride: docItem?.companyName || undefined });
-        const { bytes, filled, fields } = await fillPdfForm(pdfBytes, values);
+        const values = buildProfileFieldValues(profileWithAnswers(), { today: new Date(), companyOverride: docItem?.companyName || undefined });
+        const { bytes, filled, fields } = await fillPdfForm(pdfBytes, values, buildTableData(profile));
+        setMissingKeys(fields.filter(f => f.kind === 'text' && !f.value && !filled.includes(f.name)).map(f => matchProfileField(f.name.split('.').pop() || f.name)).filter((k): k is ProfileFieldKey => !!k && !values[k]));
         if (filled.length) {
           const reloaded = await pdfjsLib.getDocument({ data: bytes.slice(), cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.7.284/cmaps/', cMapPacked: true }).promise;
           setPdfBytes(bytes);
@@ -852,6 +868,8 @@ export function UploadedDocumentEditor({
       const extractedTextLines: string[] = [];
       const localLabelCandidates: Array<{ page: number; text: string; x: number; y: number; widthPct: number; heightPct?: number }> = [];
       const rulesByPage: Record<number, PageRules> = {};
+      // Pages read from a picture, and how far each picture is turned.
+      const pictureByPage: Record<number, { skew: number; width: number; height: number }> = {};
 
       if (isPdf && pdfDoc) {
         const renderedCanvases = document.querySelectorAll('.pdf-page-container canvas');
@@ -859,10 +877,12 @@ export function UploadedDocumentEditor({
 
         for (let p = 1; p <= pagesToScan; p++) {
           let pageImgBase64 = '';
+          let pageCanvas: HTMLCanvasElement | null = null;
           const domCanvas = renderedCanvases[p - 1] as HTMLCanvasElement | undefined;
           if (domCanvas && domCanvas.width > 0 && domCanvas.height > 0) {
             pageImgBase64 = domCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];
             rulesByPage[p] = rulesFromCanvas(domCanvas);
+            pageCanvas = domCanvas;
           }
 
           try {
@@ -878,6 +898,7 @@ export function UploadedDocumentEditor({
                 await page.render({ canvasContext: ctx, viewport }).promise;
                 pageImgBase64 = offCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];
                 rulesByPage[p] = rulesFromCanvas(offCanvas);
+                pageCanvas = offCanvas;
               }
             }
 
@@ -901,6 +922,18 @@ export function UploadedDocumentEditor({
           } catch (pageErr) {
             console.warn(`Could not extract metadata for page ${p}:`, pageErr);
           }
+          // A scanned page has no text layer: read its words on this device.
+          if (pageCanvas && !localLabelCandidates.some(c => c.page === p)) {
+            try {
+              setSaveSuccessMsg('Reading the scanned page on this device. The first time takes a little longer.');
+              const reading = await readPictureForm(pageCanvas, p);
+              localLabelCandidates.push(...reading.runs);
+              rulesByPage[p] = reading.rules;
+              pictureByPage[p] = reading;
+            } catch (ocrErr) {
+              console.warn(`Could not read scanned page ${p}:`, ocrErr);
+            }
+          }
 
           if (pageImgBase64) {
             pageImages.push({ page: p, data: pageImgBase64, mimeType: 'image/jpeg' });
@@ -908,6 +941,18 @@ export function UploadedDocumentEditor({
         }
       } else {
         if (docItem?.fileData?.startsWith('data:image/')) {
+          try {
+            setSaveSuccessMsg('Reading the picture on this device. The first time takes a little longer.');
+            const img = new Image();
+            img.src = docItem.fileData;
+            await img.decode();
+            const reading = await readPictureForm(img, 1);
+            localLabelCandidates.push(...reading.runs);
+            rulesByPage[1] = reading.rules;
+            pictureByPage[1] = reading;
+          } catch (ocrErr) {
+            console.warn('Could not read the picture:', ocrErr);
+          }
           const mimeMatch = docItem.fileData.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,/);
           pageImages.push({
             page: 1,
@@ -924,7 +969,7 @@ export function UploadedDocumentEditor({
         }
       }
 
-      const values = buildProfileFieldValues(profile, {
+      const values = buildProfileFieldValues(profileWithAnswers(), {
         today: new Date(),
         companyOverride: docItem?.companyName || undefined,
       });
@@ -934,6 +979,12 @@ export function UploadedDocumentEditor({
         : '';
       const sizes = measurePages();
       const newElementsToAdd: DocOverlayElement[] = [];
+      setMissingKeys(missing);
+      // Positions planned on a straightened picture go back onto the picture as shown.
+      const shown = (page: number, x: number, y: number) => {
+        const pic = pictureByPage[page];
+        return pic ? unrotatePoint(x, y, pic.skew, pic.width, pic.height) : { x, y };
+      };
 
       // 1. Table cells first, then printed labels such as "Name: ______", each fitted inside its own cell.
       const rawPlanned = planLabelFills(localLabelCandidates, values);
@@ -941,19 +992,22 @@ export function UploadedDocumentEditor({
       for (const fill of rawPlanned.filter(f => f.key === 'signature')) {
         const pageHeight = sizes[fill.page]?.height || 0;
         const height = 45;
+        const at = shown(fill.page, fill.x, fill.baseline);
         newElementsToAdd.push({
           id: `sig_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-          type: 'signature', page: fill.page, x: fill.x,
-          y: Math.max(0, pageHeight ? fill.baseline - (height / pageHeight) * 100 + 0.4 : fill.y - 3),
+          type: 'signature', page: fill.page, x: at.x,
+          y: Math.max(0, pageHeight ? at.y - (height / pageHeight) * 100 + 0.4 : at.y - 3),
           content: fill.value, label: 'Signature', width: 112, height,
         });
       }
       for (const fill of [...fitLabelFills(rawPlanned, localLabelCandidates, rulesByPage, sizes, cellFills), ...cellFills]) {
+        const at = shown(fill.page, fill.x, fill.baseline);
         newElementsToAdd.push({
           id: `txt_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-          type: 'text', page: fill.page, x: fill.x,
-          y: topForBaseline(fill.baseline, fill.fontSize, sizes[fill.page]?.height || 0, TEXT_INSET.top),
+          type: 'text', page: fill.page, x: at.x,
+          y: topForBaseline(at.y, fill.fontSize, sizes[fill.page]?.height || 0, TEXT_INSET.top),
           content: fill.value, label: fill.label, fontSize: fill.fontSize, fontWeight: 'normal', color: '#0f172a',
+          fieldKey: fill.key !== 'table' ? String(fill.key) : undefined, filledValue: fill.value,
         });
       }
 
@@ -1011,7 +1065,8 @@ export function UploadedDocumentEditor({
       const existing = new Set(elements.map(el => `${el.page || 1}|${Math.round(el.y)}|${el.content}`));
       const fresh = newElementsToAdd.filter(el => !existing.has(`${el.page || 1}|${Math.round(el.y)}|${el.content}`));
       setElements(prev => [...prev, ...fresh]);
-      setSaveSuccessMsg(`Placed ${fresh.length} ${fresh.length === 1 ? 'detail' : 'details'} from your profile${usedAi ? ' (found by the AI reader, so check the positions)' : ''}.${missingNote}`);
+      const readOnDevice = Object.keys(pictureByPage).length > 0;
+      setSaveSuccessMsg(`Placed ${fresh.length} ${fresh.length === 1 ? 'detail' : 'details'} from your profile${usedAi ? ' (found by the AI reader, so check the positions)' : readOnDevice ? ' (read from the picture on this device, so check the positions)' : ''}.${missingNote}`);
       setTimeout(() => setSaveSuccessMsg(null), 9000);
     } catch (err: any) {
       console.warn("AI Auto-Match notice:", err);
@@ -1097,6 +1152,32 @@ export function UploadedDocumentEditor({
   // SAVE & MULTI-PAGE EXPORT
   // ---------------------------------------------------------------------------
 
+  /** Keeps corrections to saved answers (notice period, IC number...) for the next form. */
+  const rememberCorrections = () => {
+    const edited = elements.filter(el => el.type === 'text' && el.fieldKey && el.content !== el.filledValue).map(el => ({ key: el.fieldKey, value: el.content }));
+    const answers = answersToRemember(edited, profileWithAnswers()?.formAnswers);
+    if (!Object.keys(answers).length) return '';
+    sessionAnswers.current = { ...sessionAnswers.current, ...answers };
+    void saveFormAnswers(profileWithAnswers(), answers).catch(() => {});
+    return ` I'll use your changes to ${Object.keys(answers).map(k => PROFILE_FIELD_LABELS[k as ProfileFieldKey].toLowerCase()).join(', ')} on your next forms.`;
+  };
+
+  /** Saves answers typed into the prompt, then fills again with them. */
+  const handleSaveGapAnswers = async (typed: Record<string, string>) => {
+    const { formAnswers, profileFields } = splitAnswers(typed);
+    sessionAnswers.current = { ...sessionAnswers.current, ...formAnswers, ...profileFields };
+    if (profile?.uid) {
+      try {
+        if (Object.keys(formAnswers).length) await saveFormAnswers(profileWithAnswers(), formAnswers);
+        if (Object.keys(profileFields).length) await updateLocalProfileField(profile.uid, { ...profileFields, updatedAt: new Date() } as any);
+      } catch (e) {
+        console.warn('Could not save the answers:', e);
+      }
+    }
+    setMissingKeys([]);
+    await handleAiAutoMatchRequirements();
+  };
+
   const buildFinishedPdf = async (): Promise<Uint8Array> => {
     if (!docItem) throw new Error('No document');
     const sizes = measurePages();
@@ -1118,6 +1199,7 @@ export function UploadedDocumentEditor({
     setSaveSuccessMsg(null);
 
     try {
+      const remembered = rememberCorrections();
       const bytes = await buildFinishedPdf();
       // The saved file is a real PDF with everything written into it.
       const updatedDoc = await updateUploadedDoc(profile.uid, docItem.id, {
@@ -1130,7 +1212,7 @@ export function UploadedDocumentEditor({
         updatedAt: new Date().toISOString()
       });
       setElements([]);
-      setSaveSuccessMsg("Saved. The filled document is stored as a PDF in your vault.");
+      setSaveSuccessMsg(`Saved. The filled document is stored as a PDF in your vault.${remembered}`);
       if (onSaveSuccess) {
         onSaveSuccess(updatedDoc);
       }
@@ -1148,6 +1230,8 @@ export function UploadedDocumentEditor({
     setSelectedElementId(null);
     setIsExporting(true);
     try {
+      const remembered = rememberCorrections();
+      if (remembered) { setSaveSuccessMsg(remembered.trim()); setTimeout(() => setSaveSuccessMsg(null), 6000); }
       const bytes = await buildFinishedPdf();
       const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
       const a = globalThis.document.createElement('a');
@@ -1390,6 +1474,8 @@ export function UploadedDocumentEditor({
                   )}
                 </Button>
               </div>
+
+              <FormAnswersPrompt keys={askableGaps(missingKeys)} onSave={handleSaveGapAnswers} busy={isAiMatching} />
 
               {/* QUICK INSERT PROFILE DETAILS PALETTE */}
               <div className="space-y-3">

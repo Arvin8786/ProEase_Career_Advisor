@@ -186,18 +186,18 @@ export function normaliseLabel(raw: string): string {
 }
 
 // Labels about somebody else (an emergency contact, a referee, a parent...).
-export const OTHER_PERSON = /\b(emergency|next of kin|kin|referee|reference|spouse|husband|wife|father|mother|parent|guardian|witness|supervisor|manager|hr|recruiter|interviewer|approved by|approver|issued by|authori[sz]ed|employer s|company s)\b/;
+export const OTHER_PERSON = /\b(emergency|next of kin|kin|referee|reference|spouse|husband|wife|father|mother|parent|guardian|witness|supervisor|manager|hr|recruiter|interviewer|approved by|approver|issued by|authori[sz]ed|employer s|company s|waris|kecemasan|penjamin|rujukan|suami|isteri|bapa|ibu|penjaga|saksi|pasangan|pengesah)\b/;
 
 const RULES: Array<{ key: ProfileFieldKey | null; test: RegExp }> = [
   // Answers a person saves once; these come before the generic "salary / passport" block below.
-  { key: 'idNumber', test: /\b(nric|ic no|ic number|identity card|identification (no|number)|mykad|national id|id no|id number|fin no|nric fin)\b/ },
+  { key: 'idNumber', test: /\b(nric|ic no|ic number|identity card|identification (no|number)|mykad|national id|id no|id number|fin no|nric fin|kad pengenalan|no k ?p|nombor k ?p|mykad no)\b/ },
   { key: 'race', test: /\b(race|ethnic|ethnicity|bangsa)\b/ },
   { key: 'religion', test: /\b(religion|agama)\b/ },
-  { key: 'maritalStatus', test: /\b(marital|marriage status|status perkahwinan|civil status)\b/ },
+  { key: 'maritalStatus', test: /\b(marital|marriage status|status perkahwinan|taraf perkahwinan|perkahwinan|civil status)\b/ },
   { key: 'drivingLicence', test: /\b(driving licen[cs]e|driver s licen[cs]e|licen[cs]e class|class of licen[cs]e)\b/ },
-  { key: 'noticePeriod', test: /\b(resignation )?notice( period)?\b/ },
-  { key: 'expectedSalary', test: /\b(expected|desired|salary expectation|expectation)\b.*\b(salary|pay|remuneration)\b|\bsalary (expectation|expected)\b/ },
-  { key: 'annualLeave', test: /\b(annual leave|leave balance|leave entitlement)\b/ },
+  { key: 'noticePeriod', test: /\b(resignation )?notice( period)?\b|\b(tempoh )?notis\b/ },
+  { key: 'expectedSalary', test: /\b(expected|desired|salary expectation|expectation)\b.*\b(salary|pay|remuneration)\b|\bsalary (expectation|expected)\b|\bgaji (yang )?(dijangka|diharapkan|dipohon|dikehendaki)\b|\bjangkaan gaji\b/ },
+  { key: 'annualLeave', test: /\b(annual leave|leave balance|leave entitlement|cuti tahunan)\b/ },
   { key: 'passportExpiry', test: /\bpassport\b.*\b(expiry|expiration|expires|valid until)\b|\b(expiry|expiration)\b.*\bpassport\b/ },
   // Details about a company rather than the person, so not ours to fill.
   { key: null, test: /\b(company|employer|organi[sz]ation|office)\b.*\b(address|phone|tel|email|e mail|fax|registration|reg no)\b/ },
@@ -217,7 +217,7 @@ const RULES: Array<{ key: ProfileFieldKey | null; test: RegExp }> = [
   { key: 'nationality', test: /\b(nationality|citizenship|warganegara|kewarganegaraan)\b/ },
   { key: 'gender', test: /\b(gender|sex|jantina)\b/ },
   { key: 'visaStatus', test: /\b(visa|work pass|pass type|residency status|immigration status)\b/ },
-  { key: null, test: /\b(position|role|job)\b.*\b(applied|applying|apply)\b/ },
+  { key: null, test: /\b(position|role|job)\b.*\b(applied|applying|apply)\b|\bjawatan\b.*\b(dipohon|dimohon|pohon)\b|\bpermohonan\b/ },
   { key: 'jobTitle', test: /\b(job title|current position|position|designation|occupation|current role|jawatan|pekerjaan)\b/ },
   { key: 'company', test: /\b(company|employer|organi[sz]ation|current employer|majikan)\b/ },
   { key: 'school', test: /\b(school|university|college|institution|institute)\b/ },
@@ -363,7 +363,16 @@ export function isUnderOtherPersonHeading(item: LabelCandidate, candidates: Labe
     if (!isSectionHeading(other.text)) continue;
     if (!nearest || other.y > nearest.y) nearest = other;
   }
-  if (!nearest || !OTHER_PERSON.test(normaliseLabel(nearest.text))) return false;
+  if (!nearest) return false;
+  // A heading read in pieces ("SECTION E:" then "EMERGENCY CONTACT") is one heading.
+  const lineRuns = candidates
+    .filter(c => c.page === item.page && Math.abs(c.y - nearest!.y) < 0.6)
+    .sort((a, b) => a.x - b.x);
+  let headingText = nearest.text;
+  const start = lineRuns.indexOf(nearest);
+  for (let i = start + 1; i < lineRuns.length && lineRuns[i].x - (lineRuns[i - 1].x + lineRuns[i - 1].widthPct) < 3; i++) headingText += ` ${lineRuns[i].text}`;
+  for (let i = start - 1; i >= 0 && lineRuns[i + 1].x - (lineRuns[i].x + lineRuns[i].widthPct) < 3; i--) headingText = `${lineRuns[i].text} ${headingText}`;
+  if (!OTHER_PERSON.test(normaliseLabel(headingText))) return false;
   // A wide empty band between the heading and the label means that section has ended.
   const between = candidates
     .filter(c => c.page === item.page && c.y > nearest!.y && c.y < item.y)

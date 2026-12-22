@@ -13,6 +13,56 @@ import {
   rgb,
 } from 'pdf-lib';
 import { matchProfileField, normaliseLabel, type ProfileFieldValues, type ProfileFieldKey } from './formFieldMatching';
+import { formatMonthYear, type TableData } from './cellFill';
+
+/** Rows of education and work history for numbered form boxes such as "emp2_company". */
+export type FormTableRows = Pick<TableData, 'education' | 'jobs'>;
+
+const EDU_SECTION = /\b(edu|education|educational|academic|school|schooling|qualification|qualifications|institution|pendidikan|akademik)\b/;
+const JOB_SECTION = /\b(emp|employment|employer|work|working|job|jobs|experience|career|company|position|pekerjaan|pengalaman|majikan)\b/;
+
+/**
+ * Works out whether a form box belongs to a numbered table row, like
+ * "edu1_institution", "Employment[2].Position" or "work_history_3_company",
+ * and which column it is.
+ */
+export function tableFieldTarget(name: string): { table: 'education' | 'jobs'; index: number; column: string } | null {
+  const spaced = name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/(\d+)/g, ' $1 ');
+  const n = normaliseLabel(spaced);
+  const num = n.match(/\b([1-9])\b/);
+  if (!num) return null;
+  const index = Number(num[1]) - 1;
+  const words = n.replace(/\b\d+\b/g, ' ');
+  if (EDU_SECTION.test(words)) {
+    if (/\b(institution|school|university|college|institute|institusi|sekolah|universiti|kolej)\b/.test(words)) return { table: 'education', index, column: 'school' };
+    if (/\b(qualification|degree|diploma|certificate|award|kelayakan|sijil)\b/.test(words)) return { table: 'education', index, column: 'degree' };
+    if (/\b(field|major|course|subject|bidang|kursus)\b/.test(words)) return { table: 'education', index, column: 'field' };
+    if (/\b(from|start|tahun mula|dari)\b/.test(words)) return { table: 'education', index, column: 'from' };
+    if (/\b(to|end|until|completed|graduated|hingga|tamat)\b/.test(words)) return { table: 'education', index, column: 'to' };
+    if (/\b(year|years|period|date|dates|tahun|tempoh)\b/.test(words)) return { table: 'education', index, column: 'period' };
+    return null;
+  }
+  if (JOB_SECTION.test(words)) {
+    if (/\b(company|employer|organi[sz]ation|syarikat|majikan)\b/.test(words) && !/\b(address|phone|tel|email)\b/.test(words)) return { table: 'jobs', index, column: 'company' };
+    if (/\b(position|designation|title|role|jawatan)\b/.test(words)) return { table: 'jobs', index, column: 'position' };
+    if (/\b(from|start|dari)\b/.test(words)) return { table: 'jobs', index, column: 'from' };
+    if (/\b(to|end|until|hingga)\b/.test(words)) return { table: 'jobs', index, column: 'to' };
+    if (/\b(period|duration|year|years|date|dates|tempoh)\b/.test(words)) return { table: 'jobs', index, column: 'period' };
+    return null;
+  }
+  return null;
+}
+
+function tableFieldValue(target: NonNullable<ReturnType<typeof tableFieldTarget>>, rows: FormTableRows): string {
+  const row = (rows[target.table] || [])[target.index] as Record<string, string | undefined> | undefined;
+  if (!row) return '';
+  if (target.column === 'from' || target.column === 'to') return formatMonthYear(row[target.column], '');
+  if (target.column === 'period') {
+    const from = formatMonthYear(row.from, ''), to = row.to === 'Present' ? 'Present' : formatMonthYear(row.to, '');
+    return [from, to].filter(Boolean).join(' - ');
+  }
+  return (row[target.column] || '').trim();
+}
 
 /**
  * Builds real PDFs from the document editors. The original PDF is kept as it
@@ -167,7 +217,7 @@ function fieldTooltip(field: { acroField: { dict: { lookup: (name: PDFName) => u
  * Fills a PDF's real form fields from profile values. Fields that already
  * hold something are left alone. Returns the names of the fields filled.
  */
-export function fillFormFields(doc: PDFDocument, values: ProfileFieldValues): string[] {
+export function fillFormFields(doc: PDFDocument, values: ProfileFieldValues, rows?: FormTableRows): string[] {
   const filled: string[] = [];
   let fields;
   try {
@@ -183,7 +233,19 @@ export function fillFormFields(doc: PDFDocument, values: ProfileFieldValues): st
     const key: ProfileFieldKey | null = matchProfileField(shortName) || matchProfileField(name) || matchProfileField(fieldTooltip(field));
     try {
       if (field instanceof PDFTextField) {
-        if (!key || key === 'signature' || (field.getText() || '').trim()) continue;
+        if ((field.getText() || '').trim()) continue;
+        // Numbered table rows ("emp2_company") take the matching row of the profile.
+        const target = rows ? tableFieldTarget(shortName) || tableFieldTarget(name) : null;
+        if (target) {
+          const value = tableFieldValue(target, rows!);
+          if (value) {
+            const max = field.getMaxLength();
+            field.setText(max ? value.slice(0, max) : value);
+            filled.push(name);
+          }
+          continue;
+        }
+        if (!key || key === 'signature') continue;
         const value = values[key];
         if (!value) continue;
         const max = field.getMaxLength();
@@ -328,10 +390,10 @@ export async function exportDocumentPdf(
  * Fills a PDF's real form fields and returns the new file, so the filled
  * values can be shown on screen and kept for the download.
  */
-export async function fillPdfForm(pdfBytes: Uint8Array, values: ProfileFieldValues) {
+export async function fillPdfForm(pdfBytes: Uint8Array, values: ProfileFieldValues, rows?: FormTableRows) {
   const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
   const fields = listFields(doc);
-  const filled = fillFormFields(doc, values);
+  const filled = fillFormFields(doc, values, rows);
   if (!filled.length) return { bytes: pdfBytes, fields, filled };
   try {
     doc.getForm().updateFieldAppearances();
