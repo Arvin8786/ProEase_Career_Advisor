@@ -69,3 +69,9 @@ Do not cache backend or Firebase secrets in a PWA.
 
 See [APP_REVIEW.md](APP_REVIEW.md) for the security and reliability findings,
 including the steps needed to use the Admin Gemini key through a hosted backend.
+
+## Brand and design system
+
+- **Logo:** one file, `public/brand/logo.svg` (and `logo-maskable.svg` for install icons). The app, favicon and install icons all use it. After replacing it, regenerate the PNG icons in `public/icons/` from the SVG.
+- **Cards:** use `ProductCard` (`src/components/ui/product-card.tsx`) for tool, document and summary tiles, `Card` or the `pe-card` class for other panels, and `PageHeader` for page titles.
+- **Wording:** sentence case for headings and buttons, plain words over product jargon, one name per feature (Documents, Career vault, Interview practice).

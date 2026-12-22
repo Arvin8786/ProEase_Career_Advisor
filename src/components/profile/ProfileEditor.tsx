@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { UserProfile, Experience, Education, Reference, Language } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -28,7 +29,8 @@ import {
   Sparkles,
   ArrowRight,
   X,
-  Check
+  Check,
+  FileText
 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { doc, setDoc } from 'firebase/firestore';
@@ -36,6 +38,7 @@ import { cn } from '@/lib/utils';
 import { generateJobDescription, generateProfessionalSummary } from '@/services/gemini';
 import { motion, AnimatePresence } from 'motion/react';
 import { PhotoUploadModal } from './PhotoUploadModal';
+import { ANSWER_KEYS, PROFILE_FIELD_LABELS, YES_NO_KEYS, CHOICE_OPTIONS } from '@/lib/formFieldMatching';
 import {
   PROFILE_FORM_FIELD_IDS,
   ProfileFieldId,
@@ -46,7 +49,7 @@ import { updateLocalProfileField } from '@/lib/profileStorage';
 
 const RequiredLabel = ({ children, value, htmlFor }: { children: React.ReactNode, value: any, htmlFor?: string }) => (
   <div className="flex items-center gap-1.5 mb-2">
-    <label htmlFor={htmlFor} className="text-xs font-semibold uppercase tracking-wide text-slate-400">{children}</label>
+    <label htmlFor={htmlFor} className="text-xs font-semibold text-slate-400">{children}</label>
     {(!value || (Array.isArray(value) && value.length === 0)) && (
       <span className="text-red-500 font-semibold animate-pulse">*</span>
     )}
@@ -242,45 +245,35 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-16 pb-32">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 border-b border-slate-100 pb-12">
-        <div>
-          <div className="flex items-center gap-3 mb-4">
-            <div className="h-2 w-12 bg-primary rounded-full" />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-400">Profile Orchestration</span>
-          </div>
-          <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900 leading-none">
-            Identity <span className="text-primary italic decoration-primary/20">Studio</span>
-          </h1>
-          <p className="text-slate-500 text-xl font-medium mt-6">Defining the DNA of your professional persona.</p>
-        </div>
-        <Button 
-          size="lg" 
-          className="rounded-xl px-10 h-16 font-semibold uppercase tracking-wide text-xs shadow-sm shadow-primary/20 hover:scale-105 transition-transform"
-          onClick={handleSave}
-          disabled={isSaving}
-        >
-          {isSaving ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : saveConfirmed ? <Check className="mr-2 h-5 w-5" /> : <Save className="mr-2 h-5 w-5" />}
-          {saveConfirmed ? 'Changes Committed' : 'Commit Changes'}
-        </Button>
-      </div>
+    <div className="space-y-8 pb-24">
+      <PageHeader
+        title="Profile"
+        description="Keep your details up to date. They are used to fill your documents and forms."
+        actions={(
+          <Button onClick={handleSave} disabled={isSaving} className="h-10 gap-2 px-5">
+            {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : saveConfirmed ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+            {saveConfirmed ? 'Saved' : 'Save changes'}
+          </Button>
+        )}
+      />
 
       {saveError && <p role="alert" className="text-red-600">{saveError}</p>}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Sidebar Navigation */}
-        <div className="lg:col-span-3 space-y-3 sticky top-24 h-fit">
+        <div className="lg:col-span-3 space-y-1 sticky top-8 h-fit">
           {[
-            { id: 'personal', label: 'Identity', icon: User },
-            { id: 'experience', label: 'Chronicle', icon: Briefcase },
-            { id: 'education', label: 'Academic', icon: GraduationCap },
-            { id: 'skills', label: 'Capabilities', icon: Wrench },
-            { id: 'languages', label: 'Linguistics', icon: Languages },
-            { id: 'references', label: 'Endorsements', icon: Users },
+            { id: 'personal', label: 'Personal details', icon: User },
+            { id: 'experience', label: 'Experience', icon: Briefcase },
+            { id: 'education', label: 'Education', icon: GraduationCap },
+            { id: 'skills', label: 'Skills', icon: Wrench },
+            { id: 'languages', label: 'Languages', icon: Languages },
+            { id: 'references', label: 'References', icon: Users },
+            { id: 'form-details', label: 'Form details', icon: FileText },
           ].map((item) => (
             <a 
               key={item.id}
               href={`#${item.id}`} 
-              className="flex items-center justify-between p-5 rounded-2xl bg-white/50 backdrop-blur-sm border border-slate-100 font-bold text-slate-500 hover:border-primary hover:text-primary transition-all group"
+              className="flex items-center justify-between rounded-lg px-4 py-3 text-sm font-medium text-slate-600 hover:bg-white hover:text-primary transition-colors group"
             >
               <div className="flex items-center gap-4">
                 <item.icon className="h-5 w-5 transition-transform group-hover:scale-110" />
@@ -292,13 +285,13 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
         </div>
 
         {/* Form Content */}
-        <div className="lg:col-span-9 space-y-16">
+        <div className="lg:col-span-9 space-y-8">
           {/* Personal Details */}
           <Card id="personal" className="border-none shadow-sm rounded-2xl overflow-hidden">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8">
+            <CardHeader className="border-b border-slate-100 p-5 sm:p-6">
               <CardTitle className="flex items-center gap-3">
                 <User className="h-6 w-6 text-primary" />
-                Personal Details
+                Personal details
               </CardTitle>
             </CardHeader>
             <CardContent className="p-8 space-y-6">
@@ -328,7 +321,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                     <Camera className="h-4 w-4" />
                   </Button>
                 </div>
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 mt-4">Profile Photo</p>
+                <p className="text-[10px] font-semibold text-slate-400 mt-4">Profile photo</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
@@ -353,7 +346,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                     data-profile-controlled="true"
                     value={formData.email || ''} 
                     disabled
-                    className="rounded-xl h-12 border-slate-200 bg-slate-50"
+                    className=""
                   />
                 </div>
                 <div className="space-y-2">
@@ -471,7 +464,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                   <Button 
                     variant="ghost" 
                     size="sm" 
-                    className="h-8 text-[10px] font-semibold uppercase text-primary hover:text-primary/80"
+                    className="h-8 text-[10px] text-primary hover:text-primary/80"
                     disabled={isGenerating === 'summary'}
                     onClick={handleGenerateSummary}
                   >
@@ -495,7 +488,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
 
           {/* Experience */}
           <Card id="experience" data-profile-field="experience" className="border-none shadow-sm rounded-2xl overflow-hidden">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8 flex flex-row items-center justify-between">
+            <CardHeader className="border-b border-slate-100 p-5 sm:p-6 flex flex-row items-center justify-between">
               <CardTitle className="flex items-center gap-3">
                 <Briefcase className="h-6 w-6 text-primary" />
                 Work Experience
@@ -507,7 +500,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className="text-[10px] font-semibold uppercase text-slate-400 hover:text-primary"
+                  className="text-[10px] text-slate-400 hover:text-primary"
                   onClick={sortExperience}
                 >
                   Auto-Sort
@@ -515,7 +508,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className="rounded-xl"
+                  className=""
                   onClick={() => addItem('experience', { id: Math.random().toString(36).substr(2, 9), company: '', position: '', industry: '', startDate: '', description: '', isCurrent: false })}
                 >
                   <Plus className="h-4 w-4 mr-2" /> Add
@@ -535,7 +528,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                   </Button>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Company</label>
+                      <label className="text-sm font-semibold text-slate-400">Company</label>
                       <Input 
                         value={exp.company} 
                         onChange={e => updateItem('experience', exp.id, { company: e.target.value })}
@@ -543,7 +536,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Position</label>
+                      <label className="text-sm font-semibold text-slate-400">Position</label>
                       <Input 
                         value={exp.position} 
                         onChange={e => updateItem('experience', exp.id, { position: e.target.value })}
@@ -551,7 +544,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Industry</label>
+                      <label className="text-sm font-semibold text-slate-400">Industry</label>
                       <Input 
                         value={exp.industry || ''} 
                         onChange={e => updateItem('experience', exp.id, { industry: e.target.value })}
@@ -562,7 +555,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                   </div>
                   <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Start Date</label>
+                      <label className="text-sm font-semibold text-slate-400">Start date</label>
                       <Input 
                         type="month"
                         value={exp.startDate} 
@@ -571,7 +564,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">End Date</label>
+                      <label className="text-sm font-semibold text-slate-400">End date</label>
                       <div className="flex flex-col gap-2">
                         <Input 
                           type="month"
@@ -595,11 +588,11 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                   </div>
                   <div className="mt-4 space-y-2">
                     <div className="flex items-center justify-between">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Job Description</label>
+                      <label className="text-sm font-semibold text-slate-400">Job description</label>
                       <Button 
                         variant="ghost" 
                         size="sm" 
-                        className="h-8 text-[10px] font-semibold uppercase text-primary hover:text-primary/80"
+                        className="h-8 text-[10px] text-primary hover:text-primary/80"
                         disabled={!exp.position || !exp.company || isGenerating === exp.id}
                         onClick={() => handleGenerateDescription(exp.id, exp.position, exp.company, exp.industry)}
                       >
@@ -621,7 +614,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
 
           {/* Education */}
           <Card id="education" data-profile-field="education" className="border-none shadow-sm rounded-2xl overflow-hidden">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8 flex flex-row items-center justify-between">
+            <CardHeader className="border-b border-slate-100 p-5 sm:p-6 flex flex-row items-center justify-between">
               <CardTitle className="flex items-center gap-3">
                 <GraduationCap className="h-6 w-6 text-primary" />
                 Education
@@ -632,7 +625,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="rounded-xl"
+                className=""
                 onClick={() => addItem('education', { id: Math.random().toString(36).substr(2, 9), school: '', degree: '', field: '', startDate: '', endDate: '', isCurrent: false })}
               >
                 <Plus className="h-4 w-4 mr-2" /> Add
@@ -651,7 +644,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                   </Button>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">School / University</label>
+                      <label className="text-sm font-semibold text-slate-400">School / University</label>
                       <Input 
                         value={edu.school} 
                         onChange={e => updateItem('education', edu.id, { school: e.target.value })}
@@ -659,7 +652,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Degree</label>
+                      <label className="text-sm font-semibold text-slate-400">Degree</label>
                       <Input 
                         value={edu.degree} 
                         onChange={e => updateItem('education', edu.id, { degree: e.target.value })}
@@ -667,7 +660,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Field of Study</label>
+                      <label className="text-sm font-semibold text-slate-400">Field of Study</label>
                       <Input 
                         value={edu.field} 
                         onChange={e => updateItem('education', edu.id, { field: e.target.value })}
@@ -675,7 +668,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Start Date</label>
+                      <label className="text-sm font-semibold text-slate-400">Start date</label>
                       <Input 
                         type="month"
                         value={edu.startDate} 
@@ -684,7 +677,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">End Date</label>
+                      <label className="text-sm font-semibold text-slate-400">End date</label>
                       <div className="flex flex-col gap-2">
                         <Input 
                           type="month"
@@ -713,7 +706,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
 
           {/* Skills */}
           <Card id="skills" data-profile-field="skills" className="border-none shadow-sm rounded-2xl overflow-hidden">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8 flex flex-row items-center justify-between">
+            <CardHeader className="border-b border-slate-100 p-5 sm:p-6 flex flex-row items-center justify-between">
               <CardTitle className="flex items-center gap-3">
                 <Wrench className="h-6 w-6 text-primary" />
                 Professional Skills
@@ -784,7 +777,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
 
           {/* Languages */}
           <Card id="languages" data-profile-field="languages" className="border-none shadow-sm rounded-2xl overflow-hidden">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8 flex flex-row items-center justify-between">
+            <CardHeader className="border-b border-slate-100 p-5 sm:p-6 flex flex-row items-center justify-between">
               <CardTitle className="flex items-center gap-3">
                 <Languages className="h-6 w-6 text-primary" />
                 Languages
@@ -792,7 +785,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="rounded-xl"
+                className=""
                 onClick={() => addItem('languages', { id: Math.random().toString(36).substr(2, 9), name: '', proficiency: 'Fluent' })}
               >
                 <Plus className="h-4 w-4 mr-2" /> Add
@@ -834,7 +827,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
 
           {/* References */}
           <Card id="references" data-profile-field="references" className="border-none shadow-sm rounded-2xl overflow-hidden">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 p-8 flex flex-row items-center justify-between">
+            <CardHeader className="border-b border-slate-100 p-5 sm:p-6 flex flex-row items-center justify-between">
               <CardTitle className="flex items-center gap-3">
                 <Users className="h-6 w-6 text-primary" />
                 References
@@ -842,7 +835,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="rounded-xl"
+                className=""
                 onClick={() => addItem('references', { id: Math.random().toString(36).substr(2, 9), name: '', position: '', company: '', email: '', phone: '' })}
               >
                 <Plus className="h-4 w-4 mr-2" /> Add
@@ -861,7 +854,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                   </Button>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Name</label>
+                      <label className="text-sm font-semibold text-slate-400">Name</label>
                       <Input 
                         value={ref.name} 
                         onChange={e => updateItem('references', ref.id, { name: e.target.value })}
@@ -870,7 +863,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Company (from Experience)</label>
+                      <label className="text-sm font-semibold text-slate-400">Company (from Experience)</label>
                       <select 
                         value={ref.company}
                         onChange={e => updateItem('references', ref.id, { company: e.target.value })}
@@ -883,7 +876,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                       </select>
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Position</label>
+                      <label className="text-sm font-semibold text-slate-400">Position</label>
                       <Input 
                         value={ref.position} 
                         onChange={e => updateItem('references', ref.id, { position: e.target.value })}
@@ -892,7 +885,16 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Email</label>
+                      <label className="text-sm font-semibold text-slate-400">How you know them</label>
+                      <Input
+                        value={ref.relationship || ''}
+                        onChange={e => updateItem('references', ref.id, { relationship: e.target.value })}
+                        placeholder="Manager, colleague..."
+                        className="rounded-xl border-slate-200 bg-white"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-semibold text-slate-400">Email</label>
                       <Input 
                         value={ref.email} 
                         onChange={e => updateItem('references', ref.id, { email: e.target.value })}
@@ -901,7 +903,7 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Phone</label>
+                      <label className="text-sm font-semibold text-slate-400">Phone</label>
                       <Input 
                         value={ref.phone} 
                         onChange={e => updateItem('references', ref.id, { phone: e.target.value })}
@@ -912,6 +914,38 @@ export function ProfileEditor({ profile }: ProfileEditorProps) {
                   </div>
                 </div>
               ))}
+            </CardContent>
+          </Card>
+
+          <Card id="form-details" data-profile-field="formAnswers" className="border-none shadow-sm rounded-2xl overflow-hidden">
+            <CardHeader className="border-b border-slate-100 p-5 sm:p-6">
+              <CardTitle className="flex items-center gap-3">
+                <FileText className="h-6 w-6 text-primary" />
+                Details forms ask for
+              </CardTitle>
+              <CardDescription>Answer these once and auto-fill uses them on every form. Leave blank anything you don't want filled in.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-8">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                {ANSWER_KEYS.map(key => {
+                  const value = formData.formAnswers?.[key] || '';
+                  const set = (v: string) => updateScalarField('formAnswers', { ...(formData.formAnswers || {}), [key]: v });
+                  const options = YES_NO_KEYS.includes(key) ? ['Yes', 'No'] : CHOICE_OPTIONS[key];
+                  return (
+                    <div key={key} className="space-y-2">
+                      <label className="text-sm font-semibold text-slate-600" htmlFor={`answer-${key}`}>{PROFILE_FIELD_LABELS[key]}</label>
+                      {options ? (
+                        <select id={`answer-${key}`} value={value} onChange={e => set(e.target.value)} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm">
+                          <option value="">Not set</option>
+                          {options.map(o => <option key={o}>{o}</option>)}
+                        </select>
+                      ) : (
+                        <Input id={`answer-${key}`} value={value} onChange={e => set(e.target.value)} className="rounded-xl border-slate-200" />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </CardContent>
           </Card>
         </div>

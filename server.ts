@@ -20,6 +20,7 @@ import {
   orderAiKeys,
   type GuardUser,
 } from './src/server/aiGuard';
+import { buildTurnInstructions } from './src/lib/mockInterview';
 
 // Valid Active Models per @google/genai guidelines
 const DEFAULT_MODEL = "gemini-4-hydrogen";
@@ -47,7 +48,8 @@ Your tone is deeply human, professional, yet slightly informal when appropriate 
 - HUMAN BEHAVIOR: Use natural conversational logic. If they give a great answer, say "That's a fantastic example." If they are vague, politely press them for more detail: "That sounds interesting, but could you walk me through your SPECIFIC role in that success?"
 - CONTEXTUAL RELEVANCE: Use the Candidate Profile data and their TARGET ROLE to weave into your questions. "I see you spent 3 years at [Company], how does that prepare you for the challenges of this new role?" or "Given your background in [Skill], how would you apply that here?"
 - STRICT LIMIT: Only ask ONE question at a time. Keep responses concise and focused on the conversation.
-- If the history is empty, start with a warm, authentic welcome: "Hi there! I'm Marcus. I've been looking over your profile and the role you're aiming for. I'm really excited to dive into your experience today. Ready to start?"`;
+- If the history is empty, greet them warmly as Marcus in one sentence and ask the opening question in the same reply. Do not wait for them to say they are ready.
+- Follow the TURN INSTRUCTIONS at the end of the prompt; they say which question number this is and what to ask.`;
 
 const DEFAULT_RESUME_PROMPT = `You are a Lead Professional Resume Writer specializing in ATS optimization and executive branding.
 Transform the provided user history into a masterfully crafted, one-page professional resume in clean Markdown.
@@ -699,16 +701,15 @@ async function startServer() {
   // 2. Secure Interview Examiner
   app.post('/api/secure/interview', async (req, res) => {
     try {
-      const { profileContext, history, targetRole, isNudge } = req.body;
+      const { profileContext, targetRole, isNudge } = req.body;
+      const history = Array.isArray(req.body.history) ? req.body.history.slice(-40).filter((h: any) => h && typeof h.text === 'string').map((h: any) => ({ role: h.role === 'candidate' ? 'candidate' : 'interviewer', text: String(h.text).slice(0, 2000) })) : [];
       
       console.log(`[SecureInterview] Request for role: ${targetRole || 'Not specified'} | Nudge: ${!!isNudge}`);
 
       const examinerPrompt = DEFAULT_INTERVIEWER;
       let prompt = `${examinerPrompt}\n\nCONTEXT:\n${profileContext}\n${targetRole ? `TARGET ROLE: ${targetRole}\n` : ''}\nCurrent Interview History:\n${history.map((h: any) => `${h.role}: ${h.text}`).join('\n')}`;
 
-      if (isNudge) {
-        prompt += `\n\nSYSTEM ADVISORY: The candidate has been silent for a while. Trigger a "NUDGE". Do not ask a new question yet. Instead, acknowledge the silence gracefully and offer a small hint or encouragement to keep them focused on the current topic.`;
-      }
+      prompt += `\n\nTURN INSTRUCTIONS:\n${buildTurnInstructions(Array.isArray(history) ? history : [], !!isNudge)}`;
 
       const ai = await getRandomAi();
       const response = await generateContentWithRetry(ai, {

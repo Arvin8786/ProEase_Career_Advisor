@@ -39,7 +39,7 @@ export function DeleteConfirmModal({
           <Button
             variant="outline"
             onClick={onClose}
-            className="rounded-xl font-bold border-slate-200"
+            className="border-slate-200"
             disabled={isDeleting}
           >
             Cancel
@@ -47,7 +47,7 @@ export function DeleteConfirmModal({
           <Button
             variant="destructive"
             onClick={onConfirm}
-            className="rounded-xl font-bold bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-100"
+            className="bg-red-600 hover:bg-red-700 text-white"
             disabled={isDeleting}
           >
             {isDeleting ? (

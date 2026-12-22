@@ -1,3 +1,4 @@
+import { BRAND } from '@/lib/brand';
 import { cn } from '@/lib/utils';
 
 interface MarkProps {
@@ -45,7 +46,7 @@ export function ProEaseLabsMark({ className, tone = 'light', compact = false }: 
       <ProEaseLabsBadge tone={tone} className={compact ? 'h-6 w-6' : undefined} />
       <span className="leading-tight">
         {!compact && (
-          <span className={cn('block text-[10px] font-medium uppercase tracking-[0.16em]', dark ? 'text-brass-200/80' : 'text-slate-500')}>
+          <span className={cn('block text-[10px] font-medium ', dark ? 'text-brass-200/80' : 'text-slate-500')}>
             A proud product of
           </span>
         )}
@@ -58,17 +59,9 @@ export function ProEaseLabsMark({ className, tone = 'light', compact = false }: 
   );
 }
 
-/** The app's own logo: an evergreen compass tile with a brass needle. */
+/** The app's own logo. The artwork lives in one file (public/brand/logo.svg); replace that file to change it everywhere. */
 export function CareerAdvisorLogo({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 40 40" aria-hidden="true" className={cn('h-10 w-10 shrink-0', className)}>
-      <rect width="40" height="40" rx="10" fill="#1d6d5b" />
-      <rect x="0.5" y="0.5" width="39" height="39" rx="9.5" fill="none" stroke="#ffffff" strokeOpacity="0.12" />
-      <circle cx="20" cy="20" r="10.5" fill="none" stroke="#d6ece5" strokeOpacity="0.55" strokeWidth="1.5" />
-      <path d="M24.8 15.2 21.6 21.6 15.2 24.8 18.4 18.4Z" fill="#ddb76e" />
-      <circle cx="20" cy="20" r="1.6" fill="#08221d" />
-    </svg>
-  );
+  return <img src={BRAND.logoUrl} alt="" aria-hidden="true" draggable={false} className={cn('h-10 w-10 shrink-0 select-none', className)} />;
 }
 
 /** Footer carried on every signed-in screen. */

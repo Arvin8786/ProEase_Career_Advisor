@@ -149,7 +149,7 @@ export function DocRequestsManager({ adminEmail, adminConfig }: DocRequestsManag
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-card p-6 rounded-3xl border border-border shadow-sm">
         <div>
           <div className="flex items-center gap-3">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">Doc's Requests & Approvals</h2>
+            <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">Document requests and approvals</h2>
             {pendingCount > 0 && (
               <Badge className="bg-amber-600 text-white font-bold px-2.5 py-0.5 animate-pulse">
                 {pendingCount} Pending
@@ -233,7 +233,7 @@ export function DocRequestsManager({ adminEmail, adminConfig }: DocRequestsManag
           <div className="h-12 w-12 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-3 text-muted-foreground">
             <FileText className="h-6 w-6" />
           </div>
-          <h3 className="font-bold text-foreground">No Document Requests Found</h3>
+          <h3 className="font-bold text-foreground">No document requests found</h3>
           <p className="text-xs text-muted-foreground mt-1">
             {filter === 'pending' 
               ? "All requests have been reviewed or no pending requests are queued."
@@ -392,14 +392,14 @@ export function DocRequestsManager({ adminEmail, adminConfig }: DocRequestsManag
         <Dialog open={!!rejectingRequest} onOpenChange={() => setRejectingRequest(null)}>
           <DialogContent className="max-w-md rounded-3xl p-6 bg-card border-border">
             <DialogHeader>
-              <DialogTitle className="text-lg font-bold text-rose-600">Reject Document Request</DialogTitle>
+              <DialogTitle className="text-lg font-bold text-rose-600">Reject document request</DialogTitle>
               <DialogDescription className="text-xs">
                 Provide a reason for rejecting the request for {rejectingRequest.title}.
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-3 my-3">
-              <Label className="text-xs font-bold">Rejection Reason</Label>
+              <Label className="text-xs font-bold">Rejection reason</Label>
               <Input 
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
@@ -416,7 +416,7 @@ export function DocRequestsManager({ adminEmail, adminConfig }: DocRequestsManag
                 variant="destructive" 
                 onClick={handleRejectConfirm}
                 disabled={processingId === rejectingRequest.id}
-                className="rounded-xl font-bold"
+                className=""
               >
                 {processingId === rejectingRequest.id ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
                 Confirm Rejection

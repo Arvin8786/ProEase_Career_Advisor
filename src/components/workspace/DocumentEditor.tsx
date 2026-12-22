@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { UserProfile } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
+import { Segmented } from '@/components/ui/segmented';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { 
@@ -34,10 +36,13 @@ import {
 import { pdfjsLib } from '@/lib/pdfWorker';
 import mammoth from 'mammoth';
 import * as XLSX from 'xlsx';
+import { SpreadsheetViewer } from './SpreadsheetViewer';
 import { cn } from '@/lib/utils';
 import { parseSafeJson } from '@/lib/aiUtils';
 import { EditorOverlayItem, OVERLAY_TEXT_INSET } from './EditorOverlayItem';
 import { extractPdfText } from '@/lib/documentText';
+import { buildKnownDetails, buildFormReaderPrompt, parseAiPlacements, choiceWordsFor, dropOverlaps } from '@/lib/aiFormReader';
+import { planCellFills, fitLabelFills, buildTableData, rulesFromCanvas, type PageRules } from '@/lib/cellFill';
 import { exportDocumentPdf, fillPdfForm, readPdfFormFields, bytesToDataUrl } from '@/lib/pdfExport';
 import {
   buildProfileFieldValues,
@@ -156,7 +161,7 @@ function PdfPageContainer({
 
   return (
     <div data-page-container data-page-number={pageNum} className="relative bg-white shadow-sm mb-6 border border-slate-700">
-      <div className="absolute -top-3 left-3 z-30 bg-slate-900/80 text-white px-3 py-0.5 rounded-full text-[10px] font-semibold tracking-wide uppercase pointer-events-none">
+      <div className="absolute -top-3 left-3 z-30 bg-slate-900/80 text-white px-3 py-0.5 rounded-full text-[10px] font-semibold pointer-events-none">
         Page {pageNum}
       </div>
       <canvas ref={canvasRef} className="max-w-full h-auto block" />
@@ -228,6 +233,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
   const [documentText, setDocumentText] = useState('');
   const [formFieldCount, setFormFieldCount] = useState(0);
   const [fileNotice, setFileNotice] = useState<string | null>(null);
+  const [sheetDoc, setSheetDoc] = useState<any>(null);
 
   const pendingProfileUpdates = profile && extractedProfile ? mergeExtractedIntoProfile(profile, extractedProfile) : {};
   const pendingProfileChanges = profile ? describeProfileUpdates(pendingProfileUpdates, profile) : [];
@@ -428,16 +434,16 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
       } else if (name.endsWith('.doc')) {
         setFile(null);
         alert('Old Word files (.doc) can\'t be opened here. Please save it as .docx or PDF in Word and upload that.');
-      } else if (name.endsWith('.xlsx') || name.endsWith('.xls') || name.endsWith('.csv')) {
-        const arrayBuffer = await selectedFile.arrayBuffer();
-        const workbook = XLSX.read(arrayBuffer);
-        let extractedText = '';
-        workbook.SheetNames.forEach(sheetName => {
-          const worksheet = workbook.Sheets[sheetName];
-          extractedText += `Sheet: ${sheetName}\n`;
-          extractedText += XLSX.utils.sheet_to_txt(worksheet) + '\n\n';
+      } else if (name.endsWith('.xlsx') || name.endsWith('.xlsm') || name.endsWith('.xls') || name.endsWith('.csv')) {
+        // Spreadsheets open in their own grid view so they look like the original and fill in place.
+        const bytes = new Uint8Array(await selectedFile.arrayBuffer());
+        setFile(null);
+        setSheetDoc({
+          id: `upload-${Date.now()}`, userId: profile?.uid || '', title: selectedFile.name.replace(/\.[^/.]+$/, ''),
+          fileName: selectedFile.name, fileType: selectedFile.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          fileData: bytesToDataUrl(bytes, selectedFile.type || 'application/octet-stream'), fileSize: bytes.length,
+          category: 'other', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
         });
-        addTextElement(extractedText);
       } else {
         const text = await selectedFile.text();
         addTextElement(text);
@@ -456,11 +462,13 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
   const captureEditorPages = async (): Promise<{
     pageImages: Array<{ page: number; data: string; mimeType: string }>;
     extractedTextLines: string[];
-    localLabelCandidates: Array<{ page: number; text: string; x: number; y: number; widthPct: number }>;
+    localLabelCandidates: Array<{ page: number; text: string; x: number; y: number; widthPct: number; heightPct?: number }>;
+    rulesByPage: Record<number, PageRules>;
   }> => {
+    const rulesByPage: Record<number, PageRules> = {};
     const pageImages: Array<{ page: number; data: string; mimeType: string }> = [];
     const extractedTextLines: string[] = [];
-    const localLabelCandidates: Array<{ page: number; text: string; x: number; y: number; widthPct: number }> = [];
+    const localLabelCandidates: Array<{ page: number; text: string; x: number; y: number; widthPct: number; heightPct?: number }> = [];
 
     if (pdfDoc) {
       const canvases = editorRef.current?.querySelectorAll('canvas') || [];
@@ -470,6 +478,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
         const domCanvas = canvases[p - 1] as HTMLCanvasElement | undefined;
         if (domCanvas && domCanvas.width > 0 && domCanvas.height > 0) {
           imgBase64 = domCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+          rulesByPage[p] = rulesFromCanvas(domCanvas);
         }
         try {
           const page = await pdfDoc.getPage(p);
@@ -482,6 +491,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
             if (ctx) {
               await page.render({ canvasContext: ctx, viewport }).promise;
               imgBase64 = offCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+              rulesByPage[p] = rulesFromCanvas(offCanvas);
             }
           }
           const textContent = await page.getTextContent();
@@ -496,7 +506,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
             const yPct = Math.max(0, Math.min(98, Number(((vy / viewport.height) * 100).toFixed(1))));
             const widthPct = Math.max(2, Number((((item.width * viewport.scale) / viewport.width) * 100).toFixed(1)));
             pageLines.push(`"${str}" @ (x:${xPct}%, y:${yPct}%, w:${widthPct}%)`);
-            localLabelCandidates.push({ page: p, text: str, x: xPct, y: yPct, widthPct });
+            localLabelCandidates.push({ page: p, text: str, x: xPct, y: yPct, widthPct, heightPct: Number((((item.height || 0) * viewport.scale) / viewport.height * 100).toFixed(2)) || undefined });
           }
           if (pageLines.length > 0) {
             extractedTextLines.push(`PAGE ${p} TEXT COORDINATES:\n${pageLines.slice(0, 120).join('\n')}`);
@@ -537,7 +547,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
       }
     }
 
-    return { pageImages, extractedTextLines, localLabelCandidates };
+    return { pageImages, extractedTextLines, localLabelCandidates, rulesByPage };
   };
 
   /** On-screen size of each page, in CSS pixels. */
@@ -582,87 +592,80 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
       }
 
       // 2. Printed labels such as "Name: ______": write the value on the line.
-      const { pageImages, extractedTextLines, localLabelCandidates } = await captureEditorPages();
+      const { pageImages, extractedTextLines, localLabelCandidates, rulesByPage } = await captureEditorPages();
       const sizes = measurePages();
-      const planned = planLabelFills(localLabelCandidates, values);
+      const rawPlanned = planLabelFills(localLabelCandidates, values);
+      // Table cells first, then label answers fitted inside their own cells.
+      const cellFills = planCellFills(localLabelCandidates, rulesByPage, values, buildTableData(profile), sizes);
+      const planned = rawPlanned.filter(f => f.key === 'signature');
+      const fittedLabels = fitLabelFills(rawPlanned, localLabelCandidates, rulesByPage, sizes, cellFills);
       const missing = findMissingProfileFields(localLabelCandidates, values);
       let newElements: DocElement[] = planned.map((fill) => {
         const pageHeight = sizes[fill.page]?.height || 0;
-        if (fill.key === 'signature') {
-          const height = 45;
-          const width = 112;
-          const top = pageHeight ? fill.baseline - (height / pageHeight) * 100 + 0.4 : fill.y - 3;
-          return { id: Math.random().toString(36).slice(2, 11), type: 'signature', pageNumber: fill.page, x: fill.x, y: Math.max(0, top), content: fill.value, width, height };
-        }
-        return {
-          id: Math.random().toString(36).slice(2, 11),
-          type: 'text',
-          pageNumber: fill.page,
-          x: fill.x,
-          y: topForBaseline(fill.baseline, 13, pageHeight, OVERLAY_TEXT_INSET.top),
-          content: fill.value,
-          fontSize: 13,
-          fontWeight: 'normal',
-          fontStyle: 'normal',
-        };
+        const height = 45;
+        const width = 112;
+        const top = pageHeight ? fill.baseline - (height / pageHeight) * 100 + 0.4 : fill.y - 3;
+        return { id: Math.random().toString(36).slice(2, 11), type: 'signature', pageNumber: fill.page, x: fill.x, y: Math.max(0, top), content: fill.value, width, height };
       });
+      // Table cells and boxes: the answer goes inside the cell, fitted to its size.
+      newElements = [...newElements, ...[...fittedLabels, ...cellFills].map((fill): DocElement => ({
+        id: Math.random().toString(36).slice(2, 11),
+        type: 'text',
+        pageNumber: fill.page,
+        x: fill.x,
+        y: topForBaseline(fill.baseline, fill.fontSize, sizes[fill.page]?.height || 0, OVERLAY_TEXT_INSET.top),
+        content: fill.value,
+        fontSize: fill.fontSize,
+        fontWeight: 'normal',
+        fontStyle: 'normal',
+      }))];
 
-      // 3. Scans, photos or unusual layouts: ask the AI where the blanks are.
+      // 3. The AI reader runs alongside the rules on every page, for labels, boxes and options the rules miss.
       let usedAi = false;
-      if (!newElements.length && pageImages.length) {
-        const known = Object.entries(values)
-          .filter(([k]) => k !== 'signature')
-          .map(([k, v]) => `- ${PROFILE_FIELD_LABELS[k as keyof typeof PROFILE_FIELD_LABELS]}: "${v}"`)
-          .join('\n');
-        const prompt = `You fill in forms. Look at the document page image(s)${extractedTextLines.length ? ' and the printed text positions' : ''} and find each blank space, underline or box that asks for one of the details below.
-
-Only use these details, exactly as written. Leave a blank alone if none of them fits, and skip blanks about another person (employer, referee, emergency contact, witness).
-${known}
-${values.signature ? '- Signature: available (use type "signature" and content "[Signature]")' : ''}
-
-Give the position where the answer should START: x is percent from the left edge, y is percent from the top edge, placed inside the blank, never on top of printed words.
-
-${extractedTextLines.join('\n\n')}
-
-Return ONLY a JSON array like:
-[{ "type": "text", "pageNumber": 1, "x": 28, "y": 32, "content": "the value" }]`;
+      let aiFailed = false;
+      let aiError: unknown = null;
+      if (pageImages.length) {
+        const data = buildTableData(profile);
+        const known = buildKnownDetails(values, data, profile);
+        const prompt = buildFormReaderPrompt({
+          known, hasSignature: Boolean(values.signature), textLines: extractedTextLines,
+          alreadyFilled: newElements.map(el => `${(el.content || '').replace(/\n/g, ' ')} at page ${el.pageNumber || 1} x${Math.round(el.x)} y${Math.round(el.y)}`),
+        });
         const parts: any[] = [{ text: prompt }];
         for (const img of pageImages) {
           parts.push({ text: `Document page ${img.page}:` });
           parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
         }
         try {
-          const result = await ai.models.generateContent({
-            model: MODELS.hydrogen,
-            contents: [{ role: 'user', parts }],
-            generationConfig: { responseMimeType: 'application/json' },
-          });
-          const allowed = new Set(Object.values(values));
-          const detected = parseSafeJson(result?.text, [] as any[]);
-          usedAi = true;
-          newElements = (Array.isArray(detected) ? detected : [])
-            .filter((f: any) => f && (f.type === 'signature' ? Boolean(values.signature) : allowed.has(String(f.content || '').trim())))
-            .map((f: any) => {
-              const isSig = f.type === 'signature';
-              return {
-                id: Math.random().toString(36).slice(2, 11),
-                type: isSig ? 'signature' : 'text',
-                pageNumber: Number(f.pageNumber || f.page) || 1,
-                x: Math.max(0, Math.min(92, Number(f.x) || 0)),
-                y: Math.max(0, Math.min(96, Number(f.y) || 0)),
-                content: isSig ? values.signature! : String(f.content).trim(),
-                width: isSig ? 112 : undefined,
-                height: isSig ? 45 : undefined,
-                fontSize: 13,
-                fontWeight: 'normal',
-                fontStyle: 'normal',
-              } as DocElement;
-            });
+          const result: any = await Promise.race([
+            ai.models.generateContent({ model: MODELS.hydrogen, contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json' } }),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('The AI reader took too long')), 40000)),
+          ]);
+          const found = dropOverlaps(
+            parseAiPlacements(parseSafeJson(result?.text, [] as any[]), known, choiceWordsFor(values), numPages || 1),
+            newElements.map(el => ({ page: el.pageNumber || 1, x: el.x, y: el.y, content: el.content })),
+          );
+          if (found.length) usedAi = true;
+          newElements = [...newElements, ...found.map((f): DocElement => ({
+            id: Math.random().toString(36).slice(2, 11),
+            type: 'text',
+            pageNumber: f.page,
+            x: f.type === 'checkbox' ? Math.max(0, f.x - 0.6) : f.x,
+            y: f.type === 'checkbox' ? Math.max(0, f.y - 0.9) : f.y,
+            content: f.type === 'checkbox' ? 'X' : f.content,
+            fontSize: f.type === 'checkbox' ? 14 : 13,
+            fontWeight: f.type === 'checkbox' ? 'bold' : 'normal',
+            fontStyle: 'normal',
+          }))];
         } catch (err) {
+          aiFailed = true;
+          aiError = err;
           console.warn('AI form reader unavailable:', err);
-          showMsg(`I couldn't find labelled blanks in the text of this document. ${explainAiFailure(err)} You can add text and your signature by hand.`);
-          return;
         }
+      }
+      if (aiFailed && !newElements.length) {
+        showMsg(`I couldn't find labelled blanks in the text of this document. ${explainAiFailure(aiError)} Please try again in a moment, or add text and your signature by hand.`);
+        return;
       }
 
       if (!newElements.length) {
@@ -930,41 +933,14 @@ Return ONLY a JSON array like:
 
   return (
     <div className="space-y-8" data-pwa-editor={view === 'editor' ? '' : undefined}>
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">Document Vault</h1>
-          <p className="text-slate-500 text-lg">Generate, store, and manage your professional credentials.</p>
-        </div>
-        <div className="flex flex-wrap gap-1 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 w-fit max-w-full">
-          <Button 
-            variant={view === 'generator' ? 'secondary' : 'ghost'} 
-            className={cn("rounded-xl font-bold px-3 sm:px-6", view === 'generator' && "bg-white text-slate-900 shadow-sm")}
-            onClick={() => setView('generator')}
-          >
-            <Sparkles className="mr-2 h-4 w-4 text-primary" />
-            AI Generator
-          </Button>
-          <Button 
-            variant={view === 'vault' ? 'secondary' : 'ghost'} 
-            className={cn("rounded-xl font-bold px-3 sm:px-6 border-2 border-transparent", view === 'vault' && "bg-white text-slate-900 shadow-sm border-primary/20")}
-            onClick={() => {
-              setView('vault');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          >
-            <Database className="mr-2 h-4 w-4 text-primary" />
-            Active Vault
-          </Button>
-          <Button 
-            variant={view === 'editor' ? 'secondary' : 'ghost'} 
-            className={cn("rounded-xl font-bold px-3 sm:px-6", view === 'editor' && "bg-white text-slate-900 shadow-sm")}
-            onClick={() => setView('editor')}
-          >
-            <FileText className="mr-2 h-4 w-4 text-primary" />
-            Editor
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Documents"
+        description="Create, store and edit your career documents."
+        actions={(
+          <Segmented label="Documents sections" value={view} onChange={(id) => { setView(id); if (id === 'vault') window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+            items={[{ id: 'generator', label: 'Create', icon: Sparkles }, { id: 'vault', label: 'Saved', icon: Database }, { id: 'editor', label: 'Editor', icon: FileText }]} />
+        )}
+      />
 
       {view === 'generator' ? (
         <DocumentGenerator profile={profile} />
@@ -976,7 +952,7 @@ Return ONLY a JSON array like:
                  <Database className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <h2 className="font-display text-3xl font-semibold tracking-tight">Document Vault</h2>
+                <h2 className="font-display text-3xl font-semibold tracking-tight">Documents</h2>
                 <p className="text-slate-500 text-sm font-medium">Your historical records and generated professional assets.</p>
               </div>
             </div>
@@ -989,12 +965,12 @@ Return ONLY a JSON array like:
           </div>
 
           {vaultDocs.length === 0 && !isVaultLoading ? (
-            <Card className="border-none shadow-[0_32px_64px_-16px_rgba(0,0,0,0.05)] flex flex-col items-center justify-center p-24 text-center bg-white rounded-2xl">
+            <Card className="pe-card flex flex-col items-center justify-center p-24 text-center">
               <div className="bg-slate-50 p-12 rounded-3xl mb-10 shadow-inner border border-slate-100 relative group overflow-hidden">
                 <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
                 <Database className="h-20 w-20 text-primary/30 relative z-10" />
               </div>
-              <CardTitle className="mb-4 text-4xl font-semibold tracking-tight text-slate-900">Your Vault is Empty</CardTitle>
+              <CardTitle className="mb-4 text-lg font-semibold tracking-tight text-slate-900">Your Vault is Empty</CardTitle>
               <CardDescription className="max-w-md mx-auto text-xl leading-relaxed text-slate-500 font-medium">
                 Generate your first professional assets using the AI Generator to begin building your career vault.
               </CardDescription>
@@ -1013,7 +989,7 @@ Return ONLY a JSON array like:
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   whileHover={{ y: -8 }}
-                  className="bg-white p-8 rounded-2xl shadow-[0_20px_40px_-12px_rgba(0,0,0,0.05)] border border-slate-100 group relative flex flex-col h-full"
+                  className="pe-card p-8 group relative flex flex-col h-full"
                 >
                   <div className="flex items-start justify-between mb-8">
                     <div className={cn(
@@ -1025,11 +1001,11 @@ Return ONLY a JSON array like:
                       <FileText className="h-8 w-8" />
                     </div>
                     <div className="bg-slate-50 px-4 py-2 rounded-2xl border border-slate-100 flex flex-col items-end">
-                      <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+                      <div className="flex items-center gap-1.5 text-[9px] font-semibold text-slate-400">
                         <Calendar className="h-3 w-3" />
                         {doc.createdAt instanceof Date ? doc.createdAt.toLocaleDateString() : 'Just now'}
                       </div>
-                      <div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+                      <div className="flex items-center gap-1.5 text-[9px] font-semibold text-slate-400">
                         <Clock className="h-3 w-3" />
                         {doc.createdAt instanceof Date ? doc.createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                       </div>
@@ -1066,7 +1042,7 @@ Return ONLY a JSON array like:
 
                   <div className="flex gap-4 pt-6 border-t border-slate-50 mt-auto">
                     <Button 
-                      className="flex-1 h-14 rounded-2xl font-semibold text-sm tracking-tight shadow-xl shadow-primary/10"
+                      className="flex-1 text-sm tracking-tight"
                       onClick={() => {
                         setPreviewVaultDoc({
                           id: doc.id,
@@ -1084,7 +1060,7 @@ Return ONLY a JSON array like:
                     <Button 
                       variant="outline"
                       size="lg"
-                      className="rounded-2xl border-slate-200 h-14 px-6 shrink-0 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all group/del active:scale-95 shadow-sm"
+                      className="border-slate-200 px-6 shrink-0 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all group/del"
                       onClick={async () => {
                         if (confirm('CRITICAL: Are you sure you want to PERMANENTLY delete this document from your secure vault? This cannot be undone.')) {
                           try {
@@ -1131,7 +1107,7 @@ Return ONLY a JSON array like:
                   onChange={onFileChange}
                   className="hidden"
                   id="document-upload"
-                  accept=".pdf,image/*,.txt,.docx,.xls,.xlsx,.csv"
+                  accept=".pdf,image/*,.txt,.md,.rtf,.docx,.xls,.xlsx,.csv"
                 />
                 <label 
                   htmlFor="document-upload" 
@@ -1143,7 +1119,7 @@ Return ONLY a JSON array like:
                 
                 <Button 
                   disabled={!file || isDownloading} 
-                  className="rounded-xl font-bold px-6 bg-slate-900 hover:bg-slate-800" 
+                  className="px-6 bg-slate-900 hover:bg-slate-800" 
                   onClick={handleDownload}
                 >
                   {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
@@ -1152,7 +1128,7 @@ Return ONLY a JSON array like:
 
                 <Button 
                   disabled={!file || isSavingToVault} 
-                  className="rounded-xl font-bold px-6 bg-primary shadow-lg shadow-primary/20" 
+                  className="px-6 bg-primary" 
                   onClick={handleSaveToVault}
                 >
                   {isSavingToVault ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
@@ -1162,7 +1138,7 @@ Return ONLY a JSON array like:
                 {file && (
                   <Button 
                     variant="outline"
-                    className="rounded-xl border-primary/20 bg-primary/5 text-primary font-bold px-6 hover:bg-primary/10"
+                    className="border-primary/20 bg-primary/5 text-primary px-6 hover:bg-primary/10"
                     onClick={startExtraction}
                     disabled={isExtracting}
                   >
@@ -1195,7 +1171,7 @@ Return ONLY a JSON array like:
 
                   {(pendingProfileUpdates.experience?.length || 0) > (profile?.experience?.length || 0) && (
                     <div className="space-y-2">
-                      <h4 className="text-xs font-semibold uppercase tracking-wide text-primary">New roles</h4>
+                      <h4 className="text-xs font-semibold text-primary">New roles</h4>
                       {pendingProfileUpdates.experience!.slice(profile?.experience?.length || 0).map((exp) => (
                         <div key={exp.id} className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-sm">
                           <span className="font-bold text-slate-900">{exp.position || 'Role'}</span>{exp.company ? ` at ${exp.company}` : ''}
@@ -1207,7 +1183,7 @@ Return ONLY a JSON array like:
 
                   {(pendingProfileUpdates.education?.length || 0) > (profile?.education?.length || 0) && (
                     <div className="space-y-2">
-                      <h4 className="text-xs font-semibold uppercase tracking-wide text-primary">New education</h4>
+                      <h4 className="text-xs font-semibold text-primary">New education</h4>
                       {pendingProfileUpdates.education!.slice(profile?.education?.length || 0).map((edu) => (
                         <div key={edu.id} className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-sm">
                           <span className="font-bold text-slate-900">{[edu.degree, edu.field].filter(Boolean).join(' in ') || 'Qualification'}</span>{edu.school ? `, ${edu.school}` : ''}
@@ -1218,7 +1194,7 @@ Return ONLY a JSON array like:
 
                   {(pendingProfileUpdates.skills?.length || 0) > (profile?.skills?.length || 0) && (
                     <div className="space-y-2">
-                      <h4 className="text-xs font-semibold uppercase tracking-wide text-primary">New skills</h4>
+                      <h4 className="text-xs font-semibold text-primary">New skills</h4>
                       <div className="flex flex-wrap gap-2">
                         {pendingProfileUpdates.skills!.slice(profile?.skills?.length || 0).map((skill) => (
                           <span key={skill} className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-100">{skill}</span>
@@ -1228,8 +1204,8 @@ Return ONLY a JSON array like:
                   )}
                 </div>
                 <DialogFooter className="gap-2">
-                  <Button variant="outline" className="rounded-xl font-bold" onClick={() => setShowExtractionConfirm(false)}>Cancel</Button>
-                  <Button className="rounded-xl font-bold px-8 shadow-lg shadow-primary/20" onClick={handleApplyExtraction} disabled={loading}>
+                  <Button variant="outline" className="" onClick={() => setShowExtractionConfirm(false)}>Cancel</Button>
+                  <Button className="" onClick={handleApplyExtraction} disabled={loading}>
                     {pendingProfileChanges.length ? 'Add to my profile' : 'Close'}
                   </Button>
                 </DialogFooter>
@@ -1237,11 +1213,11 @@ Return ONLY a JSON array like:
             </Dialog>
 
             {!file ? (
-              <Card className="border-none shadow-sm flex flex-col items-center justify-center p-24 text-center bg-white rounded-2xl">
+              <Card className="pe-card flex flex-col items-center justify-center p-24 text-center">
                 <div className="bg-slate-50 p-10 rounded-2xl mb-8 shadow-inner border border-slate-100">
                   <FileText className="h-16 w-16 text-primary/40" />
                 </div>
-                <CardTitle className="mb-4 text-3xl font-semibold tracking-tight">No Document Ready</CardTitle>
+                <CardTitle className="mb-4 text-lg font-semibold tracking-tight">No document ready</CardTitle>
                 <CardDescription className="max-w-sm mx-auto mb-10 text-lg leading-relaxed">
                   Import a PDF, Image, Word, or Text document to start your professional workflow. Use AI to detect fields and automate your paperwork.
                 </CardDescription>
@@ -1249,7 +1225,7 @@ Return ONLY a JSON array like:
                   htmlFor="document-upload" 
                   className="inline-flex items-center justify-center rounded-2xl bg-primary text-primary-foreground px-12 py-4 text-lg font-bold hover:bg-primary/90 cursor-pointer transition-all shadow-xl shadow-primary/20 active:scale-95"
                 >
-                  Select File
+                  Select file
                 </label>
               </Card>
           ) : (
@@ -1258,7 +1234,7 @@ Return ONLY a JSON array like:
                 <div className="w-full flex items-center justify-between mb-6 text-white/70">
                   <div className="flex items-center gap-4 bg-white/5 p-2 px-4 rounded-2xl border border-white/10">
                     <FileText className="h-4 w-4 text-primary" />
-                    <span className="text-sm font-semibold tracking-wide uppercase text-white">
+                    <span className="text-sm font-semibold text-white">
                       {numPages > 0 ? `${numPages} Pages Loaded (All Visible)` : imageUrl ? 'Image Document' : 'Document Editor'}
                     </span>
                   </div>
@@ -1272,7 +1248,7 @@ Return ONLY a JSON array like:
                       >
                         <ZoomOut className="h-4 w-4" />
                       </Button>
-                      <span className="text-[10px] font-semibold w-14 text-center uppercase tracking-wide text-white">
+                      <span className="text-[10px] font-semibold w-14 text-center text-white">
                         {Math.round(zoom * 100)}%
                       </span>
                       <Button 
@@ -1370,7 +1346,7 @@ Return ONLY a JSON array like:
                           ))}
                         </div>
                       ) : (
-                        <div className="p-12 text-slate-400 font-bold uppercase tracking-wide text-xs flex flex-col items-center gap-4">
+                        <div className="p-12 text-slate-400 font-bold text-xs flex flex-col items-center gap-4">
                           <FileText className="h-12 w-12 opacity-20" />
                           <span>No background rendering available. Use AI to extract text fields.</span>
                         </div>
@@ -1384,7 +1360,7 @@ Return ONLY a JSON array like:
                 {selectedElementId && elements.find(e => e.id === selectedElementId)?.type === 'text' && (
                   <Card className="border-none shadow-xl bg-slate-900 text-white rounded-2xl overflow-hidden">
                     <CardHeader className="p-6 border-b border-white/10">
-                      <CardTitle className="text-sm font-semibold uppercase tracking-wide text-primary font-mono flex items-center gap-2">
+                      <CardTitle className="text-sm font-semibold text-primary font-mono flex items-center gap-2">
                         <TypeIcon className="h-4 w-4" />
                         Text Controller
                       </CardTitle>
@@ -1418,7 +1394,7 @@ Return ONLY a JSON array like:
                         <Button 
                           size="sm" 
                           variant="destructive"
-                          className="rounded-xl font-semibold text-xs h-10"
+                          className="text-xs h-10"
                           onClick={() => removeElement(selectedElementId)}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -1426,8 +1402,8 @@ Return ONLY a JSON array like:
                       </div>
 
                       <div className="space-y-3">
-                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-wide text-white/40">
-                          <span>Font Size</span>
+                        <div className="flex justify-between text-[10px] font-semibold text-white/40">
+                          <span>Font size</span>
                           <span className="text-white">{elements.find(e => e.id === selectedElementId)?.fontSize}px</span>
                         </div>
                         <input 
@@ -1438,8 +1414,8 @@ Return ONLY a JSON array like:
                         />
                       </div>
                       <div className="space-y-3">
-                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-wide text-white/40">
-                          <span>Letter Spacing</span>
+                        <div className="flex justify-between text-[10px] font-semibold text-white/40">
+                          <span>Letter spacing</span>
                           <span className="text-white">{elements.find(e => e.id === selectedElementId)?.letterSpacing}px</span>
                         </div>
                         <input 
@@ -1450,8 +1426,8 @@ Return ONLY a JSON array like:
                         />
                       </div>
                       <div className="space-y-3">
-                        <div className="flex justify-between text-[10px] font-semibold uppercase tracking-wide text-white/40">
-                          <span>Line Height</span>
+                        <div className="flex justify-between text-[10px] font-semibold text-white/40">
+                          <span>Line height</span>
                           <span className="text-white">{elements.find(e => e.id === selectedElementId)?.lineHeight}</span>
                         </div>
                         <input 
@@ -1461,7 +1437,7 @@ Return ONLY a JSON array like:
                           className="w-full accent-primary bg-white/10 h-1 rounded-full appearance-none"
                         />
                       </div>
-                      <Button variant="ghost" className="w-full text-white/60 hover:text-white hover:bg-white/5 rounded-xl text-xs font-semibold uppercase tracking-wide" onClick={() => setSelectedElementId(null)}>
+                      <Button variant="ghost" className="w-full text-white/60 hover:text-white hover:bg-white/5 text-xs" onClick={() => setSelectedElementId(null)}>
                         Done Editing
                       </Button>
                     </CardContent>
@@ -1472,15 +1448,15 @@ Return ONLY a JSON array like:
                 {selectedElementId && elements.find(e => e.id === selectedElementId)?.type === 'signature' && (
                   <Card className="border-none shadow-xl bg-slate-900 text-white rounded-2xl overflow-hidden">
                     <CardHeader className="p-6 border-b border-white/10">
-                      <CardTitle className="text-sm font-semibold uppercase tracking-wide text-primary font-mono flex items-center gap-2">
+                      <CardTitle className="text-sm font-semibold text-primary font-mono flex items-center gap-2">
                         <PenTool className="h-4 w-4" />
                         Signature Controller
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="p-6 space-y-6">
                       <div className="space-y-3">
-                        <div className="flex justify-between items-center text-[10px] font-semibold uppercase tracking-wide text-white/40">
-                          <span>Signature Width</span>
+                        <div className="flex justify-between items-center text-[10px] font-semibold text-white/40">
+                          <span>Signature width</span>
                           <span className="text-white font-mono bg-white/10 px-2 py-0.5 rounded">
                             {elements.find(e => e.id === selectedElementId)?.width || 150}px
                           </span>
@@ -1563,22 +1539,22 @@ Return ONLY a JSON array like:
 
                       <Button 
                         variant="destructive"
-                        className="w-full rounded-xl font-bold text-xs h-10 gap-1.5 bg-red-600/90 hover:bg-red-600 text-white cursor-pointer"
+                        className="w-full text-xs h-10 gap-1.5 bg-red-600/90 hover:bg-red-600 text-white cursor-pointer"
                         onClick={() => removeElement(selectedElementId)}
                       >
                         <Trash2 className="h-4 w-4" /> Delete Signature
                       </Button>
 
-                      <Button variant="ghost" className="w-full text-white/60 hover:text-white hover:bg-white/5 rounded-xl text-xs font-semibold uppercase tracking-wide cursor-pointer" onClick={() => setSelectedElementId(null)}>
+                      <Button variant="ghost" className="w-full text-white/60 hover:text-white hover:bg-white/5 text-xs cursor-pointer" onClick={() => setSelectedElementId(null)}>
                         Done Editing
                       </Button>
                     </CardContent>
                   </Card>
                 )}
 
-                <Card className="border-none shadow-sm bg-white rounded-3xl overflow-hidden">
-                  <CardHeader className="bg-slate-50/50 border-b border-slate-100">
-                    <CardTitle className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">AI Intelligence</CardTitle>
+                <Card className="pe-card overflow-hidden">
+                  <CardHeader className="border-b border-slate-100">
+                    <CardTitle className="text-xs font-semibold text-slate-400">Writing help</CardTitle>
                   </CardHeader>
                   <CardContent className="p-6 space-y-3">
                     {fileNotice && (
@@ -1592,7 +1568,7 @@ Return ONLY a JSON array like:
                       </div>
                     )}
                     <Button 
-                      className="w-full h-14 justify-start rounded-2xl font-bold text-base shadow-lg shadow-primary/10" 
+                      className="w-full justify-start" 
                       onClick={handleAiAutoFill}
                       disabled={isAiProcessing}
                     >
@@ -1601,7 +1577,7 @@ Return ONLY a JSON array like:
                     </Button>
                     <Button 
                       variant="outline" 
-                      className="w-full h-14 justify-start rounded-2xl font-bold text-base border-slate-200"
+                      className="w-full justify-start border-slate-200"
                       onClick={() => setShowSolverDialog(true)}
                       disabled={isAiProcessing}
                     >
@@ -1628,9 +1604,9 @@ Return ONLY a JSON array like:
                       />
                     </div>
                     <DialogFooter className="gap-2">
-                      <Button variant="outline" className="rounded-xl" onClick={() => setShowSolverDialog(false)}>Cancel</Button>
+                      <Button variant="outline" className="" onClick={() => setShowSolverDialog(false)}>Cancel</Button>
                       <Button
-                        className="rounded-xl font-bold"
+                        className=""
                         disabled={isAiProcessing || !solverQuestion.trim()}
                         onClick={async () => {
                           const q = solverQuestion.trim();
@@ -1705,18 +1681,18 @@ Return ONLY a JSON array of fields to place on the document canvas:
                   </DialogContent>
                 </Dialog>
 
-                <Card className="border-none shadow-sm bg-white rounded-3xl overflow-hidden">
-                  <CardHeader className="bg-slate-50/50 border-b border-slate-100">
-                    <CardTitle className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Professional Tools</CardTitle>
+                <Card className="pe-card overflow-hidden">
+                  <CardHeader className="border-b border-slate-100">
+                    <CardTitle className="text-xs font-semibold text-slate-400">Professional tools</CardTitle>
                   </CardHeader>
                   <CardContent className="p-6 space-y-3">
-                    <Button variant="outline" className="w-full h-14 justify-start rounded-2xl font-bold text-base border-slate-200" onClick={addText}>
+                    <Button variant="outline" className="w-full justify-start border-slate-200" onClick={addText}>
                       <TypeIcon className="mr-3 h-5 w-5 text-primary" />
                       Add Text
                     </Button>
                     <Button 
                       variant="outline" 
-                      className="w-full h-14 justify-start rounded-2xl font-bold text-base border-slate-200 relative group"
+                      className="w-full justify-start border-slate-200 relative group"
                       onClick={() => setIsSignatureModalOpen(true)}
                     >
                       <PenTool className="mr-3 h-5 w-5 text-primary" />
@@ -1724,7 +1700,7 @@ Return ONLY a JSON array of fields to place on the document canvas:
                     </Button>
                     <Button 
                       variant="outline" 
-                      className="w-full h-14 justify-start rounded-2xl font-bold text-base border-slate-200 relative group"
+                      className="w-full justify-start border-slate-200 relative group"
                       onClick={() => {
                         if (!baseContent && documentText) setBaseContent(documentText);
                         setShowScanEdit(true);
@@ -1774,8 +1750,8 @@ Return ONLY a JSON array of fields to place on the document canvas:
                           />
                        </div>
                        <div className="flex justify-end gap-3 shrink-0">
-                          <Button variant="outline" className="rounded-2xl font-bold h-12" onClick={() => setShowScanEdit(false)}>Discard</Button>
-                          <Button className="rounded-2xl font-bold h-12 px-8" onClick={() => setShowScanEdit(false)}>Apply Changes</Button>
+                          <Button variant="outline" className="" onClick={() => setShowScanEdit(false)}>Discard</Button>
+                          <Button className="" onClick={() => setShowScanEdit(false)}>Apply Changes</Button>
                        </div>
                     </div>
                   </DialogContent>
@@ -1783,7 +1759,7 @@ Return ONLY a JSON array of fields to place on the document canvas:
 
                 <Card className="border-none shadow-sm bg-slate-900 text-white rounded-3xl overflow-hidden">
                   <CardHeader className="border-b border-white/10">
-                    <CardTitle className="text-xs font-semibold uppercase tracking-[0.2em] text-white/40">Document Info</CardTitle>
+                    <CardTitle className="text-xs font-semibold text-white/40">Document info</CardTitle>
                   </CardHeader>
                   <CardContent className="p-6 text-sm space-y-3 font-medium">
                     <div className="flex justify-between">
@@ -1805,6 +1781,14 @@ Return ONLY a JSON array of fields to place on the document canvas:
           )}
         </div>
       )}
+      <SpreadsheetViewer
+        isOpen={!!sheetDoc}
+        onClose={() => setSheetDoc(null)}
+        document={sheetDoc}
+        profile={profile}
+        autoFill
+        canSave={false}
+      />
     </div>
   );
 }

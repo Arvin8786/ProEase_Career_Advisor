@@ -22,7 +22,7 @@ export function GateScreen({ icon: Icon, tone = 'brand', eyebrow, title, childre
         <CareerAdvisorLogo className="h-9 w-9" />
         <span className="leading-none">
           <span className="block font-display text-lg font-semibold tracking-tight text-slate-900">ProEase</span>
-          <span className="mt-1 block text-[10px] font-medium uppercase tracking-[0.18em] text-brass-600">Career Advisor</span>
+          <span className="mt-1 block text-[10px] font-medium text-brass-600">Career Advisor</span>
         </span>
       </header>
       <div className="flex flex-1 items-center justify-center px-4 pb-10">
@@ -38,7 +38,7 @@ export function GateScreen({ icon: Icon, tone = 'brand', eyebrow, title, childre
               <Icon className="h-7 w-7" />
             </span>
             <div className="space-y-3">
-              {eyebrow && <p className={cn('text-xs font-semibold uppercase tracking-[0.18em]', tone === 'danger' ? 'text-red-600' : 'text-brass-600')}>{eyebrow}</p>}
+              {eyebrow && <p className={cn('text-xs font-semibold ', tone === 'danger' ? 'text-red-600' : 'text-brass-600')}>{eyebrow}</p>}
               <h1 className="font-display text-3xl leading-tight text-slate-900">{title}</h1>
               <div className="text-sm leading-relaxed text-slate-600 sm:text-base">{children}</div>
             </div>

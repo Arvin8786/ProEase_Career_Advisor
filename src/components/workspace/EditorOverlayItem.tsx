@@ -78,19 +78,23 @@ export function EditorOverlayItem({
           >
             <GripHorizontal className="h-3 w-3" /> Move
           </div>
-          <input
+          <textarea
+            rows={Math.max(1, (el.content || '').split('\n').length)}
             value={el.content}
             onChange={(e) => onUpdate(el.id, { content: e.target.value })}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); onSelect(el.id); }}
-            size={Math.max(4, Math.min(60, (el.content || '').length + 1))}
             aria-label="Text on the document"
             style={{
               fontSize: `${el.fontSize || 13}px`,
               fontWeight: el.fontWeight || 'normal',
               fontStyle: el.fontStyle || 'normal',
               letterSpacing: `${el.letterSpacing || 0}px`,
-              lineHeight: 1.2,
+              lineHeight: 1.25,
+              resize: 'none',
+              overflow: 'hidden',
+              whiteSpace: 'pre',
+              width: `${Math.max(48, Math.min(640, Math.max(...(el.content || 'xxxx').split('\n').map(l => l.length)) * (el.fontSize || 13) * 0.52 + 14))}px`,
               padding: `${OVERLAY_TEXT_INSET.top}px ${OVERLAY_TEXT_INSET.left}px`,
               margin: 0,
               border: 'none',

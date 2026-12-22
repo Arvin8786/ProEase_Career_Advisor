@@ -17,6 +17,7 @@ export const PROFILE_SCALAR_FIELD_IDS = [
   'gender',
   'professionalSummary',
   'signatureURL',
+  'formAnswers',
 ] as const satisfies readonly (keyof UserProfile)[];
 
 export const PROFILE_COLLECTION_FIELD_IDS = [

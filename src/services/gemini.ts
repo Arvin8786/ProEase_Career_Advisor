@@ -1,6 +1,7 @@
 import { fetchApi } from '@/lib/api';
 import { heuristicExtractProfile, normalizeExtractedProfile, type ExtractedProfile } from '@/lib/documentRecognition';
 import { auth } from '../lib/firebase';
+import { heuristicClassifyJobEmail, isBlockedSender } from '@/lib/jobEmailFilter';
 import { 
   generateAtsResume, 
   generateAtsTailoredResume, 
@@ -430,46 +431,11 @@ export async function generateProfessionalProfilePicture(imageBase64: string, mi
   return null;
 }
 
-function heuristicClassifyJobEmail(subject: string, snippet: string, from: string) {
-  const combined = `${subject} ${snippet} ${from}`.toLowerCase();
-  
-  const irrelevantKeywords = [
-    'newsletter', 'digest', 'booking', 'reservation', 'receipt', 'invoice', 
-    'flight', 'hotel', 'sale', 'discount', 'promotions', 'noreply@agoda', 'airbnb', 'uber', 'verification code'
-  ];
-  if (irrelevantKeywords.some(w => combined.includes(w))) {
-    return { status: 'Irrelevant', company: '', position: '' };
-  }
-
-  let status = 'Irrelevant';
-  if (combined.includes('interview') || combined.includes('meeting') || combined.includes('screening call') || combined.includes('invitation to connect') || combined.includes('chat with')) {
-    status = 'Interview';
-  } else if (combined.includes('offer') || combined.includes('letter of offer') || combined.includes('compensation')) {
-    status = 'Offer';
-  } else if (combined.includes('assessment') || combined.includes('coding test') || combined.includes('hackerrank') || combined.includes('online test')) {
-    status = 'Assessment';
-  } else if (combined.includes('unfortunately') || combined.includes('regret') || combined.includes('other candidates') || combined.includes('not moving forward') || combined.includes('pursue other candidates')) {
-    status = 'Rejection';
-  } else if (combined.includes('withdrawn') || combined.includes('withdrew')) {
-    status = 'Withdrawn';
-  } else if (combined.includes('position has been filled') || combined.includes('job is closed') || combined.includes('vacancy closed')) {
-    status = 'Closed';
-  } else if (combined.includes('application received') || combined.includes('thank you for applying') || combined.includes('applied for') || combined.includes('received your application') || combined.includes('application confirmation') || combined.includes('submission received')) {
-    status = 'Application Received';
-  }
-
-  let company = '';
-  const fromMatch = from.match(/([^<@]+)@/);
-  if (fromMatch) {
-    company = fromMatch[1].replace(/[-_.]/g, ' ').trim();
-  }
-
-  const position = subject.replace(/^(re:|fwd:|application for|your application to)\s*/gi, '').trim();
-
-  return { status, company, position };
-}
-
 export async function classifyJobEmail(subject: string, snippet: string, from: string) {
+  // Obvious non-career senders never reach the AI, and obvious non-hiring mail needs no AI call.
+  if (isBlockedSender(from)) return { status: 'Irrelevant', company: '', position: '' };
+  const quick = heuristicClassifyJobEmail(subject, snippet, from);
+  if (quick.status === 'Irrelevant') return quick;
   const prompt = `
     Analyze the following email metadata and categorize it strictly for a job application tracking system.
     
@@ -504,10 +470,12 @@ export async function classifyJobEmail(subject: string, snippet: string, from: s
     });
     
     const text = result.text.trim().replace(/```json/g, '').replace(/```/g, '');
-    return JSON.parse(text);
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed.status !== 'string') return quick;
+    return { ...parsed, company: parsed.company || quick.company, position: parsed.position || quick.position };
   } catch (error) {
     console.warn("AI Classification unavailable, falling back to heuristic parsing:", error);
-    return heuristicClassifyJobEmail(subject, snippet, from);
+    return quick;
   }
 }
 
@@ -632,7 +600,7 @@ export async function extractProfileDetails(
     };
   } catch (error) {
     console.warn('AI extraction unavailable, using the built-in reader:', error);
-    const hasAnything = basic.skills.length || basic.email || basic.phone || basic.displayName || basic.linkedin;
+    const hasAnything = basic.skills.length || basic.experience.length || basic.education.length || basic.professionalSummary || basic.email || basic.phone || basic.displayName || basic.linkedin;
     return hasAnything ? { ...basic, source: 'basic' } : null;
   }
 }

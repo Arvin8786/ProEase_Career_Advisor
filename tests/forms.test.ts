@@ -193,9 +193,12 @@ test('label matcher understands common Malaysian and Singapore form labels', () 
     ['Highest Qualification', 'qualification'],
     ['Date', 'date'],
     ['Signature', 'signature'],
-    ['IC No.', null],
-    ['NRIC Number', null],
+    ['IC No.', 'idNumber'],
+    ['NRIC Number', 'idNumber'],
     ['Passport No.', null],
+    ['Race', 'race'],
+    ['Religion', 'religion'],
+    ['Marital Status', 'maritalStatus'],
     ['Emergency Contact Name', null],
     ['Emergency Contact No.', null],
     ['Referee Name', null],
@@ -204,7 +207,9 @@ test('label matcher understands common Malaysian and Singapore form labels', () 
     ['Company Address', null],
     ['Position Applied For', null],
     ['Bank Account No.', null],
-    ['Expected Salary', null],
+    ['Expected Salary', 'expectedSalary'],
+    ['Resignation Notice Period', 'noticePeriod'],
+    ['Annual Leave Balance', 'annualLeave'],
     ['Date Joined', null],
   ];
   for (const [label, key] of expectations) {
@@ -458,7 +463,8 @@ test('contact details and skills are read without AI', () => {
   assert.equal(c.linkedin, 'https://linkedin.com/in/aisyah-rahman');
   assert.deepEqual(extractSkillsSection(RESUME), ['SAP MM', 'Warehouse Management', 'Power BI', 'Forklift licence']);
   const basic = heuristicExtractProfile(RESUME);
-  assert.equal(basic.experience.length, 0, 'work history needs the AI reader; nothing is guessed');
+  assert.equal(basic.experience.length, 1);
+  assert.deepEqual([basic.experience[0].position, basic.experience[0].company, basic.experience[0].startDate, basic.experience[0].isCurrent], ['Logistics Executive', 'Kargo Pantas Sdn Bhd', '2021-03', true]);
 });
 
 test('AI results are cleaned and merged without overwriting or duplicating', () => {
