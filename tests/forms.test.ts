@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFString, StandardFonts, rgb } from 'pdf-lib';
+import { mergeUserProfile } from '../src/lib/profileStorage';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {
   buildProfileFieldValues,
@@ -528,4 +529,105 @@ test('the tailored resume uses the job title from the pasted advert', async () =
   assert.equal(guessJobTitle('## **Data Analyst** | Kuala Lumpur\nAbout us'), 'Data Analyst');
   assert.equal(guessJobTitle('We are a fast-growing 3PL looking for someone great to join our team in Johor.'), '');
   assert.equal(guessJobTitle(''), '');
+});
+
+test('Malay labels, bare "Contact" and signed-date labels match the right profile detail', () => {
+  assert.equal(matchProfileField('No. Telefon'), 'phone');
+  assert.equal(matchProfileField('No. Telefon Bimbit'), 'phone');
+  assert.equal(matchProfileField('Contact'), 'phone');
+  assert.equal(matchProfileField('Contact Person'), null, 'a contact person is somebody else');
+  assert.equal(matchProfileField('Kewarganegaraan'), 'nationality');
+  assert.equal(matchProfileField('Alamat E-mel'), 'email', 'an e-mail address is not a postal address');
+  assert.equal(matchProfileField('Tandatangan'), 'signature');
+  assert.equal(matchProfileField('Date Signed'), 'date', 'a signed date is a date, not the signature image');
+  assert.equal(matchProfileField('Tarikh Tandatangan'), 'date');
+  assert.equal(matchProfileField('Signature Date'), 'date');
+  assert.equal(matchProfileField('Applicant Signature'), 'signature');
+});
+
+test('ID words after a label do not stop it matching, and ID number labels get the ID number', () => {
+  assert.equal(matchProfileField('Address (as per IC)'), 'address');
+  assert.equal(matchProfileField('Home Address as in NRIC'), 'address');
+  assert.equal(matchProfileField('Full Name (IC)'), 'fullName');
+  assert.equal(matchProfileField('Nationality (as per passport)'), 'nationality');
+  assert.equal(matchProfileField('IC No'), 'idNumber', 'main fills the ID number from the profile');
+  assert.equal(matchProfileField('Passport No'), null);
+  assert.equal(matchProfileField('Account Name'), null);
+});
+
+test('PDF field names with digits or run-together words are recognised', () => {
+  for (const [name, key] of [
+    ['Address1', 'address'], ['Date1', 'date'], ['Signature1', 'signature'],
+    ['emailaddress', 'email'], ['fullname', 'fullName'], ['mobileno', 'phone'],
+    ['contactno', 'phone'], ['dateofbirth', 'dateOfBirth'], ['jobtitle', 'jobTitle'], ['companyname', 'company'],
+  ] as const) {
+    assert.equal(matchProfileField(name), key, name);
+  }
+  assert.equal(matchProfileField('Text1'), null, 'a meaningless field name is left alone');
+});
+
+test('a fillable PDF with a vague field name is filled from its tooltip', async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([300, 200]);
+  const form = doc.getForm();
+  const field = form.createTextField('Text1');
+  field.addToPage(page, { x: 20, y: 140, width: 200, height: 20 });
+  field.acroField.dict.set(PDFName.of('TU'), PDFString.of('Mobile number'));
+  const plain = form.createTextField('Text2');
+  plain.addToPage(page, { x: 20, y: 100, width: 200, height: 20 });
+  const bytes = await doc.save();
+
+  const { fields, filled, bytes: out } = await fillPdfForm(bytes, { phone: '012-3456789', fullName: 'Aisyah' });
+  assert.equal(fields.length, 2);
+  assert.deepEqual(filled, ['Text1'], 'only the field whose tooltip names a detail is filled');
+  assert.equal((await readPdfFormFields(out)).find(f => f.name === 'Text1')?.value, '012-3456789');
+});
+
+test('profile details survive the local and cloud merge and reach the form values', () => {
+  const merged = mergeUserProfile(
+    {
+      displayName: 'Nur Aisyah', phone: '012-3456789', address: '1 Jalan Ampang',
+      experience: [{ id: '1', company: 'Acme', position: 'Analyst', isCurrent: true }],
+      education: [{ id: '2', school: 'UM', degree: 'BSc', field: 'Maths' }],
+    } as any,
+    { uid: 'u1', email: 'a@b.com', plan: 'freeTrial', displayName: '', phone: '', experience: [] },
+    { uid: 'u1', email: 'a@b.com', displayName: 'Google Name' },
+  );
+  const values = buildProfileFieldValues(merged);
+  assert.equal(values.fullName, 'Nur Aisyah');
+  assert.equal(values.phone, '012-3456789');
+  assert.equal(values.address, '1 Jalan Ampang');
+  assert.equal(values.jobTitle, 'Analyst');
+  assert.equal(values.company, 'Acme');
+  assert.equal(values.qualification, 'BSc in Maths');
+});
+
+test('AI failures on the static site are explained, not reported as "try again"', async () => {
+  const { explainAiFailure, resolveApiUrl } = await import('../src/lib/api');
+  let failure: unknown;
+  try { resolveApiUrl('/api/ai/proxy', '', 'arvin8786.github.io'); } catch (e) { failure = e; }
+  assert.match(explainAiFailure(failure), /not connected on this site/);
+  assert.match(explainAiFailure(new Error('Server is starting up')), /couldn't be reached/);
+});
+
+test('sign-in errors give an actionable message and popup problems fall back to redirect', async () => {
+  const { describeSignInError, shouldFallBackToRedirect, isSilentSignInCode } = await import('../src/lib/signInErrors');
+  assert.equal(shouldFallBackToRedirect('auth/popup-blocked'), true);
+  assert.equal(shouldFallBackToRedirect('auth/operation-not-supported-in-this-environment'), true);
+  assert.equal(shouldFallBackToRedirect('auth/network-request-failed'), false);
+  assert.equal(isSilentSignInCode('auth/popup-closed-by-user'), true);
+  assert.equal(isSilentSignInCode('auth/popup-blocked'), false);
+  assert.match(describeSignInError('auth/unauthorized-domain', 'arvin8786.github.io'), /arvin8786\.github\.io.*Authorized domains/);
+  assert.match(describeSignInError('auth/network-request-failed'), /internet connection/);
+  assert.match(describeSignInError('auth/something-new'), /auth\/something-new/);
+});
+
+test('the Pages site is authorised with or without the trailing slash, other hosts are not', async () => {
+  const { isAuthorizedHost } = await import('../src/lib/hostGuard');
+  assert.equal(isAuthorizedHost('arvin8786.github.io', '/ProEase_Career_Advisor/'), true);
+  assert.equal(isAuthorizedHost('arvin8786.github.io', '/ProEase_Career_Advisor'), true);
+  assert.equal(isAuthorizedHost('Arvin8786.github.io', '/ProEase_Career_Advisor/x'), true);
+  assert.equal(isAuthorizedHost('arvin8786.github.io', '/ProEase_Career_Advisor_copy/'), false);
+  assert.equal(isAuthorizedHost('someone-else.github.io', '/ProEase_Career_Advisor/'), false);
+  assert.equal(isAuthorizedHost('localhost', '/'), true);
 });

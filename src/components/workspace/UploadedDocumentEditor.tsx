@@ -55,6 +55,7 @@ import { buildKnownDetails, buildFormReaderPrompt, parseAiPlacements, choiceWord
 import { planCellFills, fitLabelFills, buildTableData, rulesFromCanvas, type PageRules } from '@/lib/cellFill';
 import { updateUploadedDoc, shareUploadedDoc } from '@/lib/uploadedDocsStorage';
 import { updateLocalProfileField } from '@/lib/profileStorage';
+import { explainAiFailure } from '@/lib/api';
 import { parseSafeJson } from '@/lib/aiUtils';
 import { exportDocumentPdf, fillPdfForm, readPdfFormFields, bytesToDataUrl, dataUrlToBytes, looksLikePdf } from '@/lib/pdfExport';
 import {
@@ -804,7 +805,11 @@ export function UploadedDocumentEditor({
   };
 
   const handleAiAutoMatchRequirements = async () => {
-    if (!profile) return;
+    if (!profile) {
+      setSaveSuccessMsg('Your profile is still loading. Wait a moment and try again, or sign in again.');
+      setTimeout(() => setSaveSuccessMsg(null), 6000);
+      return;
+    }
     setIsAiMatching(true);
     try {
       // A PDF with real form boxes: fill the boxes themselves.
@@ -955,6 +960,7 @@ export function UploadedDocumentEditor({
       // 2. The AI reader runs alongside the rules on every page, for labels, boxes and options the rules miss.
       let usedAi = false;
       let aiFailed = false;
+      let aiError: unknown = null;
       if (pageImages.length) {
         const data = buildTableData(profile);
         const known = buildKnownDetails(values, data, profile);
@@ -986,11 +992,12 @@ export function UploadedDocumentEditor({
           }
         } catch (aiErr) {
           aiFailed = true;
+          aiError = aiErr;
           console.warn('AI form reader unavailable:', aiErr);
         }
       }
       if (aiFailed && !newElementsToAdd.length) {
-        setSaveSuccessMsg("I couldn't find labelled blanks in this document's text, and the AI reader couldn't be reached. Try again in a moment, or use the profile buttons to add details.");
+        setSaveSuccessMsg(`I couldn't find labelled blanks in this document's text. ${explainAiFailure(aiError)} Try again in a moment, or use the profile buttons to add details.`);
         setTimeout(() => setSaveSuccessMsg(null), 9000);
         return;
       }
@@ -1606,6 +1613,9 @@ export function UploadedDocumentEditor({
           isOpen={isSigModalOpen}
           onClose={() => setIsSigModalOpen(false)}
           savedSignature={profile?.signatureURL}
+          onSaveToProfile={async (sigData) => {
+            if (profile?.uid) await updateLocalProfileField(profile.uid, { signatureURL: sigData });
+          }}
           onConfirm={(sigUrl) => {
             addSignatureElement(sigUrl);
           }}

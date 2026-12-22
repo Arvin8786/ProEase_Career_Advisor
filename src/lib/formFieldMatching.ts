@@ -176,6 +176,7 @@ export function buildProfileFieldValues(
 export function normaliseLabel(raw: string): string {
   return (raw || '')
     .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/([A-Za-z])(\d)/g, '$1 $2')
     .toLowerCase()
     .replace(/[_\-.:*()[\]/\\#|]+/g, ' ')
     .replace(/[^a-z0-9' ]+/g, ' ')
@@ -201,21 +202,23 @@ const RULES: Array<{ key: ProfileFieldKey | null; test: RegExp }> = [
   // Details about a company rather than the person, so not ours to fill.
   { key: null, test: /\b(company|employer|organi[sz]ation|office)\b.*\b(address|phone|tel|email|e mail|fax|registration|reg no)\b/ },
   { key: 'fullName', test: /\bname as (per|in|shown)\b/ },
-  { key: null, test: /\b(bank|account|ic|nric|mykad|passport|fin|ssn|tax|epf|cpf|socso|salary|amount|ref|reference no|file|signature date)\b/ },
-  { key: 'signature', test: /\b(signature|sign here|signed by|applicant sign|employee sign|signed)\b/ },
+  // "Date Signed" asks for a date, not the signature, so it must come before the signature rule.
+  { key: 'date', test: /^(date|dated|today date|date signed|date of signing|signed date|signed on|signature date|date of signature|tarikh|tarikh tandatangan)( \d+)?$/ },
+  { key: null, test: /\b(bank|account|ic|nric|mykad|passport|kad pengenalan|no kp|fin|ssn|tax|epf|cpf|socso|salary|amount|ref|reference no|file)\b/ },
+  { key: 'signature', test: /\b(signature|tandatangan|sign here|signed by|applicant sign|employee sign|signed)\b/ },
   { key: 'dateOfBirth', test: /\b(date of birth|birth date|birthdate|dob|d o b|tarikh lahir)\b/ },
   { key: 'firstName', test: /\b(first name|given name|forename|fname)\b/ },
   { key: 'lastName', test: /\b(last name|surname|family name|lname)\b/ },
-  { key: 'email', test: /\b(e mail|email|emel)\b/ },
-  { key: 'phone', test: /\b(phone|mobile|telephone|tel|contact no|contact number|hp|h p|handphone|no tel)\b/ },
+  { key: 'email', test: /\b(e ?mail|e ?mel|emel)\b/ },
+  { key: 'phone', test: /\b(phone|mobile|telephone|telefon|tel|contact no|contact number|hp|h p|handphone|no tel|bimbit)\b|^contact$/ },
   { key: 'linkedin', test: /\blinked ?in\b/ },
   { key: 'website', test: /\b(website|portfolio|url)\b/ },
   { key: 'address', test: /\b(address|residence|residential|alamat)\b/ },
-  { key: 'nationality', test: /\b(nationality|citizenship|warganegara)\b/ },
+  { key: 'nationality', test: /\b(nationality|citizenship|warganegara|kewarganegaraan)\b/ },
   { key: 'gender', test: /\b(gender|sex|jantina)\b/ },
   { key: 'visaStatus', test: /\b(visa|work pass|pass type|residency status|immigration status)\b/ },
   { key: null, test: /\b(position|role|job)\b.*\b(applied|applying|apply)\b/ },
-  { key: 'jobTitle', test: /\b(job title|current position|position|designation|occupation|current role|jawatan)\b/ },
+  { key: 'jobTitle', test: /\b(job title|current position|position|designation|occupation|current role|jawatan|pekerjaan)\b/ },
   { key: 'company', test: /\b(company|employer|organi[sz]ation|current employer|majikan)\b/ },
   { key: 'school', test: /\b(school|university|college|institution|institute)\b/ },
   { key: 'qualification', test: /\b(qualification|degree|diploma|education level|highest education)\b/ },
@@ -260,14 +263,32 @@ export function matchQuestion(text: string): ProfileFieldKey | null {
  * Returns null when the label is about someone else or is not a personal detail.
  */
 export function matchProfileField(label: string): ProfileFieldKey | null {
-  const text = normaliseLabel(label);
-  if (!text || text.length > 60) return null;
-  if (OTHER_PERSON.test(text)) return null;
+  const normalised = normaliseLabel(label);
+  if (!normalised || normalised.length > 60) return null;
+  if (OTHER_PERSON.test(normalised)) return null;
+  // "Address (as per IC)" still asks for the address; the ID words only say where it is copied from.
+  const text = normalised.replace(/ (as )?((per|in|on|shown in|according to) )?(my |the )?(ic|nric|mykad|passport)$/, '') || normalised;
   for (const rule of RULES) {
     if (rule.test.test(text)) return rule.key;
   }
-  return null;
+  // PDF field names are often run together ("emailaddress", "mobileno").
+  return COMPACT_FIELDS[text.replace(/ /g, '')] ?? null;
 }
+
+const COMPACT_FIELDS: Record<string, ProfileFieldKey> = Object.fromEntries(
+  Object.entries({
+    fullName: ['fullname', 'applicantname', 'candidatename', 'employeename', 'yourname', 'nameofapplicant', 'namapenuh'],
+    firstName: ['firstname', 'givenname'],
+    lastName: ['lastname', 'familyname'],
+    email: ['emailaddress', 'emailid', 'emailadd'],
+    phone: ['phoneno', 'phonenumber', 'mobileno', 'mobilenumber', 'mobilephone', 'contactno', 'contactnumber', 'telno', 'telephoneno', 'telephonenumber', 'handphoneno', 'hpno', 'notelefon', 'nombortelefon'],
+    address: ['homeaddress', 'currentaddress', 'residentialaddress', 'mailingaddress', 'permanentaddress', 'correspondenceaddress', 'streetaddress'],
+    dateOfBirth: ['dateofbirth', 'birthdate', 'tarikhlahir'],
+    jobTitle: ['jobtitle', 'currentposition', 'currentjobtitle'],
+    company: ['companyname', 'nameofcompany', 'employername', 'nameofemployer', 'currentemployer', 'currentcompany'],
+    nationality: ['kewarganegaraan'],
+  } as Record<ProfileFieldKey, string[]>).flatMap(([key, names]) => names.map(n => [n, key as ProfileFieldKey])),
+);
 
 export interface LabelCandidate {
   page: number;

@@ -1,6 +1,8 @@
 import { SignInScreen } from './components/common/SignInScreen';
 import React, { useState, useEffect, useRef } from 'react';
-import { auth, signInWithGoogle, logout, db } from './lib/firebase';
+import { auth, signInWithGoogle, completeRedirectSignIn, logout, db } from './lib/firebase';
+import { describeSignInError, isSilentSignInCode } from './lib/signInErrors';
+import { isAuthorizedHost } from './lib/hostGuard';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc, onSnapshot } from 'firebase/firestore';
 import { getLocalProfile, mergeUserProfile } from './lib/profileStorage';
@@ -40,7 +42,8 @@ export default function App() {
   const [isBlocked, setIsBlocked] = useState(false);
   const [hasRequested, setHasRequested] = useState(false);
   const [isNewUser, setIsNewUser] = useState(false);
-  const [isRemix, setIsRemix] = useState(false);
+  const [isRemix, setIsRemix] = useState(() => !isAuthorizedHost(window.location.hostname, window.location.pathname));
+  const [gateError, setGateError] = useState('');
   const [activeTab, setActiveTab] = useState('overview');
   const [adminConfig, setAdminConfig] = useState<AdminConfig | null>(null);
   const profileRef = useRef<UserProfile | null>(null);
@@ -104,13 +107,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // Remix Guard
-    const authorizedId = 'sxtb2z2d7q326b3mv3hns7-795029610763';
-    const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
-    const isPagesDeployment = window.location.hostname === 'arvin8786.github.io'
-      && window.location.pathname.startsWith('/ProEase_Career_Advisor/');
-    const isAuthorized = window.location.hostname.includes(authorizedId) || isLocal || isPagesDeployment;
-    setIsRemix(!isAuthorized);
+    // A phone or blocked-popup sign-in comes back to this page; finish it and show any error.
+    completeRedirectSignIn().catch((error) => {
+      const code = (error as { code?: string }).code;
+      if (!isSilentSignInCode(code)) setSignInError(describeSignInError(code, window.location.hostname));
+    });
 
     let unsubscribeSnapshot: (() => void) | undefined;
     let active = true;
@@ -123,6 +124,7 @@ export default function App() {
       setUser(user);
       setLoading(true);
       setInitializationError('');
+      setGateError('');
       setIsBlocked(false);
       setIsWhitelisted(false);
       setHasRequested(false);
@@ -283,6 +285,28 @@ export default function App() {
     };
   }, []);
 
+  if (isRemix) {
+    return (
+      <GateScreen
+        icon={AlertCircle}
+        tone="danger"
+        eyebrow="Unauthorized copy"
+        title="This copy isn't authorized"
+        actions={
+          <Button
+            variant="outline"
+            onClick={() => window.location.href = 'https://ais-pre-sxtb2z2d7q326b3mv3hns7-795029610763.asia-southeast1.run.app'}
+            className="h-11 rounded-lg font-semibold"
+          >
+            Go to the official app
+          </Button>
+        }
+      >
+        ProEase Career Advisor only runs from its official address. Copies and remixes of this workspace are not permitted.
+      </GateScreen>
+    );
+  }
+
   if (loading) {
     return (
       <div role="status" aria-live="polite" className="flex min-h-dvh w-full flex-col items-center justify-center gap-5 bg-background">
@@ -298,14 +322,12 @@ export default function App() {
       setSignInError('');
       setIsSigningIn(true);
       try {
-        await signInWithGoogle();
+        const result = await signInWithGoogle();
+        // null means the page is moving to Google's full-page sign-in; keep the spinner.
+        if (!result) return;
       } catch (error) {
         const code = (error as { code?: string }).code;
-        if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-          setSignInError(code === 'auth/unauthorized-domain'
-            ? 'Google sign-in is not configured for this address. Ask the administrator to authorize this domain in Firebase.'
-            : 'Unable to sign in with Google. Check your connection and allow pop-ups, then try again.');
-        }
+        if (!isSilentSignInCode(code)) setSignInError(describeSignInError(code, window.location.hostname));
       } finally {
         setIsSigningIn(false);
       }
@@ -329,31 +351,10 @@ export default function App() {
     );
   }
 
-  if (isRemix) {
-    return (
-      <GateScreen
-        icon={AlertCircle}
-        tone="danger"
-        eyebrow="Unauthorized copy"
-        title="This copy isn't authorized"
-        actions={
-          <Button
-            variant="outline"
-            onClick={() => window.location.href = 'https://ais-pre-sxtb2z2d7q326b3mv3hns7-795029610763.asia-southeast1.run.app'}
-            className="h-11 rounded-lg font-semibold"
-          >
-            Go to the official app
-          </Button>
-        }
-      >
-        ProEase Career Advisor only runs from its official address. Copies and remixes of this workspace are not permitted.
-      </GateScreen>
-    );
-  }
-
   if (isNewUser) {
     const handleStartTrial = async () => {
       if (!user) return;
+      setGateError('');
       setLoading(true);
       try {
         const userDoc = doc(db, 'users', user.uid);
@@ -385,6 +386,7 @@ export default function App() {
         setIsNewUser(false);
       } catch (error) {
         console.error("Error starting trial:", error);
+        setGateError('We could not start your free trial. Check your connection and try again. If it keeps failing, ask the administrator to check your account permissions.');
       } finally {
         setLoading(false);
       }
@@ -402,6 +404,7 @@ export default function App() {
         }
       >
         Your account has been approved. Start your free trial to open your career workspace.
+        {gateError && <span role="alert" className="mt-4 block rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{gateError}</span>}
       </GateScreen>
     );
   }
@@ -426,7 +429,11 @@ export default function App() {
 
   if (!isWhitelisted) {
     const handleRequestAccess = async () => {
-      if (!user.email) return;
+      if (!user.email) {
+        setGateError('Your Google account has no email address, so access cannot be requested. Sign in with a different account.');
+        return;
+      }
+      setGateError('');
       try {
         await setDoc(doc(db, 'access_requests', user.email.toLowerCase().trim()), {
           id: user.uid,
@@ -437,6 +444,7 @@ export default function App() {
         setHasRequested(true);
       } catch (error) {
         console.error("Request access error:", error);
+        setGateError('We could not send your request. Check your connection and try again.');
       }
     };
 
@@ -461,6 +469,7 @@ export default function App() {
         {hasRequested
           ? 'The administrator will review your request. You can sign in again once it is approved.'
           : <>This workspace is open to invited members. Request access for <span className="font-semibold text-slate-900 break-all">{user.email}</span> to continue.</>}
+        {gateError && <span role="alert" className="mt-4 block rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{gateError}</span>}
       </GateScreen>
     );
   }

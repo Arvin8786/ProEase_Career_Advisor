@@ -66,6 +66,7 @@ import { getGeneratedDocs, GeneratedDoc as DocHistory, deleteGeneratedDoc, updat
 import { DocumentPreviewer } from './DocumentPreviewer';
 import { extractProfileDetails } from '@/services/gemini';
 import { updateLocalProfileField } from '@/lib/profileStorage';
+import { explainAiFailure } from '@/lib/api';
 import jsPDF from 'jspdf';
 import { safeHtml2Canvas as html2canvas } from '@/lib/html2canvasSafe';
 import { 
@@ -622,6 +623,7 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
       // 3. The AI reader runs alongside the rules on every page, for labels, boxes and options the rules miss.
       let usedAi = false;
       let aiFailed = false;
+      let aiError: unknown = null;
       if (pageImages.length) {
         const data = buildTableData(profile);
         const known = buildKnownDetails(values, data, profile);
@@ -657,11 +659,12 @@ export function DocumentEditor({ profile }: DocumentEditorProps) {
           }))];
         } catch (err) {
           aiFailed = true;
+          aiError = err;
           console.warn('AI form reader unavailable:', err);
         }
       }
       if (aiFailed && !newElements.length) {
-        showMsg("I couldn't find labelled blanks in the text of this document, and the AI reader couldn't be reached. Please try again in a moment, or add text by hand.");
+        showMsg(`I couldn't find labelled blanks in the text of this document. ${explainAiFailure(aiError)} Please try again in a moment, or add text and your signature by hand.`);
         return;
       }
 

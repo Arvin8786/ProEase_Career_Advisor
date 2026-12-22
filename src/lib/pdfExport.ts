@@ -6,6 +6,9 @@ import {
   PDFCheckBox,
   PDFDropdown,
   PDFRadioGroup,
+  PDFName,
+  PDFString,
+  PDFHexString,
   StandardFonts,
   rgb,
 } from 'pdf-lib';
@@ -149,6 +152,17 @@ function pickOption(options: string[], wanted: string): string | null {
     || null;
 }
 
+/** The hover hint a PDF author gave a field. Forms with names like "Text1" put the real label here. */
+function fieldTooltip(field: { acroField: { dict: { lookup: (name: PDFName) => unknown } } }): string {
+  try {
+    const tu = field.acroField.dict.lookup(PDFName.of('TU'));
+    if (tu instanceof PDFString || tu instanceof PDFHexString) return tu.decodeText();
+  } catch {
+    // No usable tooltip.
+  }
+  return '';
+}
+
 /**
  * Fills a PDF's real form fields from profile values. Fields that already
  * hold something are left alone. Returns the names of the fields filled.
@@ -166,7 +180,7 @@ export function fillFormFields(doc: PDFDocument, values: ProfileFieldValues): st
     const name = field.getName();
     // Use the last part of a dotted name ("applicant.details.email" -> "email").
     const shortName = name.split('.').pop() || name;
-    const key: ProfileFieldKey | null = matchProfileField(shortName) || matchProfileField(name);
+    const key: ProfileFieldKey | null = matchProfileField(shortName) || matchProfileField(name) || matchProfileField(fieldTooltip(field));
     try {
       if (field instanceof PDFTextField) {
         if (!key || key === 'signature' || (field.getText() || '').trim()) continue;
