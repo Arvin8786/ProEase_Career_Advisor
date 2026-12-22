@@ -545,12 +545,12 @@ test('Malay labels, bare "Contact" and signed-date labels match the right profil
   assert.equal(matchProfileField('Applicant Signature'), 'signature');
 });
 
-test('ID words after a label do not stop it matching, but ID number labels still do', () => {
+test('ID words after a label do not stop it matching, and ID number labels get the ID number', () => {
   assert.equal(matchProfileField('Address (as per IC)'), 'address');
   assert.equal(matchProfileField('Home Address as in NRIC'), 'address');
   assert.equal(matchProfileField('Full Name (IC)'), 'fullName');
   assert.equal(matchProfileField('Nationality (as per passport)'), 'nationality');
-  assert.equal(matchProfileField('IC No'), null);
+  assert.equal(matchProfileField('IC No'), 'idNumber', 'main fills the ID number from the profile');
   assert.equal(matchProfileField('Passport No'), null);
   assert.equal(matchProfileField('Account Name'), null);
 });
