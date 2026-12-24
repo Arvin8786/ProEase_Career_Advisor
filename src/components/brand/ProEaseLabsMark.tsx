@@ -10,24 +10,15 @@ interface MarkProps {
 }
 
 /** The ProEase Labs badge, also used on its own in the footer and sign-in. */
-export function ProEaseLabsBadge({ className, tone = 'light' }: { className?: string; tone?: 'light' | 'dark' }) {
+export function ProEaseLabsBadge({ className }: { className?: string; tone?: 'light' | 'dark' }) {
   return (
-    <svg
-      viewBox="0 0 32 32"
+    <img
+      src={`${import.meta.env.BASE_URL}brand/proease-labs-mark.png`}
+      alt=""
       aria-hidden="true"
-      className={cn('h-7 w-7 shrink-0', className)}
-    >
-      <rect x="1" y="1" width="30" height="30" rx="8" fill={tone === 'dark' ? '#f5ead2' : '#08221d'} />
-      <path
-        d="M10 22V10h6.2c2.8 0 4.6 1.7 4.6 4.1s-1.8 4.1-4.6 4.1H13.4"
-        fill="none"
-        stroke={tone === 'dark' ? '#08221d' : '#ddb76e'}
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="22.5" cy="22" r="2" fill={tone === 'dark' ? '#1d6d5b' : '#7bbfac'} />
-    </svg>
+      draggable={false}
+      className={cn('h-7 w-7 shrink-0 select-none rounded-full', className)}
+    />
   );
 }
 
