@@ -13,7 +13,7 @@ interface MarkProps {
 export function ProEaseLabsBadge({ className }: { className?: string; tone?: 'light' | 'dark' }) {
   return (
     <img
-      src={`${import.meta.env.BASE_URL}brand/proease-labs-mark.png`}
+      src={`${import.meta.env.BASE_URL}icons/proease-labs-mark.png`}
       alt=""
       aria-hidden="true"
       draggable={false}
